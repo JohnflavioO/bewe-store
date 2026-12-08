@@ -152,9 +152,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 shadow-sm">
-        <div className="bg-graphite text-white">
+        <div className="bg-sand text-graphite">
           <div className="mx-auto flex min-h-[76px] max-w-7xl items-center gap-5 px-4 py-3 sm:px-6 lg:gap-8">
-            <Logo />
+            <Logo onLight />
             <form
               action="/catalogo"
               method="get"
@@ -179,17 +179,17 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-5">
               <Link
                 to={accountTo}
-                className="flex h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                className="flex h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-graphite transition hover:bg-graphite/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 title={account.user ? "Acessar minha conta" : "Entrar"}
               >
-                <span className="grid size-9 place-items-center rounded-full border border-white/80 text-brand">
+                <span className="grid size-9 place-items-center rounded-full border border-graphite/60 text-brand">
                   {accountIcon}
                 </span>
                 <span className="hidden max-w-[105px] truncate sm:inline">{accountLabel}</span>
               </Link>
               <Link
                 to="/favoritos"
-                className="hidden size-10 place-items-center rounded-lg text-white/90 transition hover:bg-white/10 hover:text-brand sm:grid"
+                className="hidden size-10 place-items-center rounded-lg text-graphite/90 transition hover:bg-graphite/5 hover:text-brand sm:grid"
                 aria-label="Meus favoritos"
               >
                 <Heart className="size-5" />
@@ -198,7 +198,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   onClick={() => void signOut()}
-                  className="hidden h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-white/90 transition hover:bg-white/10 lg:inline-flex"
+                  className="hidden h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-graphite/90 transition hover:bg-graphite/5 lg:inline-flex"
                   aria-label="Sair da conta"
                 >
                   <LogOut className="size-4" /> Sair
@@ -206,25 +206,25 @@ export function SiteShell({ children }: { children: ReactNode }) {
               )}
               <Link
                 to="/carrinho"
-                className="relative flex h-11 items-center gap-2 rounded-lg px-2 text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                className="relative flex h-11 items-center gap-2 rounded-lg px-2 text-graphite transition hover:bg-graphite/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 aria-label={
                   count > 0 ? `Carrinho, ${count} ${count === 1 ? "item" : "itens"}` : "Carrinho"
                 }
               >
                 <span className="relative">
                   <ShoppingBag className="size-6" strokeWidth={1.8} />
-                  <span className="absolute -right-2 -top-2 grid min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] font-extrabold leading-5 text-graphite">
+                  <span className="absolute -right-2 -top-2 grid min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] font-extrabold leading-5 text-white">
                     {count}
                   </span>
                 </span>
                 <span className="hidden text-left sm:block">
                   <span className="block text-sm font-semibold leading-4">Carrinho</span>
-                  <span className="text-[11px] text-white/60">Suas compras</span>
+                  <span className="text-[11px] text-muted-foreground">Suas compras</span>
                 </span>
               </Link>
               <button
                 type="button"
-                className="grid size-10 place-items-center rounded-lg border border-white/25 text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:hidden"
+                className="grid size-10 place-items-center rounded-lg border border-graphite/25 text-graphite transition hover:bg-graphite/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:hidden"
                 onClick={() => setOpen(!open)}
                 aria-label={open ? "Fechar menu" : "Abrir menu"}
                 aria-expanded={open}
@@ -234,11 +234,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
               </button>
             </div>
           </div>
-          <div className="border-t border-white/10 bg-graphite-soft">
+          <div className="border-t border-graphite/10 bg-brand-soft">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
               <Link
                 to="/catalogo"
-                className="hidden h-11 items-center gap-2 text-xs font-semibold text-white/90 transition hover:text-brand md:flex"
+                className="hidden h-11 items-center gap-2 text-xs font-semibold text-graphite/90 transition hover:text-brand md:flex"
               >
                 <Menu className="size-4" /> Departamentos
               </Link>
@@ -251,10 +251,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
                     key={n.label}
                     to="/catalogo"
                     search={n.search}
-                    className="rounded-md px-3 py-2 text-xs font-semibold text-white/90 transition hover:bg-white/10 hover:text-brand"
+                    className="rounded-md px-3 py-2 text-xs font-semibold text-graphite/90 transition hover:bg-graphite/5 hover:text-brand"
                     activeProps={{
                       className:
-                        "rounded-md bg-white/10 px-3 py-2 text-xs font-semibold text-brand",
+                        "rounded-md bg-graphite/10 px-3 py-2 text-xs font-semibold text-brand",
                     }}
                   >
                     {n.label}
@@ -266,12 +266,12 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   name="q"
                   type="search"
                   placeholder="Buscar produto"
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-white/15 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-graphite/15 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400"
                 />
                 <button
                   type="submit"
                   aria-label="Buscar"
-                  className="ml-2 grid size-9 place-items-center rounded-lg bg-brand text-graphite"
+                  className="ml-2 grid size-9 place-items-center rounded-lg bg-brand text-white"
                 >
                   <Search className="size-4" />
                 </button>
@@ -283,7 +283,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <nav
             id="menu-mobile"
             aria-label="Principal"
-            className="border-t border-white/10 bg-graphite px-4 pb-5 pt-2 text-white md:hidden"
+            className="border-t border-graphite/10 bg-sand px-4 pb-5 pt-2 text-graphite md:hidden"
           >
             {nav.map((n) => (
               <Link
@@ -291,10 +291,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 to="/catalogo"
                 search={n.search}
                 onClick={() => setOpen(false)}
-                className="flex min-h-12 items-center rounded-md px-3 text-base font-semibold text-white/85 hover:bg-white/10"
+                className="flex min-h-12 items-center rounded-md px-3 text-base font-semibold text-graphite/90 hover:bg-graphite/5"
                 activeProps={{
                   className:
-                    "flex min-h-12 items-center rounded-md border-l-2 border-brand bg-white/10 px-3 text-base font-semibold text-white",
+                    "flex min-h-12 items-center rounded-md border-l-2 border-brand bg-graphite/10 px-3 text-base font-semibold text-graphite",
                 }}
               >
                 {n.label}
@@ -303,14 +303,14 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <Link
               to="/favoritos"
               onClick={() => setOpen(false)}
-              className="flex h-12 items-center gap-3 px-3 text-base font-medium text-white/85 hover:text-brand"
+              className="flex h-12 items-center gap-3 px-3 text-base font-medium text-graphite/90 hover:text-brand"
             >
               <Heart className="size-4" /> Meus favoritos
             </Link>
             <Link
               to={accountTo}
               onClick={() => setOpen(false)}
-              className="mt-1 flex h-12 items-center gap-3 border-y border-white/10 px-3 text-base font-medium text-white/85"
+              className="mt-1 flex h-12 items-center gap-3 border-y border-graphite/10 px-3 text-base font-medium text-graphite/90"
             >
               {accountIcon} {accountLabel}
             </Link>
@@ -318,7 +318,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-md border border-white/20 text-base font-semibold"
+                className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-md border border-graphite/20 text-base font-semibold"
                 aria-label="Sair da conta"
               >
                 <LogOut className="size-4" /> Sair da conta
@@ -495,68 +495,66 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </aside>
         </div>
       )}
-      <footer className="border-t-2 border-brand bg-graphite text-graphite-foreground">
+      <footer className="border-t border-graphite/10 bg-sand text-graphite">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:py-14">
           <div className="lg:col-span-2">
-            <Logo />
-            <p className="mt-4 max-w-sm text-sm leading-6 text-graphite-muted">
+            <Logo onLight />
+            <p className="mt-4 max-w-sm text-sm leading-6 text-muted-foreground">
               Acessórios escolhidos com carinho para compor o seu estilo, com compra segura e
               entrega para todo o Brasil.
             </p>
-            <p className="mt-5 inline-flex items-center gap-2 text-xs font-medium text-graphite-muted">
+            <p className="mt-5 inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
               <ShieldCheck className="size-4 text-brand" /> Não informe senhas ou dados de pagamento
               fora dos fluxos oficiais.
             </p>
           </div>
           <div className="text-sm">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-graphite-foreground">
-              Loja
-            </p>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-graphite">Loja</p>
             <Link
               to="/catalogo"
-              className="mt-4 block text-graphite-muted transition hover:text-brand"
+              className="mt-4 block text-muted-foreground transition hover:text-brand"
             >
               Catálogo de produtos
             </Link>
             <Link
               to="/carrinho"
-              className="mt-2.5 block text-graphite-muted transition hover:text-brand"
+              className="mt-2.5 block text-muted-foreground transition hover:text-brand"
             >
               Meu carrinho
             </Link>
             <Link
               to="/meus-pedidos"
-              className="mt-2.5 block text-graphite-muted transition hover:text-brand"
+              className="mt-2.5 block text-muted-foreground transition hover:text-brand"
             >
               Meus pedidos
             </Link>
             <Link
               to="/meus-pontos"
-              className="mt-2.5 block text-graphite-muted transition hover:text-brand"
+              className="mt-2.5 block text-muted-foreground transition hover:text-brand"
             >
               Programa de pontos
             </Link>
           </div>
           <div className="text-sm">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-graphite-foreground">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-graphite">
               Minha conta
             </p>
             <Link
               to="/cadastro"
-              className="mt-4 block text-graphite-muted transition hover:text-brand"
+              className="mt-4 block text-muted-foreground transition hover:text-brand"
             >
               Criar conta
             </Link>
             <Link
               to="/entrar"
-              className="mt-2.5 block text-graphite-muted transition hover:text-brand"
+              className="mt-2.5 block text-muted-foreground transition hover:text-brand"
             >
               Acessar minha conta
             </Link>
           </div>
         </div>
-        <div className="border-t border-graphite-foreground/10">
-          <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-graphite-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="border-t border-graphite/10">
+          <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <span>© {new Date().getFullYear()} Bewê Acessórios. Todos os direitos reservados.</span>
             <span className="inline-flex items-center gap-2">
               <ShieldCheck className="size-3.5" /> Conexão via HTTPS

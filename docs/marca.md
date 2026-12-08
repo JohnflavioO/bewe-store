@@ -18,12 +18,12 @@ vetor, pode ser usada em qualquer tamanho sem perder nitidez.
 
 ## Cores
 
-| Nome     | Hex       | Uso                                 |
-| -------- | --------- | ----------------------------------- |
-| Tinta    | `#3B2A20` | Logo, textos, cabeçalho e rodapé    |
-| Areia    | `#E9D9CB` | Fundo da logo, destaques suaves     |
-| Caramelo | `#8B5E45` | Botões e ações (comprar, continuar) |
-| Fundo    | `#FBF8F5` | Fundo das páginas                   |
+| Nome     | Hex       | Uso                                                           |
+| -------- | --------- | ------------------------------------------------------------- |
+| Tinta    | `#3B2A20` | Logo, textos e botões principais                              |
+| Areia    | `#E9D9CB` | Cor predominante: cabeçalho, rodapé, faixas e painel do admin |
+| Caramelo | `#8B5E45` | Botões e ações (comprar, continuar)                           |
+| Fundo    | `#FBF8F5` | Fundo das páginas                                             |
 
 As cores ficam em `src/styles.css`. As escalas `orange-*` e `slate-*` do Tailwind foram
 remapeadas para tons caramelo e cinzas quentes, para o código herdado seguir a paleta.

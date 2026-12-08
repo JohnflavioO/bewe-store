@@ -93,13 +93,13 @@ function Index() {
   return (
     <SiteShell>
       <section className="bg-white">
-        <div className="border-b border-slate-200 bg-graphite text-white">
-          <div className="mx-auto flex max-w-7xl items-center gap-x-6 overflow-x-auto whitespace-nowrap px-4 py-2 text-[11px] [scrollbar-width:none] [&>*]:shrink-0 sm:flex-wrap sm:gap-x-8 sm:gap-y-2 font-medium tracking-wide text-white/75 sm:justify-start">
+        <div className="border-b border-slate-200 bg-brand-soft text-graphite">
+          <div className="mx-auto flex max-w-7xl items-center gap-x-6 overflow-x-auto whitespace-nowrap px-4 py-2 text-[11px] [scrollbar-width:none] [&>*]:shrink-0 sm:flex-wrap sm:gap-x-8 sm:gap-y-2 font-medium tracking-wide text-graphite/80 sm:justify-start">
             <span className="inline-flex items-center gap-2">
               <ShieldCheck className="size-3.5 text-brand" /> Compra segura e atendimento
               especializado
             </span>
-            <span className="hidden h-3 w-px bg-white/20 sm:block" />
+            <span className="hidden h-3 w-px bg-graphite/20 sm:block" />
             <span className="inline-flex items-center gap-2">
               <Truck className="size-3.5 text-brand" /> Enviamos para todo o Brasil
             </span>
@@ -131,7 +131,7 @@ function Index() {
               </Link>
             ))}
           </nav>
-          <div className="relative isolate overflow-hidden rounded-xl border border-slate-200 bg-graphite shadow-sm">
+          <div className="relative isolate overflow-hidden rounded-xl border border-slate-200 bg-sand shadow-sm">
             {activeSlide ? (
               <>
                 <picture>
@@ -220,19 +220,25 @@ function Index() {
                 )}
               </>
             ) : (
-              <div className="flex min-h-[176px] flex-col justify-center bg-[linear-gradient(110deg,#3b2a20,#4a372c)] px-5 py-6 sm:min-h-[360px] sm:px-12 sm:py-10">
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">
+              <div className="relative flex min-h-[176px] flex-col justify-center overflow-hidden bg-sand px-5 py-6 sm:min-h-[360px] sm:px-12 sm:py-10">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-16 top-1/2 hidden aspect-square w-[46%] max-w-[440px] -translate-y-1/2 place-items-center rounded-full bg-[#f3e8de] ring-1 ring-graphite/10 sm:grid"
+                >
+                  <img src="/bewe-logo.svg" alt="" className="w-1/2" />
+                </div>
+                <p className="relative text-xs font-bold uppercase tracking-[0.18em] text-brand-strong">
                   Bewê · Nova coleção
                 </p>
-                <h2 className="mt-3 max-w-xl text-2xl font-semibold leading-tight text-white sm:text-4xl">
+                <h2 className="relative mt-3 max-w-xl text-2xl font-semibold leading-tight text-graphite sm:text-4xl">
                   Detalhes que fazem a diferença.
                 </h2>
-                <p className="mt-3 hidden max-w-lg text-sm leading-6 text-white/70 sm:block">
+                <p className="relative mt-3 hidden max-w-lg text-sm leading-6 text-graphite/75 sm:block">
                   Conheça nossos acessórios e encontre a peça certa para cada momento.
                 </p>
                 <Link
                   to="/catalogo"
-                  className="mt-5 inline-flex w-fit items-center gap-2 rounded-md bg-brand px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-strong"
+                  className="relative mt-5 inline-flex w-fit items-center gap-2 rounded-md bg-graphite px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-strong"
                 >
                   Explorar produtos <ArrowRight className="size-4" />
                 </Link>
@@ -421,11 +427,17 @@ function Index() {
               ) : (
                 <Link
                   to="/catalogo"
-                  className="group relative isolate flex min-h-[220px] overflow-hidden rounded-[28px] bg-graphite text-white sm:min-h-[230px]"
+                  className="group relative isolate flex min-h-[220px] overflow-hidden rounded-[28px] bg-sand text-graphite sm:min-h-[230px]"
                 >
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_20%,rgba(233,217,203,0.22),transparent_45%),linear-gradient(120deg,#3b2a20,#4a372c)]" />
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_20%,rgba(255,255,255,0.55),transparent_45%)]" />
+                  <img
+                    src="/bewe-monograma.svg"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-4 bottom-4 w-36 opacity-25 sm:w-44"
+                  />
                   <div className="relative z-10 flex max-w-[75%] flex-col items-start justify-center p-6 sm:p-7">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-orange-300">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-strong">
                       Bewê
                     </span>
                     <h3 className="mt-2 text-xl font-semibold leading-tight sm:text-2xl">

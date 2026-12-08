@@ -32,33 +32,33 @@ function MyPoints() {
   return (
     <SiteShell>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
-        <section className="relative isolate overflow-hidden rounded-3xl bg-graphite px-6 py-10 text-white sm:px-12 sm:py-16">
+        <section className="relative isolate overflow-hidden rounded-3xl bg-sand px-6 py-10 text-graphite sm:px-12 sm:py-16">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-orange-500"
           />
           <div className="relative grid items-center gap-8 md:grid-cols-[1.4fr_1fr]">
             <div>
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-brand-strong">
                 Clube de fidelidade
               </p>
               <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
-                Bewê <span className="text-orange-400">Pontos</span>
+                Bewê <span className="text-brand-strong">Pontos</span>
               </h1>
-              <p className="mt-4 max-w-xl text-base leading-7 text-white/80">
+              <p className="mt-4 max-w-xl text-base leading-7 text-graphite/80">
                 Compre, acumule pontos e aproveite os benefícios do nosso programa de fidelidade.
                 Seu saldo pode virar descontos nas próximas compras, conforme as regras do clube.
               </p>
               <Link
                 to="/"
-                className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-xl bg-orange-500 px-5 font-semibold text-black hover:bg-orange-400"
+                className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-xl bg-graphite px-5 font-semibold text-graphite hover:bg-brand-strong"
               >
                 Explorar produtos <ArrowRight className="size-4" />
               </Link>
             </div>
-            <div className="rounded-2xl border border-white/15 bg-graphite p-6">
-              <Coins className="size-10 text-orange-400" />
-              <p className="mt-5 text-xs font-semibold uppercase tracking-widest text-white/60">
+            <div className="rounded-2xl border border-graphite/10 bg-white/70 p-6">
+              <Coins className="size-10 text-brand-strong" />
+              <p className="mt-5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 Benefício do clube
               </p>
               {s ? (
@@ -69,7 +69,7 @@ function MyPoints() {
                     })}
                     %
                   </p>
-                  <p className="mt-2 text-sm text-white/75">
+                  <p className="mt-2 text-sm text-graphite/80">
                     Retorno nominal em descontos, quando ativo. Pontos inteiros por compra.
                   </p>
                 </>

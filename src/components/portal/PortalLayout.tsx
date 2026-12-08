@@ -80,7 +80,7 @@ export function PortalLayout({
             title="Bewê Acessórios"
           >
             <img
-              src={collapsed ? "/bewe-monograma-claro.svg" : "/bewe-logo-horizontal-claro.svg"}
+              src={collapsed ? "/bewe-monograma.svg" : "/bewe-logo-horizontal.svg"}
               alt="Bewê Acessórios"
               width={236}
               height={48}

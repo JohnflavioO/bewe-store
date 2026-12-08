@@ -294,15 +294,15 @@ function Checkout() {
           onOpenChange={setAuthDialogOpen}
         >
           <DialogContent className="max-w-md overflow-hidden rounded-2xl border-0 p-0 shadow-2xl">
-            <div className="bg-gradient-to-br from-graphite via-graphite-soft to-graphite-soft px-6 py-7 text-white">
-              <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-brand shadow-lg shadow-orange-950/30">
+            <div className="bg-gradient-to-br from-sand to-brand-soft px-6 py-7 text-graphite">
+              <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-brand text-graphite shadow-lg shadow-orange-950/20">
                 <LockKeyhole className="size-6" />
               </div>
               <DialogHeader>
-                <DialogTitle className="text-left text-2xl font-bold text-white">
+                <DialogTitle className="text-left text-2xl font-bold text-graphite">
                   Entre para concluir sua compra
                 </DialogTitle>
-                <DialogDescription className="mt-2 text-left leading-6 text-white/75">
+                <DialogDescription className="mt-2 text-left leading-6 text-graphite/80">
                   Para consultar as opções de entrega e finalizar o pedido com segurança, entre na
                   sua conta ou crie uma gratuitamente.
                 </DialogDescription>
@@ -337,20 +337,20 @@ function Checkout() {
           </DialogContent>
         </Dialog>
         <div className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
-          <div className="mb-7 rounded-2xl bg-gradient-to-r from-graphite to-graphite-soft px-6 py-6 text-white shadow-lg sm:flex sm:items-center sm:justify-between">
+          <div className="mb-7 rounded-2xl bg-gradient-to-r from-sand to-brand-soft px-6 py-6 text-graphite shadow-lg sm:flex sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-light">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-strong">
                 Bewê · Compra segura
               </p>
               <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
                 Finalizar sua compra
               </h1>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
+              <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
                 Falta pouco! Confirme seus dados, escolha como receber e revise o valor antes de
                 pagar.
               </p>
             </div>
-            <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-white/80 sm:mt-0">
+            <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-graphite/80 sm:mt-0">
               <span className="grid size-7 place-items-center rounded-full bg-brand text-brand-foreground">
                 1
               </span>

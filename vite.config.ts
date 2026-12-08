@@ -1,6 +1,7 @@
 // Configuração própria do Vite (sem Lovable).
 // - tanstackStart: SSR + rotas; o servidor entra por src/server.ts (wrapper de erro).
-// - nitro: só no build, gera um servidor Node em .output/ (node .output/server/index.mjs).
+// - nitro: só no build. Na Vercel gera o formato dela (.vercel/output); fora dela,
+//   um servidor Node em .output/ (node .output/server/index.mjs).
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
@@ -33,7 +34,10 @@ export default defineConfig(({ command }) => ({
         client: { files: ["**/server/**"], specifiers: ["server-only"] },
       },
     }),
-    ...(command === "build" ? [nitro({ preset: "node-server" })] : []),
+    // Na Vercel (VERCEL=1) o build sai no formato dela; fora, servidor Node em .output/.
+    ...(command === "build"
+      ? [nitro({ preset: process.env["VERCEL"] ? "vercel" : "node-server" })]
+      : []),
     viteReact(),
   ],
 }));

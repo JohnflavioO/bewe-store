@@ -431,10 +431,9 @@ function ProductsPage() {
                 disabled={form.stock.trim() === "" || Number(form.stock) <= 0}
               />
               <span>
-                <span className="font-medium">Estoque confirmado pela MCI</span>
+                <span className="font-medium">Estoque confirmado pela loja</span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
-                  Marque somente após confirmar a quantidade real. Importar produto nunca confirma o
-                  estoque automaticamente.
+                  Marque somente após confirmar a quantidade real.
                 </span>
               </span>
             </label>

@@ -36,8 +36,8 @@ function FavoritesPage() {
     retry: false,
   });
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: catalogService.list });
-  const products = (catalog.data && !catalog.data.isDemo ? catalog.data.products : []).filter(
-    (product) => favorites.data?.some((favorite) => favorite.product_id === product.slug),
+  const products = (catalog.data?.products ?? []).filter((product) =>
+    favorites.data?.some((favorite) => favorite.product_id === product.slug),
   );
 
   return (

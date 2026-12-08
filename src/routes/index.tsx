@@ -85,7 +85,7 @@ function Index() {
     return () => window.clearInterval(timer);
   }, [slides.length]);
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: catalogService.list });
-  const products = catalog.data && !catalog.data.isDemo ? catalog.data.products : [];
+  const products = catalog.data?.products ?? [];
   const categories = categoriesOf(products);
   const featured = products.slice(0, 8);
 

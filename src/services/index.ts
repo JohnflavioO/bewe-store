@@ -1,4 +1,4 @@
-import { apiFetch, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import { getSupabase } from "@/lib/supabase";
 import { isValidCnpj, isValidCpf, onlyDigits, UFS } from "@/lib/br-docs";
 import { loginAdmin } from "./adminAuth";
@@ -49,10 +49,6 @@ export function addressMetadata(d: Record<string, string>): Record<string, strin
     shipping_state: d["Estado"] ?? "",
   };
 }
-
-export const healthService = {
-  get: () => apiFetch<{ status: string; db: { status: string } }>("/health"),
-};
 
 export { catalogService } from "./catalog";
 

@@ -27,7 +27,6 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminSecaoRouteImport } from './routes/admin.$secao'
 import { Route as AdminBannersRouteImport } from './routes/admin.banners'
 import { Route as AdminConfiguracoesRouteImport } from './routes/admin.configuracoes'
-import { Route as AdminImportarRouteImport } from './routes/admin.importar'
 import { Route as AdminPedidosRouteImport } from './routes/admin.pedidos'
 import { Route as AdminProdutosRouteImport } from './routes/admin.produtos'
 import { Route as ApiLoyaltyRouteImport } from './routes/api/loyalty'
@@ -35,7 +34,6 @@ import { Route as ApiOrdersRouteImport } from './routes/api/orders'
 import { Route as ApiShippingRouteImport } from './routes/api/shipping'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
 import { Route as ApiAdminAdministratorsRouteImport } from './routes/api/admin/administrators'
-import { Route as ApiAdminImportPreviewRouteImport } from './routes/api/admin/import-preview'
 import { Route as ApiAdminLoyaltyRouteImport } from './routes/api/admin/loyalty'
 import { Route as ApiAdminPaymentSettingsRouteImport } from './routes/api/admin/payment-settings'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin/users'
@@ -139,11 +137,6 @@ const AdminConfiguracoesRoute = AdminConfiguracoesRouteImport.update({
   path: '/configuracoes',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminImportarRoute = AdminImportarRouteImport.update({
-  id: '/importar',
-  path: '/importar',
-  getParentRoute: () => AdminRoute,
-} as any)
 const AdminPedidosRoute = AdminPedidosRouteImport.update({
   id: '/pedidos',
   path: '/pedidos',
@@ -177,11 +170,6 @@ const ProdutoSlugRoute = ProdutoSlugRouteImport.update({
 const ApiAdminAdministratorsRoute = ApiAdminAdministratorsRouteImport.update({
   id: '/api/admin/administrators',
   path: '/api/admin/administrators',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAdminImportPreviewRoute = ApiAdminImportPreviewRouteImport.update({
-  id: '/api/admin/import-preview',
-  path: '/api/admin/import-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminLoyaltyRoute = ApiAdminLoyaltyRouteImport.update({
@@ -269,7 +257,6 @@ export interface FileRoutesByFullPath {
   '/admin/$secao': typeof AdminSecaoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
-  '/admin/importar': typeof AdminImportarRoute
   '/admin/pedidos': typeof AdminPedidosRoute
   '/admin/produtos': typeof AdminProdutosRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
@@ -278,7 +265,6 @@ export interface FileRoutesByFullPath {
   '/produto/$slug': typeof ProdutoSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
-  '/api/admin/import-preview': typeof ApiAdminImportPreviewRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
@@ -309,7 +295,6 @@ export interface FileRoutesByTo {
   '/admin/$secao': typeof AdminSecaoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
-  '/admin/importar': typeof AdminImportarRoute
   '/admin/pedidos': typeof AdminPedidosRoute
   '/admin/produtos': typeof AdminProdutosRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
@@ -318,7 +303,6 @@ export interface FileRoutesByTo {
   '/produto/$slug': typeof ProdutoSlugRoute
   '/admin': typeof AdminIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
-  '/api/admin/import-preview': typeof ApiAdminImportPreviewRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
@@ -351,7 +335,6 @@ export interface FileRoutesById {
   '/admin/$secao': typeof AdminSecaoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
-  '/admin/importar': typeof AdminImportarRoute
   '/admin/pedidos': typeof AdminPedidosRoute
   '/admin/produtos': typeof AdminProdutosRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
@@ -360,7 +343,6 @@ export interface FileRoutesById {
   '/produto/$slug': typeof ProdutoSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
-  '/api/admin/import-preview': typeof ApiAdminImportPreviewRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
@@ -394,7 +376,6 @@ export interface FileRouteTypes {
     | '/admin/$secao'
     | '/admin/banners'
     | '/admin/configuracoes'
-    | '/admin/importar'
     | '/admin/pedidos'
     | '/admin/produtos'
     | '/api/loyalty'
@@ -403,7 +384,6 @@ export interface FileRouteTypes {
     | '/produto/$slug'
     | '/admin/'
     | '/api/admin/administrators'
-    | '/api/admin/import-preview'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/users'
@@ -434,7 +414,6 @@ export interface FileRouteTypes {
     | '/admin/$secao'
     | '/admin/banners'
     | '/admin/configuracoes'
-    | '/admin/importar'
     | '/admin/pedidos'
     | '/admin/produtos'
     | '/api/loyalty'
@@ -443,7 +422,6 @@ export interface FileRouteTypes {
     | '/produto/$slug'
     | '/admin'
     | '/api/admin/administrators'
-    | '/api/admin/import-preview'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/users'
@@ -475,7 +453,6 @@ export interface FileRouteTypes {
     | '/admin/$secao'
     | '/admin/banners'
     | '/admin/configuracoes'
-    | '/admin/importar'
     | '/admin/pedidos'
     | '/admin/produtos'
     | '/api/loyalty'
@@ -484,7 +461,6 @@ export interface FileRouteTypes {
     | '/produto/$slug'
     | '/admin/'
     | '/api/admin/administrators'
-    | '/api/admin/import-preview'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/users'
@@ -519,7 +495,6 @@ export interface RootRouteChildren {
   ApiShippingRoute: typeof ApiShippingRouteWithChildren
   ProdutoSlugRoute: typeof ProdutoSlugRoute
   ApiAdminAdministratorsRoute: typeof ApiAdminAdministratorsRoute
-  ApiAdminImportPreviewRoute: typeof ApiAdminImportPreviewRoute
   ApiAdminLoyaltyRoute: typeof ApiAdminLoyaltyRoute
   ApiAdminPaymentSettingsRoute: typeof ApiAdminPaymentSettingsRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
@@ -658,13 +633,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminConfiguracoesRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/importar': {
-      id: '/admin/importar'
-      path: '/importar'
-      fullPath: '/admin/importar'
-      preLoaderRoute: typeof AdminImportarRouteImport
-      parentRoute: typeof AdminRoute
-    }
     '/admin/pedidos': {
       id: '/admin/pedidos'
       path: '/pedidos'
@@ -712,13 +680,6 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/administrators'
       fullPath: '/api/admin/administrators'
       preLoaderRoute: typeof ApiAdminAdministratorsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/admin/import-preview': {
-      id: '/api/admin/import-preview'
-      path: '/api/admin/import-preview'
-      fullPath: '/api/admin/import-preview'
-      preLoaderRoute: typeof ApiAdminImportPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/loyalty': {
@@ -812,7 +773,6 @@ interface AdminRouteChildren {
   AdminSecaoRoute: typeof AdminSecaoRoute
   AdminBannersRoute: typeof AdminBannersRoute
   AdminConfiguracoesRoute: typeof AdminConfiguracoesRoute
-  AdminImportarRoute: typeof AdminImportarRoute
   AdminPedidosRoute: typeof AdminPedidosRoute
   AdminProdutosRoute: typeof AdminProdutosRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -822,7 +782,6 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminSecaoRoute: AdminSecaoRoute,
   AdminBannersRoute: AdminBannersRoute,
   AdminConfiguracoesRoute: AdminConfiguracoesRoute,
-  AdminImportarRoute: AdminImportarRoute,
   AdminPedidosRoute: AdminPedidosRoute,
   AdminProdutosRoute: AdminProdutosRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -878,7 +837,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiShippingRoute: ApiShippingRouteWithChildren,
   ProdutoSlugRoute: ProdutoSlugRoute,
   ApiAdminAdministratorsRoute: ApiAdminAdministratorsRoute,
-  ApiAdminImportPreviewRoute: ApiAdminImportPreviewRoute,
   ApiAdminLoyaltyRoute: ApiAdminLoyaltyRoute,
   ApiAdminPaymentSettingsRoute: ApiAdminPaymentSettingsRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,

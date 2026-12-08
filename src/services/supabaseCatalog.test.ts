@@ -11,7 +11,6 @@ const row: SbProductRow = {
   status: "published",
   row_version: 3,
   product_prices: { currency: "BRL", customer_price: "4210.00" },
-  product_reseller_prices: [{ reseller_price: "2500.00" }],
   product_specs: [
     { label: "Potência", value: "200W" },
     { label: "Vazio", value: "" },
@@ -27,7 +26,6 @@ describe("fromSupabase", () => {
   it("maps prices from numeric strings", () => {
     const p = fromSupabase(row);
     expect(p.customerPrice).toBe(4210);
-    expect(p.resellerPrice).toBe(2500);
     expect(p.currency).toBe("BRL");
   });
   it("keeps rowVersion and status", () => {

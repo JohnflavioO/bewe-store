@@ -34,7 +34,6 @@ const base: ProductSaveInput = {
   description: "",
   status: "published",
   customerPrice: 4210,
-  resellerPrice: 3073.3,
   weightKg: 3.3,
   heightCm: 30,
   widthCm: 30,

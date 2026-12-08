@@ -13,7 +13,7 @@ type Campaign = {
   image_url: string | null;
   cta_label: string | null;
   cta_url: string | null;
-  audience: "all" | "visitors" | "customers" | "resellers";
+  audience: "all" | "visitors" | "customers";
   interval_seconds: number;
   sort_order: number;
 };

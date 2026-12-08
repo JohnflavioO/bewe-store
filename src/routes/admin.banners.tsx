@@ -8,11 +8,6 @@ import { ensureAdminSession, friendlyAdminError } from "@/lib/adminSession";
 import { Button } from "@/components/ui/button";
 import { AdminGate } from "@/components/portal/AdminGate";
 import { BannerImageField, type BannerImageKind } from "@/components/portal/BannerImageField";
-import {
-  BANNER_AUDIENCE_LABEL,
-  isMissingAudienceColumn,
-  type BannerAudience,
-} from "@/lib/homeBanners";
 
 export const Route = createFileRoute("/admin/banners")({
   head: () => ({ meta: [{ title: "Banners da home | Cinee" }] }),
@@ -37,7 +32,6 @@ type Slide = {
   is_active: boolean;
   is_mini_banner: boolean;
   /** Ausente enquanto a migração 20261202100000 não for aplicada. */
-  audience?: BannerAudience;
 };
 type SlideDraft = Omit<Slide, "id">;
 const emptySlide = (): SlideDraft => ({
@@ -52,7 +46,6 @@ const emptySlide = (): SlideDraft => ({
   sort_order: 0,
   is_active: false,
   is_mini_banner: false,
-  audience: "todos",
 });
 
 const urlField = (kind: BannerImageKind) => (kind === "desktop" ? "image_url" : "mobile_image_url");
@@ -76,21 +69,6 @@ function HomepageBannersPage() {
     },
     retry: false,
   });
-  // A opção de público só aparece depois que a coluna existir no banco.
-  const audienceColumn = useQuery({
-    queryKey: ["admin", "homepage-hero-slides", "audience-column"],
-    queryFn: async () => {
-      const { error } = await getSupabase()
-        .from("homepage_hero_slides")
-        .select("audience")
-        .limit(1);
-      if (isMissingAudienceColumn(error)) return false;
-      if (error) throw error;
-      return true;
-    },
-    retry: false,
-  });
-  const audienceSupported = audienceColumn.data === true;
   const setImageUrl = useCallback((kind: BannerImageKind, url: string) => {
     setDraft((current) => ({ ...current, [urlField(kind)]: url }));
   }, []);
@@ -180,7 +158,6 @@ function HomepageBannersPage() {
         mobile_image_url: draft.mobile_image_url?.trim() || null,
         updated_at: new Date().toISOString(),
       };
-      if (!audienceSupported) delete (payload as { audience?: unknown }).audience;
       await ensureAdminSession(getSupabase());
       const request = editingId
         ? getSupabase().from("homepage_hero_slides").update(payload).eq("id", editingId)

@@ -1,0 +1,166 @@
+// @vitest-environment node
+// Aplica a migration base num Postgres em memória (PGlite) e testa os fluxos principais da loja.
+// Não toca em banco real. Os "stubs" imitam o mínimo do Supabase (roles, auth, storage).
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+const MIGRATIONS = path.resolve(__dirname, "../migrations");
+
+const SUPABASE_STUB = `
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+  create schema auth; create schema storage;
+  create table auth.users (id uuid primary key default gen_random_uuid(), email text,
+    raw_user_meta_data jsonb default '{}'::jsonb, created_at timestamptz default now());
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  create table storage.buckets (id text primary key, name text not null, public boolean default false,
+    file_size_limit bigint, allowed_mime_types text[], owner uuid,
+    created_at timestamptz default now(), updated_at timestamptz default now());
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets(id),
+    name text, owner uuid, metadata jsonb, created_at timestamptz default now(), updated_at timestamptz default now());
+  alter table storage.objects enable row level security;
+  grant usage on schema auth, storage, public to anon, authenticated, service_role;
+  -- Privilégios padrão que o Supabase concede no schema public.
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+`;
+
+const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const CUSTOMER = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const OTHER = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+
+let db: PGlite;
+
+/** Executa como um usuário logado (role authenticated + auth.uid()) ou como visitante (anon). */
+async function as<T>(who: string | "anon", sql: string, params: unknown[] = []) {
+  await db.exec(
+    who === "anon"
+      ? "set role anon; select set_config('request.jwt.claim.sub', '', false);"
+      : `set role authenticated; select set_config('request.jwt.claim.sub', '${who}', false);`,
+  );
+  try {
+    return (await db.query<T>(sql, params)).rows;
+  } finally {
+    await db.exec("reset role; select set_config('request.jwt.claim.sub', '', false);");
+  }
+}
+
+const one = async <T>(sql: string, params: unknown[] = []) => (await db.query<T>(sql, params)).rows[0];
+
+async function saveProduct(who: string, name: string, price: number) {
+  const rows = await as<{ id: string }>(
+    who,
+    `select public.admin_save_product(null, $1, 'Bewe', null, 'Óculos', null, 'published', $2, null, 0.2, 5, 15, 5) as id`,
+    [name, price],
+  );
+  return rows[0]!.id;
+}
+
+beforeAll(async () => {
+  db = await PGlite.create();
+  await db.exec(SUPABASE_STUB);
+  const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort();
+  for (const f of files) await db.exec(readFileSync(path.join(MIGRATIONS, f), "utf8"));
+  await db.exec(`
+    insert into auth.users (id, email) values ('${ADMIN}', 'admin@bewe.test'), ('${CUSTOMER}', 'cliente@bewe.test'), ('${OTHER}', 'outro@bewe.test');
+    insert into public.user_roles (user_id, role) values ('${ADMIN}', 'admin');
+  `);
+}, 60_000);
+
+afterAll(async () => {
+  await db?.close();
+});
+
+describe("migration base da Bewe", () => {
+  it("não tem nenhum objeto de afiliado ou revenda", async () => {
+    const leftovers = await db.query<{ name: string }>(`
+      select table_name as name from information_schema.tables where table_schema = 'public'
+        and table_name ~* '(affiliate|reseller|revend|afiliad|link_clicks)'
+      union all
+      select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and (p.proname ~* '(affiliate|reseller)' or p.prosrc ~* '(affiliate|reseller|revendedor)')
+      union all
+      select e.enumlabel from pg_enum e join pg_type t on t.oid = e.enumtypid where t.typname = 'app_role' and e.enumlabel <> 'admin'
+    `);
+    expect(leftovers.rows).toEqual([]);
+  });
+
+  it("cria os buckets de imagem e as configurações iniciais", async () => {
+    const buckets = await db.query<{ id: string }>("select id from storage.buckets order by id");
+    expect(buckets.rows.map((b) => b.id)).toEqual(["homepage-banners", "product-images"]);
+    const company = await one<{ trade_name: string }>("select trade_name from public.platform_company_profile");
+    expect(company?.trade_name).toBe("Bewe Acessórios");
+    const loyalty = await one<{ enabled: boolean }>("select enabled from public.loyalty_settings");
+    expect(loyalty?.enabled).toBe(true);
+  });
+
+  it("só admin cadastra produto, e o visitante vê o produto publicado com preço", async () => {
+    await expect(saveProduct(CUSTOMER, "Tentativa", 10)).rejects.toThrow(/administrativo/);
+    const id = await saveProduct(ADMIN, "Óculos Aurora", 129.9);
+    await as(ADMIN, "select public.set_product_stock($1, 5, true)", [id]);
+    const visible = await as<{ name: string; customer_price: string }>(
+      "anon",
+      `select p.name, pr.customer_price from public.products p join public.product_prices pr on pr.product_id = p.id where p.id = $1`,
+      [id],
+    );
+    expect(visible).toEqual([{ name: "Óculos Aurora", customer_price: "129.90" }]);
+  });
+
+  it("cria pedido pelo preço ao cliente, paga, baixa estoque e gera pontos", async () => {
+    const productId = await saveProduct(ADMIN, "Óculos Brisa", 100);
+    await as(ADMIN, "select public.set_product_stock($1, 3, true)", [productId]);
+    const items = JSON.stringify([{ product_id: productId, qty: 2 }]);
+    const key = "11111111-1111-4111-8111-111111111111";
+
+    const order = await one<{ id: string }>("select public.create_order($1, $2, $3::jsonb) as id", [CUSTOMER, key, items]);
+    const again = await one<{ id: string }>("select public.create_order($1, $2, $3::jsonb) as id", [CUSTOMER, key, items]);
+    expect(again?.id).toBe(order?.id);
+    const created = await one<{ total: string; status: string }>("select total, status from public.orders where id = $1", [order?.id]);
+    expect(created).toEqual({ total: "200.00", status: "pending_payment" });
+
+    await expect(
+      one("select public.create_order($1, gen_random_uuid(), $2::jsonb)", [CUSTOMER, JSON.stringify([{ product_id: productId, qty: 9 }])]),
+    ).rejects.toThrow(/estoque insuficiente/);
+
+    const paid = await one<{ s: string }>(
+      "select public.apply_payment_status($1, 'infinitepay', 'charge-1', 'paid', 'event-1', 200) as s",
+      [order?.id],
+    );
+    expect(paid?.s).toBe("paid");
+    const stock = await one<{ stock_quantity: number }>("select stock_quantity from public.products where id = $1", [productId]);
+    expect(stock?.stock_quantity).toBe(1);
+    const earned = await one<{ points: number }>(
+      "select points from public.loyalty_points_ledger where order_id = $1 and kind = 'earn'",
+      [order?.id],
+    );
+    expect(earned?.points).toBe(200);
+
+    // RLS: o cliente vê o próprio pedido; outro cliente e visitantes não veem nada.
+    expect(await as(CUSTOMER, "select id from public.orders where id = $1", [order?.id])).toHaveLength(1);
+    expect(await as(OTHER, "select id from public.orders where id = $1", [order?.id])).toHaveLength(0);
+    expect(await as("anon", "select id from public.orders")).toHaveLength(0);
+  });
+
+  it("aplica desconto de pontos no pedido", async () => {
+    await db.exec(
+      `update public.loyalty_points_ledger set available_at = now() - interval '1 minute' where user_id = '${CUSTOMER}' and kind = 'earn'`,
+    );
+    const productId = await saveProduct(ADMIN, "Óculos Coral", 150);
+    await as(ADMIN, "select public.set_product_stock($1, 2, true)", [productId]);
+    const order = await one<{ id: string }>("select public.create_order($1, gen_random_uuid(), $2::jsonb) as id", [
+      CUSTOMER,
+      JSON.stringify([{ product_id: productId, qty: 1 }]),
+    ]);
+    const used = await one<{ points_used: number; discount: string }>(
+      "select * from public.apply_loyalty_redemption($1, $2, 200)",
+      [order?.id, CUSTOMER],
+    );
+    // Teto de 20% do subtotal (R$ 30) = 3000 pontos; o cliente tem 200, então usa os 200 (R$ 2,00).
+    expect(used).toEqual({ points_used: 200, discount: "2.00" });
+    const total = await one<{ total: string }>("select total from public.orders where id = $1", [order?.id]);
+    expect(total?.total).toBe("148.00");
+  });
+});

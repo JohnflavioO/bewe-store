@@ -17,7 +17,7 @@ import {
   Package,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { fetchHomeBanners, type BannerAudience } from "@/lib/homeBanners";
+import { fetchHomeBanners } from "@/lib/homeBanners";
 import { SiteShell } from "@/components/shop/SiteShell";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { catalogService } from "@/services";
@@ -58,7 +58,6 @@ type HeroSlide = {
   sort_order: number;
   is_mini_banner: boolean;
   is_active: boolean;
-  audience?: BannerAudience;
 };
 
 function Index() {

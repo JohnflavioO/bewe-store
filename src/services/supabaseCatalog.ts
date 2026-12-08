@@ -24,10 +24,6 @@ export type SbProductRow = {
     | { currency: string; customer_price: number | string | null }
     | { currency: string; customer_price: number | string | null }[]
     | null;
-  product_reseller_prices?:
-    | { reseller_price: number | string | null }
-    | { reseller_price: number | string | null }[]
-    | null;
   product_specs?: { label: string; value: string | null }[] | null;
   product_images?: { url: string; position: number }[] | null;
 };
@@ -35,7 +31,6 @@ export type SbProductRow = {
 export type SupabaseCatalogProduct = CatalogProduct & {
   status: "draft" | "published";
   rowVersion: number;
-  resellerPrice: number | null;
   stockConfirmed: boolean;
   weightKg: number | null;
   heightCm: number | null;
@@ -64,7 +59,6 @@ const isHttpsUrl = (u: unknown): u is string => {
 
 export function fromSupabase(row: SbProductRow): SupabaseCatalogProduct {
   const price = one(row.product_prices);
-  const reseller = one(row.product_reseller_prices);
   return {
     slug: row.id,
     name: row.name,
@@ -88,7 +82,6 @@ export function fromSupabase(row: SbProductRow): SupabaseCatalogProduct {
     lengthCm: row.length_cm == null ? null : Number(row.length_cm),
     customerPrice: toPrice(price?.customer_price),
     currency: price?.currency?.trim() || null,
-    resellerPrice: toPrice(reseller?.reseller_price),
     status: row.status,
     rowVersion: row.row_version,
   };
@@ -98,9 +91,6 @@ const BASE_SELECT =
   "id,name,brand,sku,category,description,status,row_version,product_prices(currency,customer_price),product_specs(label,value),product_images(url,position)";
 /** Com estoque (proposta 0004). Antes dela a coluna não existe e cai no BASE_SELECT. */
 const PUBLIC_SELECT = `${BASE_SELECT},stock_quantity,stock_confirmed,weight_kg,height_cm,width_cm,length_cm`;
-/** Preço de revenda: RLS só libera para papéis autorizados. */
-const ADMIN_SELECT = `${PUBLIC_SELECT},product_reseller_prices(reseller_price)`;
-const ADMIN_BASE_SELECT = `${BASE_SELECT},product_reseller_prices(reseller_price)`;
 
 /** 42703 = coluna inexistente (0004 ainda não aplicada). */
 export const isMissingStockColumn = (e: { code?: string; message?: string } | null) =>
@@ -166,8 +156,8 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
     listAdmin: async (): Promise<SupabaseCatalogProduct[]> => {
       const data = await withStockFallback(
         (s) => sb().from("products").select(s).order("updated_at", { ascending: false }),
-        ADMIN_SELECT,
-        ADMIN_BASE_SELECT,
+        PUBLIC_SELECT,
+        BASE_SELECT,
       );
       return ((data ?? []) as unknown as SbProductRow[]).map(fromSupabase);
     },
@@ -180,7 +170,6 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
       description: string;
       status: "draft" | "published";
       customerPrice: number | null;
-      resellerPrice: number | null;
       imageUrl: string;
       weightKg: number | null;
       heightCm: number | null;
@@ -196,7 +185,6 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
         p_description: input.description.trim() || null,
         p_status: input.status,
         p_customer_price: input.customerPrice,
-        p_reseller_price: input.resellerPrice,
         p_image_url: input.imageUrl.trim() || null,
         p_weight_kg: input.weightKg,
         p_height_cm: input.heightCm,

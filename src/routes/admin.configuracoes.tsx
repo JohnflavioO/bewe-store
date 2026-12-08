@@ -51,7 +51,7 @@ type CompanyProfile = {
 const emptyCompanyProfile: CompanyProfile = {
   id: 1,
   legal_name: "",
-  trade_name: "MCI Xpress",
+  trade_name: "Bewê Acessórios",
   cnpj: "",
   state_registration: "",
   municipal_registration: "",
@@ -67,7 +67,7 @@ const emptyCompanyProfile: CompanyProfile = {
   phone: "",
   institutional_email: "",
   website: "",
-  store_name: "Cinee",
+  store_name: "Bewê",
   store_support_email: "",
   store_support_phone: "",
   store_footer_text: "",
@@ -109,7 +109,7 @@ function Field({
 }
 
 export const Route = createFileRoute("/admin/configuracoes")({
-  head: () => ({ meta: [{ title: "Configurações | Cinee" }] }),
+  head: () => ({ meta: [{ title: "Configurações | Bewê" }] }),
   component: StockSettingsPage,
 });
 
@@ -289,7 +289,7 @@ function StockSettingsPage() {
               Empresa e loja
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Dados oficiais da empresa responsável pela Cinee e informações de contato da loja.
+              Dados oficiais da empresa responsável pela Bewê e informações de contato da loja.
             </p>
           </div>
           <span className="inline-flex w-fit items-center gap-2 rounded-full border bg-card px-3 py-2 text-xs text-muted-foreground">
@@ -451,7 +451,7 @@ function StockSettingsPage() {
                   label="Nome da loja"
                   value={company.store_name}
                   onChange={(v) => setCompany({ ...company, store_name: v })}
-                  placeholder="Cinee"
+                  placeholder="Bewê"
                   required
                 />
                 <Field
@@ -531,7 +531,7 @@ function StockSettingsPage() {
             Integração Melhor Envio
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Conecte a conta da MCI para consultar tarifas de Correios e transportadoras disponíveis
+            Conecte a conta da loja para consultar tarifas de Correios e transportadoras disponíveis
             no Melhor Envio.
           </p>
         </div>
@@ -632,7 +632,7 @@ function StockSettingsPage() {
                   )}
                 </div>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  Defina se a equipe da MCI precisa validar o estoque antes de um produto aparecer
+                  Defina se a equipe da loja precisa validar o estoque antes de um produto aparecer
                   como disponível.
                 </p>
               </div>
@@ -665,7 +665,7 @@ function StockSettingsPage() {
                     onChange={(e) => setEnabled(e.target.checked)}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">Exigir confirmação manual da MCI</span>
+                    <span className="block font-semibold">Exigir confirmação manual da loja</span>
                     <span className="mt-1 block text-sm leading-6 text-muted-foreground">
                       Quando ativada, a disponibilidade exige estoque informado maior que zero e
                       confirmação explícita da equipe.
@@ -736,7 +736,7 @@ function StockSettingsPage() {
                   <div>
                     <p className="text-sm font-medium">Validação da equipe</p>
                     <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                      Quando a regra está ativa, a MCI também precisa confirmar o estoque.
+                      Quando a regra está ativa, a loja também precisa confirmar o estoque.
                     </p>
                   </div>
                 </li>

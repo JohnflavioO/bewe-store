@@ -27,12 +27,12 @@ export const Route = createFileRoute("/cadastro")({
   }),
   head: () => ({
     meta: [
-      { title: "Cadastro | Cinee" },
+      { title: "Cadastro | Bewê" },
       {
         name: "description",
         content: "Crie sua conta para comprar na loja.",
       },
-      { property: "og:title", content: "Cadastro | Cinee" },
+      { property: "og:title", content: "Cadastro | Bewê" },
       {
         property: "og:description",
         content: "Crie sua conta para comprar na loja.",
@@ -185,7 +185,7 @@ function Register() {
               <Link
                 to="/entrar"
                 search={{ redirect: "/checkout" }}
-                className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#ff681f] px-4 text-sm font-bold text-white transition hover:bg-[#e95712]"
+                className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-lg bg-brand px-4 text-sm font-bold text-white transition hover:bg-brand-strong"
               >
                 Entrar e continuar a compra
               </Link>

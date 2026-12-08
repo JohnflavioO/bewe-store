@@ -6,7 +6,7 @@ const row: SbProductRow = {
   name: "Moving Head",
   brand: "",
   sku: "5542",
-  category: "Iluminação",
+  category: "Colares",
   description: null,
   status: "published",
   row_version: 3,

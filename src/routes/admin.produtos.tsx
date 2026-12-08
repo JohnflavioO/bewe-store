@@ -26,10 +26,10 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/admin/produtos")({
   head: () => ({
     meta: [
-      { title: "Produtos | Cinee" },
-      { name: "description", content: "Gestão de produtos da Central Administrativa MCI." },
-      { property: "og:title", content: "Produtos | Cinee" },
-      { property: "og:description", content: "Gestão de produtos da Central Administrativa MCI." },
+      { title: "Produtos | Bewê" },
+      { name: "description", content: "Gestão de produtos da Bewê Acessórios." },
+      { property: "og:title", content: "Produtos | Bewê" },
+      { property: "og:description", content: "Gestão de produtos da Bewê Acessórios." },
     ],
   }),
   component: ProductsPage,
@@ -169,6 +169,10 @@ function ProductsPage() {
   });
 
   const products = q.data ?? [];
+  // Sugestões de categoria: as que já existem no catálogo (a lista é livre, a loja define as suas).
+  const categoryOptions = [...new Set(products.map((p) => p.category.trim()).filter(Boolean))].sort(
+    (x, y) => x.localeCompare(y, "pt-BR"),
+  );
   const list = useMemo(
     () => filterCatalog(products, { q: term, categoria: cat || undefined }),
     [products, term, cat],
@@ -301,39 +305,19 @@ function ProductsPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="product-category">Categoria</Label>
-              <select
+              <Input
                 id="product-category"
+                list="product-category-options"
                 value={form.category}
                 onChange={(e) => field("category", e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <option value="">Selecione uma categoria</option>
-                {[
-                  "Iluminação",
-                  "Acessórios",
-                  "Áudio",
-                  "Vídeo",
-                  "Cabos e Conexões",
-                  "Suportes e Estruturas",
-                  "Outros",
-                ].map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
+                placeholder="Ex.: Colares"
+                maxLength={60}
+              />
+              <datalist id="product-category-options">
+                {categoryOptions.map((category) => (
+                  <option key={category} value={category} />
                 ))}
-                {form.category &&
-                  ![
-                    "Iluminação",
-                    "Acessórios",
-                    "Áudio",
-                    "Vídeo",
-                    "Cabos e Conexões",
-                    "Suportes e Estruturas",
-                    "Outros",
-                  ].includes(form.category) && (
-                    <option value={form.category}>{form.category} (categoria atual)</option>
-                  )}
-              </select>
+              </datalist>
               <p className="text-xs text-muted-foreground">
                 A categoria define em qual seção do catálogo o produto será exibido.
               </p>

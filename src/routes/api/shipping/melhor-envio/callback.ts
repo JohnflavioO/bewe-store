@@ -23,10 +23,7 @@ export const Route = createFileRoute("/api/shipping/melhor-envio/callback")({
         const expectedState = cookieValue(request, "me_oauth_state");
         const clearCookie =
           "me_oauth_state=; Path=/api/shipping/melhor-envio/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=0";
-        const appUrl = (process.env["APP_BASE_URL"] || "https://mci-xpress.vercel.app").replace(
-          /\/$/,
-          "",
-        );
+        const appUrl = (process.env["APP_BASE_URL"] || "http://localhost:8080").replace(/\/$/, "");
         const finish = (result: string, status = 303) =>
           new Response(null, {
             status,

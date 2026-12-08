@@ -34,10 +34,10 @@ import {
 export const Route = createFileRoute("/admin/pedidos")({
   head: () => ({
     meta: [
-      { title: "Pedidos | Cinee" },
+      { title: "Pedidos | Bewê" },
       {
         name: "description",
-        content: "Acompanhe e gerencie os pedidos da operação comercial MCI.",
+        content: "Acompanhe e gerencie os pedidos da Bewê Acessórios.",
       },
     ],
   }),

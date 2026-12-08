@@ -26,18 +26,19 @@ import { categoriesOf } from "@/services/catalog";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Cinee | Equipamentos profissionais para sua produção" },
+      { title: "Bewê Acessórios | Acessórios para compor o seu estilo" },
       {
         name: "description",
-        content: "Explore equipamentos profissionais de áudio, vídeo e iluminação na Cinee.",
+        content: "Acessórios Bewê com compra segura e entrega para todo o Brasil.",
       },
-      { property: "og:title", content: "Cinee | Equipamentos profissionais" },
+      { property: "og:title", content: "Bewê Acessórios" },
       {
         property: "og:description",
-        content: "Equipamentos profissionais de áudio, vídeo e iluminação para sua produção.",
+        content: "Acessórios para compor o seu estilo, com entrega para todo o Brasil.",
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { property: "og:image", content: "/bewe-compartilhar.png" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Index,
@@ -92,26 +93,26 @@ function Index() {
   return (
     <SiteShell>
       <section className="bg-white">
-        <div className="border-b border-slate-200 bg-[#202329] text-white">
-          <div className="mx-auto flex max-w-7xl items-center gap-x-6 overflow-x-auto whitespace-nowrap px-4 py-2 text-[11px] [scrollbar-width:none] [&>*]:shrink-0 sm:flex-wrap sm:gap-x-8 sm:gap-y-2 font-medium tracking-wide text-white/75 sm:justify-start">
+        <div className="border-b border-slate-200 bg-brand-soft text-graphite">
+          <div className="mx-auto flex max-w-7xl items-center gap-x-6 overflow-x-auto whitespace-nowrap px-4 py-2 text-[11px] [scrollbar-width:none] [&>*]:shrink-0 sm:flex-wrap sm:gap-x-8 sm:gap-y-2 font-medium tracking-wide text-graphite/80 sm:justify-start">
             <span className="inline-flex items-center gap-2">
-              <ShieldCheck className="size-3.5 text-[#ff681f]" /> Compra segura e atendimento
+              <ShieldCheck className="size-3.5 text-brand" /> Compra segura e atendimento
               especializado
             </span>
-            <span className="hidden h-3 w-px bg-white/20 sm:block" />
+            <span className="hidden h-3 w-px bg-graphite/20 sm:block" />
             <span className="inline-flex items-center gap-2">
-              <Truck className="size-3.5 text-[#ff681f]" /> Enviamos para todo o Brasil
+              <Truck className="size-3.5 text-brand" /> Enviamos para todo o Brasil
             </span>
           </div>
         </div>
         <div className="mx-auto max-w-7xl px-4 pb-4 pt-4 sm:pb-7 sm:pt-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e95b19]">
-                Explore a Cinee
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-strong">
+                Boas-vindas à Bewê
               </p>
-              <h1 className="mt-1 text-xl font-semibold tracking-tight text-[#171a1f] sm:text-2xl">
-                Equipamentos profissionais para sua produção
+              <h1 className="mt-1 text-xl font-semibold tracking-tight text-graphite sm:text-2xl">
+                Acessórios para compor o seu estilo
               </h1>
             </div>
           </div>
@@ -124,13 +125,13 @@ function Index() {
                 key={category}
                 to="/catalogo"
                 search={{ categoria: category }}
-                className="shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#ff681f] hover:bg-orange-50 hover:text-[#c94b12]"
+                className="shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-brand hover:bg-orange-50 hover:text-brand-strong"
               >
                 {category}
               </Link>
             ))}
           </nav>
-          <div className="relative isolate overflow-hidden rounded-xl border border-slate-200 bg-[#202329] shadow-sm">
+          <div className="relative isolate overflow-hidden rounded-xl border border-slate-200 bg-sand shadow-sm">
             {activeSlide ? (
               <>
                 <picture>
@@ -165,7 +166,7 @@ function Index() {
                         href={activeSlide.button_url}
                         target={activeSlide.open_in_new_tab ? "_blank" : undefined}
                         rel={activeSlide.open_in_new_tab ? "noreferrer" : undefined}
-                        className="inline-flex items-center gap-2 rounded-md bg-[#ff681f] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#e95712] sm:text-sm"
+                        className="inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-strong sm:text-sm"
                       >
                         {activeSlide.button_label}
                         <ArrowRight className="size-4" />
@@ -176,7 +177,7 @@ function Index() {
                         {...(activeSlide.open_in_new_tab
                           ? { target: "_blank", rel: "noreferrer" }
                           : {})}
-                        className="inline-flex items-center gap-2 rounded-md bg-[#ff681f] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#e95712] sm:text-sm"
+                        className="inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-strong sm:text-sm"
                       >
                         {activeSlide.button_label}
                         <ArrowRight className="size-4" />
@@ -212,27 +213,32 @@ function Index() {
                         type="button"
                         aria-label={`Mostrar banner ${index + 1}`}
                         onClick={() => setSlideIndex(index)}
-                        className={`h-1.5 rounded-full transition-all ${index === slideIndex ? "w-6 bg-[#ff681f]" : "w-2 bg-white/70"}`}
+                        className={`h-1.5 rounded-full transition-all ${index === slideIndex ? "w-6 bg-brand" : "w-2 bg-white/70"}`}
                       />
                     ))}
                   </div>
                 )}
               </>
             ) : (
-              <div className="flex min-h-[176px] flex-col justify-center bg-[linear-gradient(110deg,#202329,#353a42)] px-5 py-6 sm:min-h-[360px] sm:px-12 sm:py-10">
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">
-                  Cinee · Seleção profissional
+              <div className="relative flex min-h-[176px] flex-col justify-center overflow-hidden bg-sand px-5 py-6 sm:min-h-[360px] sm:px-12 sm:py-10">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-16 top-1/2 hidden aspect-square w-[46%] max-w-[440px] -translate-y-1/2 place-items-center rounded-full bg-[#f3e8de] ring-1 ring-graphite/10 sm:grid"
+                >
+                  <img src="/bewe-logo.svg" alt="" className="w-1/2" />
+                </div>
+                <p className="relative text-xs font-bold uppercase tracking-[0.18em] text-brand-strong">
+                  Bewê · Nova coleção
                 </p>
-                <h2 className="mt-3 max-w-xl text-2xl font-semibold leading-tight text-white sm:text-4xl">
-                  Tecnologia para imagem, luz e som.
+                <h2 className="relative mt-3 max-w-xl text-2xl font-semibold leading-tight text-graphite sm:text-4xl">
+                  Detalhes que fazem a diferença.
                 </h2>
-                <p className="mt-3 hidden max-w-lg text-sm leading-6 text-white/70 sm:block">
-                  Explore nosso catálogo de equipamentos profissionais e encontre a solução para sua
-                  produção.
+                <p className="relative mt-3 hidden max-w-lg text-sm leading-6 text-graphite/75 sm:block">
+                  Conheça nossos acessórios e encontre a peça certa para cada momento.
                 </p>
                 <Link
                   to="/catalogo"
-                  className="mt-5 inline-flex w-fit items-center gap-2 rounded-md bg-[#ff681f] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#e95712]"
+                  className="relative mt-5 inline-flex w-fit items-center gap-2 rounded-md bg-graphite px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-strong"
                 >
                   Explorar produtos <ArrowRight className="size-4" />
                 </Link>
@@ -242,23 +248,23 @@ function Index() {
         </div>
       </section>
 
-      <section className="bg-[#f1f2f4]">
+      <section className="bg-secondary">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:py-10">
           <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#e95b19]">
-                Seleção MCI
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-strong">
+                Seleção Bewê
               </p>
               <h2 className="mt-1 text-2xl font-semibold tracking-tight sm:mt-2 sm:text-4xl">
                 Produtos em destaque
               </h2>
               <p className="mt-2 hidden text-sm sm:block text-muted-foreground">
-                Conheça os equipamentos disponíveis no catálogo.
+                Conheça as peças disponíveis na loja.
               </p>
             </div>
             <Link
               to="/catalogo"
-              className="inline-flex items-center gap-2 text-sm font-semibold hover:text-[#e95b19]"
+              className="inline-flex items-center gap-2 text-sm font-semibold hover:text-brand-strong"
             >
               Explorar produtos <ArrowRight className="size-4" />
             </Link>
@@ -288,7 +294,7 @@ function Index() {
               </p>
               <Link
                 to="/catalogo"
-                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#e95b19]"
+                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-strong"
               >
                 Abrir catálogo <ArrowRight className="size-4" />
               </Link>
@@ -297,23 +303,23 @@ function Index() {
         </div>
       </section>
 
-      <section className="relative overflow-hidden bg-[#f3f4f6] py-12 sm:py-16">
+      <section className="relative overflow-hidden bg-secondary py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
             <div className="max-w-3xl">
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#e95b19]">
-                Universo MCI
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-strong">
+                Universo Bewê
               </p>
-              <h2 className="mt-2 text-3xl font-semibold leading-tight tracking-[-0.04em] text-[#14181d] sm:text-4xl">
-                Tudo para tirar sua produção do papel.
+              <h2 className="mt-2 text-3xl font-semibold leading-tight tracking-[-0.04em] text-graphite sm:text-4xl">
+                Feito para acompanhar você.
               </h2>
               <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600">
-                Equipamentos profissionais, acessórios e oportunidades para quem vive o audiovisual.
+                Peças versáteis para o dia a dia, para presentear e para ocasiões especiais.
               </p>
             </div>
             <Link
               to="/catalogo"
-              className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:border-[#ff681f] hover:text-[#e95b19]"
+              className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:border-brand hover:text-brand-strong"
             >
               Explorar catálogo <ArrowRight className="size-4" />
             </Link>
@@ -321,39 +327,33 @@ function Index() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.25fr_0.9fr]">
             <Link
               to="/catalogo"
-              search={{ categoria: "Iluminação" }}
               className="group relative isolate flex min-h-[420px] overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg sm:min-h-[470px]"
             >
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_76%_46%,rgba(226,232,240,0.55),transparent_38%)]" />
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_76%_46%,rgba(233,217,203,0.55),transparent_38%)]" />
               <div className="relative z-10 flex w-[52%] flex-col justify-between p-7 sm:p-10">
                 <div>
-                  <span className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#e95b19]">
-                    <span className="size-1.5 rounded-full bg-[#e95b19]" />
-                    Iluminação profissional
+                  <span className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-strong">
+                    <span className="size-1.5 rounded-full bg-brand-strong" />
+                    Novidades
                   </span>
-                  <h3 className="mt-5 text-3xl font-semibold leading-tight tracking-[-0.04em] text-[#171a1f] sm:text-4xl">
-                    A luz certa.
-                    <br />A cena perfeita.
+                  <h3 className="mt-5 text-3xl font-semibold leading-tight tracking-[-0.04em] text-graphite sm:text-4xl">
+                    Seu estilo.
+                    <br />
+                    Seus detalhes.
                   </h3>
                   <p className="mt-4 max-w-xs text-sm leading-6 text-slate-600">
-                    Explore soluções de iluminação para dar precisão, atmosfera e identidade à sua
-                    produção.
+                    Descubra as peças que acabaram de chegar e monte combinações do seu jeito.
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#d64f13]">
-                  Explorar iluminação{" "}
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-brand-strong">
+                  Ver novidades{" "}
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                 </span>
               </div>
               <div className="pointer-events-none absolute inset-y-0 right-0 flex w-[54%] items-center justify-center p-5 sm:p-8">
-                {products.find((p) => p.category.trim().toLocaleLowerCase("pt-BR") === "iluminação")
-                  ?.images?.[0] ? (
+                {products.find((p) => p.images[0])?.images[0] ? (
                   <img
-                    src={
-                      products.find(
-                        (p) => p.category.trim().toLocaleLowerCase("pt-BR") === "iluminação",
-                      )?.images?.[0]
-                    }
+                    src={products.find((p) => p.images[0])?.images[0]}
                     alt=""
                     loading="lazy"
                     className="size-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-[1.04]"
@@ -364,34 +364,30 @@ function Index() {
                   </div>
                 )}
               </div>
-              <div className="absolute bottom-5 right-5 rounded-full bg-slate-50 px-3 py-1.5 text-[11px] font-medium text-slate-500">
-                01 · Categoria
-              </div>
             </Link>
             <div className="grid grid-rows-[1fr_1fr] gap-4">
               <Link
                 to="/catalogo"
-                search={{ categoria: "Acessórios" }}
                 className="group relative isolate flex min-h-[220px] overflow-hidden rounded-[28px] border border-slate-200 bg-white p-6 transition hover:-translate-y-0.5 hover:shadow-md sm:min-h-[230px]"
               >
                 <div className="relative z-10 flex max-w-[62%] flex-col justify-between">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e95b19]">
-                      Finalize seu setup
+                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-strong">
+                      Para presentear
                     </span>
-                    <h3 className="mt-3 text-2xl font-semibold tracking-tight text-[#171a1f]">
-                      Acessórios
+                    <h3 className="mt-3 text-2xl font-semibold tracking-tight text-graphite">
+                      Presentes
                     </h3>
                     <p className="mt-2 text-sm leading-6 text-slate-600">
-                      Peças essenciais, conexões e complementos para trabalhar com mais praticidade.
+                      Escolha uma peça especial para surpreender quem você gosta.
                     </p>
                   </div>
-                  <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#c64c12]">
-                    Descobrir acessórios{" "}
+                  <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-strong">
+                    Escolher presente{" "}
                     <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                   </span>
                 </div>
-                <div className="absolute inset-y-4 right-4 flex w-[32%] items-center justify-center rounded-2xl bg-[#f2f5f8] text-slate-400 transition group-hover:bg-[#e9eef4]">
+                <div className="absolute inset-y-4 right-4 flex w-[32%] items-center justify-center rounded-2xl bg-secondary text-slate-400 transition group-hover:bg-secondary">
                   <Package className="size-12" strokeWidth={1.25} />
                 </div>
               </Link>
@@ -400,7 +396,7 @@ function Index() {
                   href={miniBanner.button_url}
                   target={miniBanner.open_in_new_tab ? "_blank" : undefined}
                   rel={miniBanner.open_in_new_tab ? "noreferrer" : undefined}
-                  className="group relative isolate flex min-h-[220px] overflow-hidden rounded-[28px] bg-[#10232e] text-white sm:min-h-[230px]"
+                  className="group relative isolate flex min-h-[220px] overflow-hidden rounded-[28px] bg-graphite text-white sm:min-h-[230px]"
                 >
                   <img
                     src={miniBanner.image_url}
@@ -408,7 +404,7 @@ function Index() {
                     loading="lazy"
                     className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#0b1b26]/95 via-[#0b1b26]/65 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-graphite/95 via-graphite/65 to-transparent" />
                   <div className="relative z-10 flex max-w-[72%] flex-col items-start justify-center p-6 sm:p-7">
                     {miniBanner.eyebrow && (
                       <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-orange-300">
@@ -423,7 +419,7 @@ function Index() {
                         {miniBanner.description}
                       </p>
                     )}
-                    <span className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#ff681f] px-3.5 py-2 text-xs font-bold text-white transition group-hover:bg-[#e95712]">
+                    <span className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand px-3.5 py-2 text-xs font-bold text-white transition group-hover:bg-brand-strong">
                       {miniBanner.button_label || "Saiba mais"} <ArrowRight className="size-4" />
                     </span>
                   </div>
@@ -431,15 +427,21 @@ function Index() {
               ) : (
                 <Link
                   to="/catalogo"
-                  className="group relative isolate flex min-h-[220px] overflow-hidden rounded-[28px] bg-[#10232e] text-white sm:min-h-[230px]"
+                  className="group relative isolate flex min-h-[220px] overflow-hidden rounded-[28px] bg-sand text-graphite sm:min-h-[230px]"
                 >
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_20%,rgba(255,104,31,0.25),transparent_45%),linear-gradient(120deg,#10232e,#162d3b)]" />
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_20%,rgba(255,255,255,0.55),transparent_45%)]" />
+                  <img
+                    src="/bewe-monograma.svg"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-4 bottom-4 w-36 opacity-25 sm:w-44"
+                  />
                   <div className="relative z-10 flex max-w-[75%] flex-col items-start justify-center p-6 sm:p-7">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-orange-300">
-                      Cinee
+                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-strong">
+                      Bewê
                     </span>
                     <h3 className="mt-2 text-xl font-semibold leading-tight sm:text-2xl">
-                      Tecnologia para sua próxima produção.
+                      Encontre a peça que faltava.
                     </h3>
                     <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold">
                       Conhecer catálogo{" "}

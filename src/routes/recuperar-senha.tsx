@@ -10,10 +10,7 @@ import { authService } from "@/services";
 
 export const Route = createFileRoute("/recuperar-senha")({
   head: () => ({
-    meta: [
-      { title: "Recuperar senha | MCI Xpress" },
-      { name: "robots", content: "noindex,nofollow" },
-    ],
+    meta: [{ title: "Recuperar senha | Bewê" }, { name: "robots", content: "noindex,nofollow" }],
   }),
   component: RecoverPassword,
 });

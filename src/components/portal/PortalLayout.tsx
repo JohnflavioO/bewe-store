@@ -76,14 +76,14 @@ export function PortalLayout({
           <Link
             to="/"
             className="flex min-w-0 items-center gap-3 px-1 py-2"
-            aria-label="Cinee — início"
-            title="Cinee"
+            aria-label="Bewê Acessórios — início"
+            title="Bewê Acessórios"
           >
             <img
-              src="/cinee-logo-branca.png"
-              alt="Cinee"
-              width={263}
-              height={81}
+              src={collapsed ? "/bewe-monograma.svg" : "/bewe-logo-horizontal.svg"}
+              alt="Bewê Acessórios"
+              width={236}
+              height={48}
               className={
                 collapsed
                   ? "h-auto w-10 shrink-0 object-contain"

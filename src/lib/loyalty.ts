@@ -1,6 +1,6 @@
-/** Cinee Pontos: regras de exibição, validação das configurações e mensagens de erro. O banco decide o valor final. */
+/** Bewê Pontos: regras de exibição, validação das configurações e mensagens de erro. O banco decide o valor final. */
 
-export const LOYALTY_NAME = "Cinee Pontos";
+export const LOYALTY_NAME = "Bewê Pontos";
 
 export type LoyaltySettings = {
   enabled: boolean;
@@ -78,8 +78,8 @@ export const LOYALTY_ERRORS: Record<string, { status: number; message: string }>
     message:
       "Não foi possível usar os pontos: confira o mínimo por resgate e o seu saldo disponível.",
   },
-  LOY_NOT_ELIGIBLE: { status: 403, message: "O Cinee Pontos é exclusivo para clientes finais." },
-  LOY_DISABLED: { status: 409, message: "O Cinee Pontos está pausado no momento." },
+  LOY_NOT_ELIGIBLE: { status: 403, message: "O Bewê Pontos é exclusivo para clientes finais." },
+  LOY_DISABLED: { status: 409, message: "O Bewê Pontos está pausado no momento." },
   LOY_ORDER_CLOSED: { status: 409, message: "Este pedido não está mais aguardando pagamento." },
   LOY_ORDER_NOT_FOUND: { status: 404, message: "Pedido não encontrado." },
   LOY_REASON_REQUIRED: {

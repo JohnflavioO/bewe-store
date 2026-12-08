@@ -21,7 +21,7 @@ export type ParsedWebchat = {
 };
 
 const SAFE_CONTAINER = new Set(["DIV", "SPAN"]);
-const MARKER = "data-mci-webchat";
+const MARKER = "data-bewe-webchat";
 
 function attributesOf(el: Element, errors: string[]) {
   const attrs: [string, string][] = [];

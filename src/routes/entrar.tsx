@@ -19,12 +19,12 @@ export const Route = createFileRoute("/entrar")({
   }),
   head: () => ({
     meta: [
-      { title: "Entrar | Cinee" },
+      { title: "Entrar | Bewê" },
       {
         name: "description",
         content: "Acesse sua conta de cliente.",
       },
-      { property: "og:title", content: "Entrar | Cinee" },
+      { property: "og:title", content: "Entrar | Bewê" },
       {
         property: "og:description",
         content: "Acesse sua conta de cliente.",
@@ -68,7 +68,7 @@ function Login() {
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {admin
-              ? "Acesso exclusivo para a equipe Cinee."
+              ? "Acesso exclusivo para a equipe Bewê."
               : "Use o e-mail e a senha cadastrados para acessar seu portal."}
           </p>
           <form

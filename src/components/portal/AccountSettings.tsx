@@ -205,7 +205,7 @@ export function AccountSettings({ portal }: { portal: "admin" }) {
             <button
               type="submit"
               disabled={!profileChanged || saveProfile.isPending}
-              className="inline-flex h-10 items-center gap-2 rounded-md bg-[#171a1f] px-4 text-sm font-semibold text-white disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-2 rounded-md bg-graphite px-4 text-sm font-semibold text-white disabled:opacity-50"
             >
               <Save className="size-4" />
               {saveProfile.isPending ? "Salvando…" : "Salvar dados"}

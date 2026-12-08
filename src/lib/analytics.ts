@@ -29,8 +29,8 @@ type FbqFn = ((...args: unknown[]) => void) & {
 };
 type AnalyticsWindow = Window & { dataLayer?: unknown[]; gtag?: GtagFn; fbq?: FbqFn; _fbq?: FbqFn };
 
-const CONSENT_KEY = "mci-analytics-consent";
-const PURCHASE_KEY_PREFIX = "mci-purchase-tracked:";
+const CONSENT_KEY = "bewe-analytics-consent";
+const PURCHASE_KEY_PREFIX = "bewe-purchase-tracked:";
 let loaded = false;
 
 const browser = () => (typeof window === "undefined" ? null : (window as AnalyticsWindow));

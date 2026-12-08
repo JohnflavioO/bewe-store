@@ -91,7 +91,7 @@ export const portals = {
       },
       {
         slug: "pontos-clientes",
-        label: "Cinee Pontos",
+        label: "Bewê Pontos",
         icon: Coins,
         group: "Marketing",
         description: "Programa de pontos do cliente final: regras e saldo dos clientes.",

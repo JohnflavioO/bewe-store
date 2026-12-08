@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 const CALLBACK_PATH = "/api/shipping/melhor-envio/callback";
 export const melhorEnvioCallbackUrl = () =>
   process.env["MELHOR_ENVIO_REDIRECT_URI"] ||
-  `${(process.env["APP_BASE_URL"] || "https://mci-xpress.vercel.app").replace(/\/$/, "")}${CALLBACK_PATH}`;
+  `${(process.env["APP_BASE_URL"] || "http://localhost:8080").replace(/\/$/, "")}${CALLBACK_PATH}`;
 
 export function melhorEnvioConfig() {
   return {
@@ -15,7 +15,8 @@ export function melhorEnvioConfig() {
       process.env["MELHOR_ENVIO_ENVIRONMENT"] === "sandbox"
         ? "https://sandbox.melhorenvio.com.br"
         : "https://melhorenvio.com.br",
-    userAgent: "CINEE (mcisc@mcistore.com.br)",
+    // O Melhor Envio pede nome do app e e-mail técnico de contato, ex.: "Bewe Acessorios (contato@dominio)".
+    userAgent: process.env["MELHOR_ENVIO_USER_AGENT"] || "Bewe Acessorios",
   };
 }
 

@@ -9,10 +9,7 @@ import { authService } from "@/services";
 
 export const Route = createFileRoute("/redefinir-senha")({
   head: () => ({
-    meta: [
-      { title: "Criar nova senha | MCI Xpress" },
-      { name: "robots", content: "noindex,nofollow" },
-    ],
+    meta: [{ title: "Criar nova senha | Bewê" }, { name: "robots", content: "noindex,nofollow" }],
   }),
   component: ResetPassword,
 });

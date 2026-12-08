@@ -4,7 +4,7 @@ export type NormalizedStatus =
 
 export interface ChargeSnapshot {
   chargeId: string;
-  /** ID do pedido MCI enviado ao provedor como código do pedido. */
+  /** ID do pedido da loja enviado ao provedor como código do pedido. */
   orderId: string | null;
   status: NormalizedStatus | null;
   /** Valor em reais (o provedor usa centavos; o adaptador converte). */

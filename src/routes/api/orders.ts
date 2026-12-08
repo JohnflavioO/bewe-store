@@ -106,7 +106,7 @@ export const Route = createFileRoute("/api/orders")({
           return Response.json(
             {
               error:
-                "Para retirada no Armazém Sanco, informe nome completo, CPF válido e placa do veículo.",
+                "Para retirada no local, informe nome completo, CPF válido e placa do veículo.",
             },
             { status: 400 },
           );
@@ -185,7 +185,7 @@ export const Route = createFileRoute("/api/orders")({
             { status: 400 },
           );
         }
-        // Cinee Pontos: o banco valida saldo, limite e elegibilidade e distribui o desconto nos itens.
+        // Bewê Pontos: o banco valida saldo, limite e elegibilidade e distribui o desconto nos itens.
         // Idempotente: numa nova tentativa com a mesma chave, devolve o que já foi aplicado.
         const loyaltyPoints =
           Number.isInteger(body?.loyalty_points) &&

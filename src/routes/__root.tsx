@@ -80,23 +80,30 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Cinee" },
-      { name: "description", content: "Plataforma comercial MCI." },
+      { title: "Bewê Acessórios" },
+      {
+        name: "description",
+        content:
+          "Bewê Acessórios: acessórios com estilo, compra segura e entrega para todo o Brasil.",
+      },
+      { name: "theme-color", content: "#3b2a20" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap",
       },
       {
         rel: "stylesheet",
         href: appCss,
       },
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
-      { rel: "icon", href: "/cinee-icone-192.png", type: "image/png", sizes: "192x192" },
-      { rel: "apple-touch-icon", href: "/cinee-icone-180.png" },
+      { rel: "icon", href: "/bewe-icone.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/bewe-icone-192.png", type: "image/png", sizes: "192x192" },
+      { rel: "apple-touch-icon", href: "/bewe-icone-180.png" },
+      { rel: "manifest", href: "/site.webmanifest" },
     ],
   }),
   shellComponent: RootShell,

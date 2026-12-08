@@ -11,7 +11,7 @@ import {
   type RecoverableOrder,
 } from "@/lib/orders";
 
-const REMINDERS_KEY = "mci-admin-recovery-reminders";
+const REMINDERS_KEY = "bewe-admin-recovery-reminders";
 const money = (value: number) =>
   Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 

@@ -7,7 +7,7 @@ import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { catalogService } from "@/services";
 
 export const Route = createFileRoute("/favoritos")({
-  head: () => ({ meta: [{ title: "Meus favoritos | Cinee" }] }),
+  head: () => ({ meta: [{ title: "Meus favoritos | Bewê" }] }),
   component: FavoritesPage,
 });
 
@@ -44,11 +44,11 @@ function FavoritesPage() {
     <SiteShell>
       <main className="mx-auto min-h-[60vh] max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-xl bg-orange-50 text-[#ff681f]">
+          <span className="grid size-11 place-items-center rounded-xl bg-orange-50 text-brand">
             <Heart className="size-5" />
           </span>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e95b19]">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-strong">
               Sua lista pessoal
             </p>
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
@@ -65,7 +65,7 @@ function FavoritesPage() {
             </p>
             <Link
               to="/entrar"
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#ff681f] px-5 py-3 text-sm font-bold text-white hover:bg-[#e95712]"
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-3 text-sm font-bold text-white hover:bg-brand-strong"
             >
               Entrar na minha conta <ArrowRight className="size-4" />
             </Link>
@@ -91,7 +91,7 @@ function FavoritesPage() {
             </p>
             <Link
               to="/catalogo"
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#ff681f] px-5 py-3 text-sm font-bold text-white hover:bg-[#e95712]"
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-3 text-sm font-bold text-white hover:bg-brand-strong"
             >
               Explorar produtos <ArrowRight className="size-4" />
             </Link>

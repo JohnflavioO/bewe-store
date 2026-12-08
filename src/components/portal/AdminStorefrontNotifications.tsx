@@ -483,7 +483,7 @@ export function AdminStorefrontNotifications() {
                 maxLength={100}
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
-                placeholder="Ex.: Oferta especial MCI"
+                placeholder="Ex.: Oferta especial Bewê"
               />
             </label>
             <label className="text-sm font-medium md:col-span-2">

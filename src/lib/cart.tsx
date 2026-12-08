@@ -7,7 +7,13 @@ export type CartItem = {
   image?: string | null;
   qty: number;
   maxQty?: number | null;
+  /** Cor escolhida, quando o produto tem escolha de cor. */
+  color?: string | null;
 };
+
+/** Identifica a linha do carrinho: o mesmo produto em cores diferentes ocupa linhas separadas. */
+export const cartKey = (item: { slug: string; color?: string | null }) =>
+  `${item.slug}|${item.color ?? ""}`;
 
 /** Limita a quantidade entre 1 e o estoque conhecido (null = sem limite informado). */
 /** Só vende com estoque conhecido e positivo (estoque "não informado" não é vendável). */
@@ -24,8 +30,9 @@ type Cart = {
   items: CartItem[];
   /** Retorna false quando o estoque disponível já está todo no carrinho. */
   add: (item: Omit<CartItem, "qty"> & { qty?: number }) => boolean;
-  setQty: (slug: string, qty: number) => void;
-  remove: (slug: string) => void;
+  /** `key` vem de cartKey(item). */
+  setQty: (key: string, qty: number) => void;
+  remove: (key: string) => void;
   count: number;
   drawerOpen: boolean;
   closeDrawer: () => void;
@@ -60,13 +67,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const max = item.maxQty ?? null;
       const requestedQty = clampQty(item.qty ?? 1, max);
       if (max !== null && (max <= 0 || requestedQty <= 0)) return false;
-      const found = items.find((i) => i.slug === item.slug);
+      const key = cartKey(item);
+      const found = items.find((i) => cartKey(i) === key);
       const nextQty = (found?.qty ?? 0) + requestedQty;
-      if (max !== null && nextQty > max) return false;
+      // O estoque é do produto: soma todas as cores dele já no carrinho.
+      const sameProduct = items
+        .filter((i) => i.slug === item.slug && cartKey(i) !== key)
+        .reduce((n, i) => n + i.qty, 0);
+      if (max !== null && nextQty + sameProduct > max) return false;
       save(
         found
           ? items.map((i) =>
-              i.slug === item.slug
+              cartKey(i) === key
                 ? { ...i, image: item.image ?? i.image ?? null, maxQty: max, qty: nextQty }
                 : i,
             )
@@ -78,15 +90,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 image: item.image ?? null,
                 maxQty: max,
                 qty: requestedQty,
+                color: item.color ?? null,
               },
             ],
       );
       setDrawerOpen(true);
       return true;
     },
-    setQty: (slug, qty) =>
-      save(items.map((i) => (i.slug === slug ? { ...i, qty: clampQty(qty, i.maxQty) } : i))),
-    remove: (slug) => save(items.filter((i) => i.slug !== slug)),
+    setQty: (key, qty) =>
+      save(
+        items.map((i) => {
+          if (cartKey(i) !== key) return i;
+          const others = items
+            .filter((o) => o.slug === i.slug && cartKey(o) !== key)
+            .reduce((n, o) => n + o.qty, 0);
+          const limit = i.maxQty != null ? Math.max(1, i.maxQty - others) : null;
+          return { ...i, qty: clampQty(qty, limit) };
+        }),
+      ),
+    remove: (key) => save(items.filter((i) => cartKey(i) !== key)),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

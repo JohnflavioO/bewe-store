@@ -163,4 +163,85 @@ describe("migration base da Bewe", () => {
     const total = await one<{ total: string }>("select total from public.orders where id = $1", [order?.id]);
     expect(total?.total).toBe("148.00");
   });
+  it("cores: valida a lista, exige cor no pedido e baixa o estoque somando as cores", async () => {
+    const productId = await saveProduct(ADMIN, "Óculos Juno", 80);
+    await as(ADMIN, "select public.set_product_stock($1, 3, true)", [productId]);
+    // Lista inválida (cor sem código) é recusada pelo banco.
+    await expect(
+      as(ADMIN, "update public.products set color_options = $2::jsonb where id = $1", [
+        productId,
+        JSON.stringify([{ name: "Preto" }]),
+      ]),
+    ).rejects.toThrow(/products_color_options_valid/);
+    // Ligar sem cores também não pode.
+    await expect(
+      as(ADMIN, "update public.products set colors_enabled = true where id = $1", [productId]),
+    ).rejects.toThrow(/products_colors_enabled_needs_options/);
+    const colors = [
+      { name: "Preto", hex: "#111111", available: true },
+      { name: "Tartaruga", hex: "#7a4a2a", available: true },
+      { name: "Vermelho", hex: "#b91c1c", available: false },
+    ];
+    await as(ADMIN, "update public.products set colors_enabled = true, color_options = $2::jsonb where id = $1", [
+      productId,
+      JSON.stringify(colors),
+    ]);
+    // Cliente comum não altera cores.
+    const touched = await as(CUSTOMER, "update public.products set colors_enabled = false where id = $1 returning id", [productId]);
+    expect(touched).toHaveLength(0);
+
+    const order = (items: unknown) =>
+      one<{ id: string }>("select public.create_order($1, gen_random_uuid(), $2::jsonb) as id", [CUSTOMER, JSON.stringify(items)]);
+    await expect(order([{ product_id: productId, qty: 1 }])).rejects.toThrow(/escolha a cor/);
+    await expect(order([{ product_id: productId, qty: 1, color: "Vermelho" }])).rejects.toThrow(/cor indisponível/);
+    await expect(order([{ product_id: productId, qty: 1, color: "Azul" }])).rejects.toThrow(/cor indisponível/);
+    await expect(
+      order([
+        { product_id: productId, qty: 1, color: "Preto" },
+        { product_id: productId, qty: 1, color: "Preto" },
+      ]),
+    ).rejects.toThrow(/duplicado/);
+    // 2 pretos + 2 tartaruga = 4, acima do estoque 3.
+    await expect(
+      order([
+        { product_id: productId, qty: 2, color: "Preto" },
+        { product_id: productId, qty: 2, color: "Tartaruga" },
+      ]),
+    ).rejects.toThrow(/estoque insuficiente/);
+
+    const ok = await order([
+      { product_id: productId, qty: 2, color: "Preto" },
+      { product_id: productId, qty: 1, color: "Tartaruga" },
+    ]);
+    const lines = await db.query<{ color: string; qty: number }>(
+      "select color, qty from public.order_items where order_id = $1 order by color",
+      [ok?.id],
+    );
+    expect(lines.rows).toEqual([
+      { color: "Preto", qty: 2 },
+      { color: "Tartaruga", qty: 1 },
+    ]);
+    const paid = await one<{ s: string }>(
+      "select public.apply_payment_status($1, 'infinitepay', 'charge-cor', 'paid', 'event-cor', 240) as s",
+      [ok?.id],
+    );
+    expect(paid?.s).toBe("paid");
+    const stock = await one<{ stock_quantity: number }>("select stock_quantity from public.products where id = $1", [productId]);
+    expect(stock?.stock_quantity).toBe(0);
+    // Estorno devolve as 3 unidades.
+    await one("select public.apply_payment_status($1, 'infinitepay', 'charge-cor', 'refunded', 'event-cor-2', 240)", [ok?.id]);
+    const back = await one<{ stock_quantity: number }>("select stock_quantity from public.products where id = $1", [productId]);
+    expect(back?.stock_quantity).toBe(3);
+  });
+
+  it("produto sem escolha de cor ignora a cor enviada", async () => {
+    const productId = await saveProduct(ADMIN, "Óculos Liso", 50);
+    await as(ADMIN, "select public.set_product_stock($1, 2, true)", [productId]);
+    const created = await one<{ id: string }>("select public.create_order($1, gen_random_uuid(), $2::jsonb) as id", [
+      CUSTOMER,
+      JSON.stringify([{ product_id: productId, qty: 1, color: "Rosa" }]),
+    ]);
+    const line = await one<{ color: string | null }>("select color from public.order_items where order_id = $1", [created?.id]);
+    expect(line?.color).toBeNull();
+  });
 });

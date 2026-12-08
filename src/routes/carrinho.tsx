@@ -4,7 +4,7 @@ import { SiteShell } from "@/components/shop/SiteShell";
 import { ProductImage } from "@/components/shop/ProductCard";
 import { EmptyState } from "@/components/shop/states";
 import { Button } from "@/components/ui/button";
-import { useCart } from "@/lib/cart";
+import { cartKey, useCart } from "@/lib/cart";
 import { useCartPricing } from "@/lib/useCartPricing";
 import { formatPrice } from "@/services/catalog";
 
@@ -69,7 +69,7 @@ function CartPage() {
               </div>
               <ul className="divide-y">
                 {items.map((item) => (
-                  <li key={item.slug} className="flex gap-3 p-4 sm:gap-4 sm:p-5">
+                  <li key={cartKey(item)} className="flex gap-3 p-4 sm:gap-4 sm:p-5">
                     <div className="size-[76px] shrink-0 overflow-hidden rounded-xl border bg-white sm:size-24">
                       <ProductImage
                         src={imageFor(item)}
@@ -85,6 +85,9 @@ function CartPage() {
                       >
                         {item.name}
                       </Link>
+                      {item.color && (
+                        <p className="mt-0.5 text-xs text-muted-foreground">Cor: {item.color}</p>
+                      )}
                       {(() => {
                         const line = lineFor(item);
                         if (line) {
@@ -123,7 +126,7 @@ function CartPage() {
                         >
                           <button
                             type="button"
-                            onClick={() => setQty(item.slug, item.qty - 1)}
+                            onClick={() => setQty(cartKey(item), item.qty - 1)}
                             disabled={item.qty <= 1}
                             aria-label={`Diminuir ${item.name}`}
                             className="grid h-full w-10 place-items-center hover:bg-muted disabled:opacity-35"
@@ -135,7 +138,7 @@ function CartPage() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => setQty(item.slug, item.qty + 1)}
+                            onClick={() => setQty(cartKey(item), item.qty + 1)}
                             disabled={item.maxQty != null && item.qty >= item.maxQty}
                             aria-label={`Aumentar ${item.name}`}
                             className="grid h-full w-10 place-items-center hover:bg-muted disabled:opacity-35"
@@ -145,7 +148,7 @@ function CartPage() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => remove(item.slug)}
+                          onClick={() => remove(cartKey(item))}
                           className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 className="size-4" /> Remover

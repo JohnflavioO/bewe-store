@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Heart, Package } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -52,7 +52,11 @@ export const priceLabel = (p: CatalogProduct) =>
 
 export function ProductCard({ product }: { product: CatalogProduct }) {
   const cart = useCart();
+  const navigate = useNavigate();
   const unavailable = !canSell(product);
+  const productParams = { slug: slugifyProductName(product.name) };
+  /** Com escolha de cor, o cliente escolhe a cor na página do produto antes de comprar. */
+  const needsColor = product.colorsEnabled && product.colors.length > 0;
   const queryClient = useQueryClient();
   const [userId, setUserId] = useState<string | null>(null);
 
@@ -111,6 +115,10 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
 
   const secondImage = product.images.length > 1 ? product.images[1] : undefined;
   const addToCart = () => {
+    if (needsColor) {
+      void navigate({ to: "/produto/$slug", params: productParams });
+      return;
+    }
     if (
       cart.add({
         slug: product.slug,
@@ -138,7 +146,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
     <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-border/70 bg-card p-2 shadow-sm sm:min-h-[420px] sm:p-3 transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-lg focus-within:border-brand/50">
       <Link
         to="/produto/$slug"
-        params={{ slug: slugifyProductName(product.name) }}
+        params={productParams}
         className="flex flex-1 flex-col outline-none"
       >
         <div className="relative isolate overflow-hidden rounded-lg bg-white">
@@ -154,16 +162,11 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
               className="pointer-events-none absolute inset-0 aspect-square w-full bg-white p-2 opacity-0 sm:p-3 transition-opacity duration-300 group-hover:opacity-100"
             />
           )}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden justify-center md:flex bg-gradient-to-t from-black/10 to-transparent pb-3 pt-8 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100">
-            <span className="rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-orange-500/20 transition-transform duration-300 group-hover:translate-y-0 translate-y-2">
-              Comprar agora
-            </span>
-          </div>
           {unavailable && (
             <span
               className={`absolute right-2 z-10 rounded-md bg-foreground/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-background shadow-sm top-2`}
             >
-              Indisponível
+              Esgotado
             </span>
           )}
         </div>
@@ -171,9 +174,29 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
           <p className="mb-1 truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:text-[10px]">
             {product.category}
           </p>
-          <p className="line-clamp-2 min-h-[2.5rem] font-display text-[13px] font-semibold leading-snug sm:min-h-[2.75rem] sm:text-sm transition-colors group-hover:text-brand">
+          <p className="line-clamp-2 min-h-[2.5rem] font-display text-sm font-medium leading-snug text-foreground sm:min-h-[2.75rem] sm:text-[15px] transition-colors group-hover:text-brand">
             {product.name}
           </p>
+          {needsColor && (
+            <div
+              className="mt-1.5 flex items-center gap-1.5"
+              aria-label={`${product.colors.length} ${product.colors.length === 1 ? "cor" : "cores"}: ${product.colors.map((c) => c.name).join(", ")}`}
+            >
+              {product.colors.slice(0, 5).map((color) => (
+                <span
+                  key={color.name}
+                  title={color.name}
+                  className={`size-3.5 rounded-full border border-black/15 ${color.available ? "" : "opacity-35"}`}
+                  style={{ backgroundColor: color.hex }}
+                />
+              ))}
+              {product.colors.length > 5 && (
+                <span className="text-[11px] text-muted-foreground">
+                  +{product.colors.length - 5}
+                </span>
+              )}
+            </div>
+          )}
           <div className="mt-auto flex flex-col pt-2 sm:min-h-[5.25rem] sm:pt-3">
             <p className="font-display text-lg font-bold tracking-tight sm:text-xl">
               {priceLabel(product)}
@@ -207,16 +230,9 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
         type="button"
         disabled={!canSell(product)}
         onClick={addToCart}
-        className="mt-2.5 h-9 w-full shrink-0 rounded-lg bg-orange-500 text-xs font-bold sm:mt-3 sm:h-10 sm:text-sm text-white shadow-sm transition-all duration-200 hover:bg-orange-600 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 md:translate-y-1 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100"
+        className="mt-2.5 h-10 w-full shrink-0 rounded-lg bg-graphite text-sm font-semibold text-graphite-foreground shadow-sm transition-colors duration-200 hover:bg-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground sm:mt-3 sm:h-11"
       >
-        {unavailable ? (
-          "Indisponível"
-        ) : (
-          <>
-            <span className="sm:hidden">Adicionar</span>
-            <span className="hidden sm:inline">Adicionar ao carrinho</span>
-          </>
-        )}
+        {unavailable ? "Esgotado" : needsColor ? "Escolher cor" : "Comprar"}
       </button>
     </article>
   );

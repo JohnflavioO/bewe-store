@@ -148,6 +148,75 @@
   --sand: #e9d9cb;
 }
 
+/*
+ * Painel administrativo: cinzas neutros, sem os tons de areia/caramelo da vitrine.
+ * A classe vai no <html> enquanto o admin está aberto (inclui janelas e menus flutuantes).
+ */
+.admin-neutral {
+  --color-orange-50: #f7f7f7;
+  --color-orange-100: #efefef;
+  --color-orange-200: #e2e2e2;
+  --color-orange-300: #cfcfcf;
+  --color-orange-400: #9e9e9e;
+  --color-orange-500: #4d4d4d;
+  --color-orange-600: #3a3a3a;
+  --color-orange-700: #2b2b2b;
+  --color-orange-800: #1f1f1f;
+  --color-orange-900: #161616;
+  --color-orange-950: #0d0d0d;
+  --color-slate-50: #f9fafb;
+  --color-slate-100: #f3f4f6;
+  --color-slate-200: #e5e7eb;
+  --color-slate-300: #d1d5db;
+  --color-slate-400: #9ca3af;
+  --color-slate-500: #6b7280;
+  --color-slate-600: #4b5563;
+  --color-slate-700: #374151;
+  --color-slate-800: #1f2937;
+  --color-slate-900: #111827;
+  --color-slate-950: #030712;
+  --background: #f5f6f7;
+  --foreground: #1f2328;
+  --card: #ffffff;
+  --card-foreground: #1f2328;
+  --popover: #ffffff;
+  --popover-foreground: #1f2328;
+  --primary: #1f2328;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f2f4;
+  --secondary-foreground: #1f2328;
+  --muted: #f1f2f4;
+  --muted-foreground: #5b6270;
+  --accent: #eceef1;
+  --accent-foreground: #1f2328;
+  --border: #e3e5e8;
+  --input: #d6d9de;
+  --ring: #6b7280;
+  --chart-1: #374151;
+  --chart-2: #8b5e45;
+  --chart-3: #9ca3af;
+  --chart-4: #d1d5db;
+  --chart-5: #111827;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1f2328;
+  --sidebar-primary: #1f2328;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f2f4;
+  --sidebar-accent-foreground: #111827;
+  --sidebar-border: #e3e5e8;
+  --sidebar-ring: #6b7280;
+  --graphite: #1f2328;
+  --graphite-soft: #374151;
+  --graphite-foreground: #ffffff;
+  --graphite-muted: #d1d5db;
+  --brand: #2b2b2b;
+  --brand-strong: #111111;
+  --brand-light: #9ca3af;
+  --brand-soft: #f1f2f4;
+  --brand-foreground: #ffffff;
+  --sand: #f1f2f4;
+}
+
 .dark {
   --background: oklch(0.129 0.042 264.695);
   --foreground: oklch(0.984 0.003 247.858);

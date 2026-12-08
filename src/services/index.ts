@@ -173,7 +173,7 @@ export type MyOrder = {
   /** Link hospedado de pagamento; só é útil enquanto o pedido aguarda pagamento. */
   provider_checkout_url: string | null;
   payment_link_created_at?: string | null;
-  order_items: { name_snapshot: string; qty: number; unit_price: number }[];
+  order_items: { name_snapshot: string; qty: number; unit_price: number; color?: string | null }[];
 };
 
 export const ORDER_STATUS_LABEL: Record<MyOrder["status"], string> = {
@@ -187,7 +187,7 @@ export const ORDER_STATUS_LABEL: Record<MyOrder["status"], string> = {
 
 export const orderService = {
   create: async (
-    items: { slug: string; qty: number }[],
+    items: { slug: string; qty: number; color?: string | null }[],
     delivery: {
       name: string;
       document: string;
@@ -219,7 +219,11 @@ export const orderService = {
       },
       body: JSON.stringify({
         idempotency_key: idempotencyKey,
-        items: items.map((item) => ({ product_id: item.slug, qty: item.qty })),
+        items: items.map((item) => ({
+          product_id: item.slug,
+          qty: item.qty,
+          ...(item.color ? { color: item.color } : {}),
+        })),
         customer: {
           name: delivery.name,
           document: delivery.document,
@@ -262,7 +266,7 @@ export const orderService = {
     const { data, error } = await sb
       .from("orders")
       .select(
-        "id,status,total,currency,created_at,shipping_amount,provider_checkout_url,payment_link_created_at,order_items(name_snapshot,qty,unit_price)",
+        "id,status,total,currency,created_at,shipping_amount,provider_checkout_url,payment_link_created_at,order_items(*)",
       )
       .neq("status", "cancelled")
       .order("created_at", { ascending: false })

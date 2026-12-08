@@ -293,7 +293,8 @@ function CustomerAccount() {
                             <ul className="mt-3 space-y-1 text-sm">
                               {o.order_items.map((i, k) => (
                                 <li key={k}>
-                                  {i.qty}× {i.name_snapshot} — {brl(i.unit_price)}
+                                  {i.qty}× {i.name_snapshot}
+                                  {i.color ? ` (cor ${i.color})` : ""} — {brl(i.unit_price)}
                                 </li>
                               ))}
                             </ul>

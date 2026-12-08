@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { createHmac } from "node:crypto";
 import { getValidMelhorEnvioAccessToken, melhorEnvioConfig } from "@/server/shipping/melhorEnvio";
+import { sumByProduct } from "@/lib/quoteItems";
 import { storeShippingConfig } from "@/server/shipping/config";
 
 type Product = {
@@ -78,13 +79,17 @@ export const Route = createFileRoute("/api/shipping")({
             return Response.json({ error: "Informe um CEP de destino válido." }, { status: 400 });
           if (!Array.isArray(body?.items) || body.items.length < 1 || body.items.length > 50)
             return Response.json({ error: "Carrinho inválido para cotação." }, { status: 400 });
-          const requested = body.items.map((item) => {
+          const lines = body.items.map((item) => {
             const row = item as { product_id?: unknown; qty?: unknown };
             return {
               id: typeof row.product_id === "string" ? row.product_id : "",
               qty: Number(row.qty),
             };
           });
+          // Cores do mesmo produto viram uma só linha (frete e estoque são por produto).
+          const requested = lines.some((i) => !Number.isInteger(i.qty))
+            ? lines
+            : sumByProduct(lines);
           if (
             requested.some(
               (i) =>

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { checkoutProvider } from "@/server/payments/checkout-provider";
+import { sumByProduct } from "@/lib/quoteItems";
 import { loyaltyError } from "@/lib/loyalty";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -64,8 +65,10 @@ export const Route = createFileRoute("/api/orders")({
         if (!Array.isArray(body?.items) || body.items.length < 1 || body.items.length > 50)
           return Response.json({ error: "Itens do pedido inválidos." }, { status: 400 });
         const items = body.items.map((item) => {
-          const row = item as { product_id?: unknown; qty?: unknown };
-          return { product_id: row.product_id, qty: row.qty };
+          const row = item as { product_id?: unknown; qty?: unknown; color?: unknown };
+          // Cor é opcional; o banco confere se o produto exige e se ela está disponível.
+          const color = typeof row.color === "string" ? row.color.trim() : null;
+          return { product_id: row.product_id, qty: row.qty, color: color || null };
         });
         if (
           items.some(
@@ -74,7 +77,8 @@ export const Route = createFileRoute("/api/orders")({
               !UUID.test(item.product_id) ||
               !Number.isInteger(item.qty) ||
               Number(item.qty) < 1 ||
-              Number(item.qty) > 999,
+              Number(item.qty) > 999 ||
+              (item.color !== null && item.color.length > 40),
           )
         )
           return Response.json({ error: "Revise os produtos e quantidades." }, { status: 400 });
@@ -137,12 +141,10 @@ export const Route = createFileRoute("/api/orders")({
         } catch {
           return Response.json({ error: "Cotação inválida." }, { status: 400 });
         }
-        const requested = body.items
-          .map((item: { product_id: unknown; qty: unknown }) => ({
-            id: String(item.product_id),
-            qty: Number(item.qty),
-          }))
-          .sort((a: QuoteItem, b: QuoteItem) => a.id.localeCompare(b.id));
+        // A cotação é por produto: cores do mesmo produto somam.
+        const requested = sumByProduct(
+          items.map((item) => ({ id: String(item.product_id), qty: Number(item.qty) })),
+        );
         const quoted = Array.isArray(quote.items)
           ? (quote.items as QuoteItem[])
               .map((item) => ({ id: item.id, qty: item.qty }))
@@ -289,7 +291,7 @@ export const Route = createFileRoute("/api/orders")({
 
         const { data: orderItems, error: itemsError } = await db
           .from("order_items")
-          .select("name_snapshot,qty,unit_price,line_total")
+          .select("*")
           .eq("order_id", order.id)
           .order("name_snapshot");
         if (itemsError || !orderItems?.length)
@@ -358,7 +360,7 @@ export const Route = createFileRoute("/api/orders")({
           checkoutUrl = await payment.createCheckout({
             orderId: order.id,
             items: orderItems.map((item) => ({
-              name: item.name_snapshot,
+              name: item.color ? `${item.name_snapshot} (cor ${item.color})` : item.name_snapshot,
               qty: item.qty,
               unitPrice: Number(item.unit_price),
               lineTotal: item.line_total == null ? null : Number(item.line_total),

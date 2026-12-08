@@ -1,7 +1,7 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ChevronRight,
   LayoutDashboard,
@@ -31,6 +31,12 @@ export function PortalLayout({
   sections: PortalSection[];
 }) {
   const [collapsed, setCollapsed] = useState(false);
+  // Painel com cinzas neutros (ver .admin-neutral em styles.css). Fica no <html> para valer
+  // também em janelas e menus flutuantes, e sai ao voltar para a loja.
+  useEffect(() => {
+    document.documentElement.classList.add("admin-neutral");
+    return () => document.documentElement.classList.remove("admin-neutral");
+  }, []);
   const adminProfile = useQuery({
     queryKey: ["admin", "portal-sidebar-profile", base],
     enabled: isSupabaseConfigured(),
@@ -61,16 +67,16 @@ export function PortalLayout({
   const current = sections.find((s) => path.startsWith(`${base}/${s.slug}`));
   const groups = [...new Set(sections.map((s) => s.group ?? "Seções"))];
   const item =
-    "flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground";
+    "flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2.5 text-[15px] font-medium text-sidebar-foreground/90 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground";
   const active = {
     className:
-      "bg-sidebar-accent !text-sidebar-foreground font-medium shadow-[inset_2px_0_0_var(--sidebar-primary)]",
+      "bg-sidebar-accent !text-sidebar-foreground !font-semibold shadow-[inset_3px_0_0_var(--sidebar-primary)]",
   };
 
   return (
     <div className="flex min-h-screen flex-col bg-secondary md:flex-row">
       <aside
-        className={`flex flex-col bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:h-screen md:shrink-0 md:overflow-y-auto transition-[width] ${collapsed ? "md:w-[72px]" : "md:w-64"}`}
+        className={`flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:h-screen md:shrink-0 md:overflow-y-auto transition-[width] ${collapsed ? "md:w-[72px]" : "md:w-64"}`}
       >
         <div className="flex h-24 items-center justify-between gap-2 border-b border-sidebar-border px-7">
           <Link
@@ -105,13 +111,13 @@ export function PortalLayout({
           </button>
         </div>
         {!collapsed && (
-          <p className="px-5 pt-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/45">
+          <p className="px-5 pt-5 text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/60">
             {title}
           </p>
         )}
         <nav className="flex flex-1 gap-1 overflow-x-auto p-3 md:flex-col md:gap-0.5">
           {!collapsed && (
-            <p className="hidden px-3 pb-1 pt-2 text-[11px] font-medium text-sidebar-primary md:block">
+            <p className="hidden px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.1em] text-sidebar-foreground/55 md:block">
               Principal
             </p>
           )}
@@ -122,13 +128,13 @@ export function PortalLayout({
             activeProps={active}
             title="Visão geral"
           >
-            <LayoutDashboard className="size-4 shrink-0" />
+            <LayoutDashboard className="size-[18px] shrink-0" />
             {!collapsed && "Visão geral"}
           </Link>
           {groups.map((g) => (
             <div key={g} className="contents md:block">
               {!collapsed && g !== "Principal" && (
-                <p className="hidden px-3 pb-1 pt-4 text-[11px] font-medium text-sidebar-primary md:block">
+                <p className="hidden px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-[0.1em] text-sidebar-foreground/55 md:block">
                   {g}
                 </p>
               )}
@@ -143,7 +149,7 @@ export function PortalLayout({
                     activeProps={active}
                     title={s.label}
                   >
-                    <s.icon className="size-4 shrink-0" />
+                    <s.icon className="size-[18px] shrink-0" />
                     {!collapsed && s.label}
                   </Link>
                 ))}

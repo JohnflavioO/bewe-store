@@ -13,7 +13,13 @@ export type CatalogProduct = {
   stock: number | null;
   customerPrice: number | null;
   currency: string | null;
+  /** Escolha de cor ligada no cadastro (como em lojas de óculos). */
+  colorsEnabled: boolean;
+  colors: ProductColor[];
 };
+
+/** Uma cor do produto. `available: false` aparece riscada; `image` troca a foto ao escolher. */
+export type ProductColor = { name: string; hex: string; available: boolean; image: string | null };
 
 export type CatalogList = { products: CatalogProduct[] };
 export type CatalogItem = { product: CatalogProduct | null };

@@ -46,7 +46,13 @@ export const Route = createFileRoute("/admin/pedidos")({
 
 type OrderStatus =
   "pending_payment" | "paid" | "rejected" | "cancelled" | "refund_required" | "refunded";
-type OrderItem = { id: string; name_snapshot: string; unit_price: number; qty: number };
+type OrderItem = {
+  id: string;
+  name_snapshot: string;
+  unit_price: number;
+  qty: number;
+  color?: string | null;
+};
 type OrderDetails = {
   id: string;
   user_id: string;
@@ -175,7 +181,7 @@ function OrdersPage() {
       const { data, error } = await getSupabase()
         .from("orders")
         .select(
-          "id,user_id,status,currency,total,provider,provider_order_id,provider_charge_id,provider_checkout_url,payment_link_created_at,customer_name,customer_phone,created_at,updated_at,order_items(id,name_snapshot,unit_price,qty)",
+          "id,user_id,status,currency,total,provider,provider_order_id,provider_charge_id,provider_checkout_url,payment_link_created_at,customer_name,customer_phone,created_at,updated_at,order_items(*)",
         )
         .order("created_at", { ascending: false })
         .limit(250);
@@ -531,6 +537,9 @@ function OrdersPage() {
                     >
                       <div>
                         <p className="font-medium">{item.name_snapshot}</p>
+                        {item.color && (
+                          <p className="text-xs text-muted-foreground">Cor: {item.color}</p>
+                        )}
                         <p className="text-xs text-muted-foreground">
                           {item.qty} × {money(item.unit_price)}
                         </p>

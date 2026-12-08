@@ -12,12 +12,11 @@ describe("disponibilidade com confirmação de estoque", () => {
     expect(canSell({ stock: null })).toBe(false);
     expect(canSell({ stock: 0 })).toBe(false);
   });
-  it("exige confirmação explícita quando o modo manual está ativo", () => {
-    expect(canSell({ stock: 5, stockConfirmed: false })).toBe(false);
-    expect(canSell({ stock: 5, stockConfirmed: true })).toBe(true);
+  // Desde "Liberar compras conforme estoque", a venda depende só do estoque positivo.
+  it("vende com estoque positivo", () => {
+    expect(canSell({ stock: 5 })).toBe(true);
   });
-  it("permite quantidade positiva quando o modo manual foi dispensado", () => {
-    // O serviço do catálogo representa o modo dispensado com stockConfirmed=true.
-    expect(canSell({ stock: 2, stockConfirmed: true })).toBe(true);
+  it("bloqueia quando o produto está marcado como indisponível", () => {
+    expect(canSell({ stock: 5, inStock: false })).toBe(false);
   });
 });

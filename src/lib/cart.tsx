@@ -1,7 +1,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 /** Carrinho local: guarda itens, quantidades e o limite de estoque conhecido. Preços e totais virão da API. */
-export type CartItem = { slug: string; name: string; image?: string | null; qty: number; maxQty?: number | null };
+export type CartItem = {
+  slug: string;
+  name: string;
+  image?: string | null;
+  qty: number;
+  maxQty?: number | null;
+};
 
 /** Limita a quantidade entre 1 e o estoque conhecido (null = sem limite informado). */
 /** Só vende com estoque conhecido e positivo (estoque "não informado" não é vendável). */
@@ -27,7 +33,7 @@ type Cart = {
 };
 
 const Ctx = createContext<Cart | null>(null);
-const KEY = "mci-cart";
+const KEY = "bewe-cart";
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -57,13 +63,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const found = items.find((i) => i.slug === item.slug);
       const nextQty = (found?.qty ?? 0) + requestedQty;
       if (max !== null && nextQty > max) return false;
-      save(found
-        ? items.map((i) => (i.slug === item.slug ? { ...i, image: item.image ?? i.image, maxQty: max, qty: nextQty } : i))
-        : [...items, { slug: item.slug, name: item.name, image: item.image ?? null, maxQty: max, qty: requestedQty }]);
+      save(
+        found
+          ? items.map((i) =>
+              i.slug === item.slug
+                ? { ...i, image: item.image ?? i.image ?? null, maxQty: max, qty: nextQty }
+                : i,
+            )
+          : [
+              ...items,
+              {
+                slug: item.slug,
+                name: item.name,
+                image: item.image ?? null,
+                maxQty: max,
+                qty: requestedQty,
+              },
+            ],
+      );
       setDrawerOpen(true);
       return true;
     },
-    setQty: (slug, qty) => save(items.map((i) => (i.slug === slug ? { ...i, qty: clampQty(qty, i.maxQty) } : i))),
+    setQty: (slug, qty) =>
+      save(items.map((i) => (i.slug === slug ? { ...i, qty: clampQty(qty, i.maxQty) } : i))),
     remove: (slug) => save(items.filter((i) => i.slug !== slug)),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

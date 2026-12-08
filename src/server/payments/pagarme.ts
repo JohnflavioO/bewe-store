@@ -27,7 +27,8 @@ export function normalizeChargeStatus(s: unknown): NormalizedStatus | null {
 
 /** Comparação em tempo constante (sem depender de node:crypto). */
 export function safeEqual(a: string, b: string): boolean {
-  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  const x = new TextEncoder().encode(a),
+    y = new TextEncoder().encode(b);
   let diff = x.length ^ y.length;
   for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
   return diff === 0;
@@ -37,7 +38,11 @@ export function safeEqual(a: string, b: string): boolean {
 export function verifyBasicAuth(header: string | null, user: string, password: string): boolean {
   if (!header?.startsWith("Basic ") || !user || !password) return false;
   let decoded: string;
-  try { decoded = atob(header.slice(6).trim()); } catch { return false; }
+  try {
+    decoded = atob(header.slice(6).trim());
+  } catch {
+    return false;
+  }
   return safeEqual(decoded, `${user}:${password}`);
 }
 
@@ -48,14 +53,17 @@ export function createPagarme(secretKey: string, fetchImpl: typeof fetch = fetch
     const t = setTimeout(() => ctrl.abort(), 15000);
     try {
       const res = await fetchImpl(`${PAGARME_BASE}${path}`, {
-        ...init, signal: ctrl.signal,
+        ...init,
+        signal: ctrl.signal,
         headers: { Authorization: auth, "Content-Type": "application/json", ...init.headers },
       });
       const body = await res.json().catch(() => null);
       // Nunca propaga o corpo (pode conter dados do cliente); só o status.
       if (!res.ok) throw new Error(`pagarme_http_${res.status}`);
       return body as Record<string, unknown>;
-    } finally { clearTimeout(t); }
+    } finally {
+      clearTimeout(t);
+    }
   }
   return {
     name: "pagarme",
@@ -70,7 +78,10 @@ export function createPagarme(secretKey: string, fetchImpl: typeof fetch = fetch
       };
     },
     async requestRefund(chargeId, idempotencyKey) {
-      await call(`/charges/${encodeURIComponent(chargeId)}`, { method: "DELETE", headers: { "Idempotency-Key": idempotencyKey } });
+      await call(`/charges/${encodeURIComponent(chargeId)}`, {
+        method: "DELETE",
+        headers: { "Idempotency-Key": idempotencyKey },
+      });
     },
   };
 }

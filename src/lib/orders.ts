@@ -46,7 +46,9 @@ export function recoverableOrders<T extends RecoverableOrder>(orders: T[], now =
     .filter((order) => {
       if (order.status !== "pending_payment" || !isEffectiveOrder(order)) return false;
       const ageMs = nowMs - new Date(order.created_at).getTime();
-      return ageMs >= RECOVERY_MIN_AGE_MINUTES * 60_000 && ageMs <= RECOVERY_MAX_AGE_DAYS * 86_400_000;
+      return (
+        ageMs >= RECOVERY_MIN_AGE_MINUTES * 60_000 && ageMs <= RECOVERY_MAX_AGE_DAYS * 86_400_000
+      );
     })
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 }
@@ -61,24 +63,34 @@ export function whatsappNumber(phone: string | null | undefined): string | null 
 
 const isHttpsUrl = (value: string | null | undefined): value is string => {
   if (!value) return false;
-  try { return new URL(value).protocol === "https:"; } catch { return false; }
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
 };
 
 /** Mensagem de lembrete; o atendente revisa antes de enviar pelo WhatsApp. */
-export function recoveryMessage(order: RecoverableOrder, storeName = "Cinee") {
+export function recoveryMessage(order: RecoverableOrder, storeName = "Bewê") {
   const NL = String.fromCharCode(10);
   const firstName = (order.customer_name ?? "").trim().split(" ")[0];
-  const items = (order.order_items ?? []).map((item) => `${item.qty}× ${item.name_snapshot}`).join(", ");
+  const items = (order.order_items ?? [])
+    .map((item) => `${item.qty}× ${item.name_snapshot}`)
+    .join(", ");
   const total = Number(order.total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   return [
     `Olá${firstName ? ", " + firstName : ""}! Aqui é da ${storeName}.`,
     `Vimos que o seu pedido #${order.id.slice(0, 8).toUpperCase()}${items ? ` (${items})` : ""}, no valor de ${total}, ficou aguardando pagamento.`,
-    isHttpsUrl(order.provider_checkout_url) ? `Se quiser concluir, é só usar este link: ${order.provider_checkout_url}` : "Se quiser concluir, podemos gerar um novo link de pagamento para você.",
+    isHttpsUrl(order.provider_checkout_url)
+      ? `Se quiser concluir, é só usar este link: ${order.provider_checkout_url}`
+      : "Se quiser concluir, podemos gerar um novo link de pagamento para você.",
     "Ficou alguma dúvida sobre o produto, o frete ou a forma de pagamento? É só responder por aqui.",
   ].join(NL + NL);
 }
 
 export function whatsappRecoveryLink(order: RecoverableOrder, storeName?: string): string | null {
   const number = whatsappNumber(order.customer_phone);
-  return number ? `https://wa.me/${number}?text=${encodeURIComponent(recoveryMessage(order, storeName))}` : null;
+  return number
+    ? `https://wa.me/${number}?text=${encodeURIComponent(recoveryMessage(order, storeName))}`
+    : null;
 }

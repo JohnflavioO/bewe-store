@@ -11,10 +11,10 @@ import { formatPrice } from "@/services/catalog";
 export const Route = createFileRoute("/carrinho")({
   head: () => ({
     meta: [
-      { title: "Carrinho | Cinee" },
-      { name: "description", content: "Revise os itens do seu carrinho na Cinee." },
-      { property: "og:title", content: "Carrinho | Cinee" },
-      { property: "og:description", content: "Revise os itens do seu carrinho na Cinee." },
+      { title: "Carrinho | Bewê" },
+      { name: "description", content: "Revise os itens do seu carrinho na Bewê." },
+      { property: "og:title", content: "Carrinho | Bewê" },
+      { property: "og:description", content: "Revise os itens do seu carrinho na Bewê." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -31,77 +31,131 @@ function CartPage() {
     <SiteShell>
       <div className="mx-auto max-w-5xl px-4 pb-28 pt-5 sm:pb-12 sm:pt-10">
         <header className="mb-6 flex items-center gap-3 sm:mb-8">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand"><ShoppingBag className="size-6" aria-hidden /></span>
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand">
+            <ShoppingBag className="size-6" aria-hidden />
+          </span>
           <div>
-            <p className="text-xs font-bold uppercase tracking-[.16em] text-brand">Cinee</p>
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-brand">Bewê</p>
             <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Seu carrinho</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{count} {count === 1 ? "unidade selecionada" : "unidades selecionadas"}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {count} {count === 1 ? "unidade selecionada" : "unidades selecionadas"}
+            </p>
           </div>
         </header>
         {items.length === 0 ? (
           <div className="rounded-3xl border bg-card p-6 text-center shadow-sm sm:p-10">
             <EmptyState title="Seu carrinho está vazio">
-              <p className="mt-2 text-sm text-muted-foreground">Explore o catálogo e encontre o equipamento ideal para seu projeto.</p>
-              <Button asChild className="mt-5 rounded-xl"><Link to="/catalogo">Explorar catálogo <ArrowRight className="ml-2 size-4" /></Link></Button>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Explore o catálogo e encontre o equipamento ideal para seu projeto.
+              </p>
+              <Button asChild className="mt-5 rounded-xl">
+                <Link to="/catalogo">
+                  Explorar catálogo <ArrowRight className="ml-2 size-4" />
+                </Link>
+              </Button>
             </EmptyState>
           </div>
         ) : (
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <section className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm" aria-label="Itens do carrinho">
+            <section
+              className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm"
+              aria-label="Itens do carrinho"
+            >
               <div className="flex items-center justify-between border-b px-4 py-3 sm:px-5">
                 <h2 className="font-bold">Itens do pedido</h2>
-                <Link to="/catalogo" className="text-xs font-semibold text-brand hover:underline">Continuar comprando</Link>
+                <Link to="/catalogo" className="text-xs font-semibold text-brand hover:underline">
+                  Continuar comprando
+                </Link>
               </div>
               <ul className="divide-y">
-                {items.map(item => (
+                {items.map((item) => (
                   <li key={item.slug} className="flex gap-3 p-4 sm:gap-4 sm:p-5">
-                    <div className="size-[76px] shrink-0 overflow-hidden rounded-xl border bg-white sm:size-24"><ProductImage src={imageFor(item)} alt={item.name} className="size-full object-contain" /></div>
+                    <div className="size-[76px] shrink-0 overflow-hidden rounded-xl border bg-white sm:size-24">
+                      <ProductImage
+                        src={imageFor(item)}
+                        alt={item.name}
+                        className="size-full object-contain"
+                      />
+                    </div>
                     <div className="min-w-0 flex-1">
-                      <Link to="/produto/$slug" params={{ slug: item.slug }} className="line-clamp-2 text-sm font-bold leading-5 hover:text-brand sm:text-base">{item.name}</Link>
+                      <Link
+                        to="/produto/$slug"
+                        params={{ slug: item.slug }}
+                        className="line-clamp-2 text-sm font-bold leading-5 hover:text-brand sm:text-base"
+                      >
+                        {item.name}
+                      </Link>
                       {(() => {
                         const line = lineFor(item);
-                        if (line?.kind === "reseller" && line.quote) {
-                          const { quote, currency } = line;
-                          return (
-                            <div className="mt-2 rounded-xl border border-brand/20 bg-brand/5 p-3">
-                              <div className="flex items-center justify-between gap-3">
-                                <span className="text-xs font-semibold text-brand">Seu preço de revenda</span>
-                                <span className="text-sm font-bold tabular-nums">{formatPrice(quote.discountedUnitPrice, currency)}</span>
-                              </div>
-                              {quote.rule?.quantity_discounts?.length ? (
-                                <div className="mt-2 space-y-1 text-xs text-brand">
-                                  {quote.appliedTiers.map(tier => <div key={tier.quantity} className="flex items-center justify-between gap-2"><span>{tier.quantity}ª unidade</span><strong>{tier.discountType === "percentage" ? `${tier.discountValue}% de desconto` : `${formatPrice(tier.unitDiscount, currency)} de desconto`}</strong></div>)}
-                                </div>
-                              ) : quote.rule ? <p className="mt-1 text-xs font-semibold text-brand">Desconto progressivo aplicado: {quote.rule.discount_type === "percentage" ? `${Number(quote.rule.discount_value)}% por unidade` : `${formatPrice(quote.unitDiscount, currency)} por unidade`}</p> : null}
-                              <div className="mt-2 flex items-center justify-between border-t border-brand/15 pt-2 text-sm">
-                                <span className="text-muted-foreground">Subtotal ({item.qty} {item.qty === 1 ? "unidade" : "unidades"})</span>
-                                <strong className="tabular-nums">{formatPrice(quote.totalAfterDiscount, currency)}</strong>
-                              </div>
-                              {quote.totalDiscount > 0 && <div className="mt-1 flex items-center justify-between text-xs text-emerald-700"><span>Economia estimada</span><strong>- {formatPrice(quote.totalDiscount, currency)}</strong></div>}
-                            </div>
-                          );
-                        }
                         if (line) {
                           return (
                             <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                              <span className="text-xs text-muted-foreground tabular-nums">{formatPrice(line.unitPrice, line.currency)} cada</span>
-                              <strong className="text-base tabular-nums">{formatPrice(line.lineTotal, line.currency)}</strong>
+                              <span className="text-xs text-muted-foreground tabular-nums">
+                                {formatPrice(line.unitPrice, line.currency)} cada
+                              </span>
+                              <strong className="text-base tabular-nums">
+                                {formatPrice(line.lineTotal, line.currency)}
+                              </strong>
                             </div>
                           );
                         }
-                        if (pricing.isPending) return <p className="mt-1 text-xs text-muted-foreground">Carregando preço…</p>;
-                        if (pricing.isError) return <p className="mt-1 text-xs text-destructive">Não foi possível carregar o preço. Atualize a página ou tente novamente.</p>;
-                        return <p className="mt-1 text-xs text-muted-foreground">{pricing.isReseller ? "Preço de revenda indisponível para este produto." : "Preço confirmado na finalização."}</p>;
+                        if (pricing.isPending)
+                          return (
+                            <p className="mt-1 text-xs text-muted-foreground">Carregando preço…</p>
+                          );
+                        if (pricing.isError)
+                          return (
+                            <p className="mt-1 text-xs text-destructive">
+                              Não foi possível carregar o preço. Atualize a página ou tente
+                              novamente.
+                            </p>
+                          );
+                        return (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Preço confirmado na finalização.
+                          </p>
+                        );
                       })()}
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                        <div className="inline-flex h-10 items-center overflow-hidden rounded-xl border bg-background" aria-label={`Quantidade de ${item.name}`}>
-                          <button type="button" onClick={() => setQty(item.slug, item.qty - 1)} disabled={item.qty <= 1} aria-label={`Diminuir ${item.name}`} className="grid h-full w-10 place-items-center hover:bg-muted disabled:opacity-35"><Minus className="size-4" /></button>
-                          <span className="min-w-9 px-1 text-center text-sm font-bold tabular-nums">{item.qty}</span>
-                          <button type="button" onClick={() => setQty(item.slug, item.qty + 1)} disabled={item.maxQty != null && item.qty >= item.maxQty} aria-label={`Aumentar ${item.name}`} className="grid h-full w-10 place-items-center hover:bg-muted disabled:opacity-35"><Plus className="size-4" /></button>
+                        <div
+                          className="inline-flex h-10 items-center overflow-hidden rounded-xl border bg-background"
+                          aria-label={`Quantidade de ${item.name}`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setQty(item.slug, item.qty - 1)}
+                            disabled={item.qty <= 1}
+                            aria-label={`Diminuir ${item.name}`}
+                            className="grid h-full w-10 place-items-center hover:bg-muted disabled:opacity-35"
+                          >
+                            <Minus className="size-4" />
+                          </button>
+                          <span className="min-w-9 px-1 text-center text-sm font-bold tabular-nums">
+                            {item.qty}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setQty(item.slug, item.qty + 1)}
+                            disabled={item.maxQty != null && item.qty >= item.maxQty}
+                            aria-label={`Aumentar ${item.name}`}
+                            className="grid h-full w-10 place-items-center hover:bg-muted disabled:opacity-35"
+                          >
+                            <Plus className="size-4" />
+                          </button>
                         </div>
-                        <button type="button" onClick={() => remove(item.slug)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="size-4" /> Remover</button>
+                        <button
+                          type="button"
+                          onClick={() => remove(item.slug)}
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <Trash2 className="size-4" /> Remover
+                        </button>
                       </div>
-                      {item.maxQty != null && <p className="mt-2 text-[11px] text-muted-foreground">Estoque máximo: {item.maxQty} unidades</p>}
+                      {item.maxQty != null && (
+                        <p className="mt-2 text-[11px] text-muted-foreground">
+                          Estoque máximo: {item.maxQty} unidades
+                        </p>
+                      )}
                     </div>
                   </li>
                 ))}
@@ -109,20 +163,39 @@ function CartPage() {
             </section>
             <aside className="rounded-2xl border bg-card p-5 shadow-sm lg:sticky lg:top-6">
               <h2 className="text-lg font-extrabold">Resumo do pedido</h2>
-              <div className="mt-4 flex items-center justify-between border-t pt-4 text-sm"><span className="text-muted-foreground">Produtos</span><strong>{items.length}</strong></div>
-              <div className="mt-1 flex items-center justify-between text-sm"><span className="text-muted-foreground">Unidades</span><strong>{count}</strong></div>
+              <div className="mt-4 flex items-center justify-between border-t pt-4 text-sm">
+                <span className="text-muted-foreground">Produtos</span>
+                <strong>{items.length}</strong>
+              </div>
+              <div className="mt-1 flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Unidades</span>
+                <strong>{count}</strong>
+              </div>
               {pricing.subtotal != null && (
                 <div className="mt-4 flex items-center justify-between border-t pt-4">
                   <span className="text-sm font-semibold">Subtotal</span>
-                  <strong className="text-lg tabular-nums">{formatPrice(pricing.subtotal, pricing.currency)}</strong>
+                  <strong className="text-lg tabular-nums">
+                    {formatPrice(pricing.subtotal, pricing.currency)}
+                  </strong>
                 </div>
               )}
-              {pricing.isReseller && pricing.hasUnpriced && (
-                <p className="mt-3 text-xs text-amber-700">Um ou mais produtos estão sem preço de revenda cadastrado. Confira esses itens antes de continuar.</p>
-              )}
-              <p className="mt-3 text-xs leading-5 text-muted-foreground">{pricing.isReseller ? "Preço de revenda e descontos por quantidade já aplicados. O frete é calculado na próxima etapa." : "O frete é calculado na próxima etapa, a partir do seu CEP."}</p>
-              <Button asChild className="mt-5 h-12 w-full rounded-xl bg-graphite font-bold text-graphite-foreground hover:bg-brand hover:text-brand-foreground"><Link to="/checkout">Continuar para checkout <ArrowRight className="ml-2 size-4" /></Link></Button>
-              <Link to="/catalogo" className="mt-3 block text-center text-xs font-semibold text-muted-foreground hover:text-brand">Continuar comprando</Link>
+              <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                O frete é calculado na próxima etapa, a partir do seu CEP.
+              </p>
+              <Button
+                asChild
+                className="mt-5 h-12 w-full rounded-xl bg-graphite font-bold text-graphite-foreground hover:bg-brand hover:text-brand-foreground"
+              >
+                <Link to="/checkout">
+                  Continuar para checkout <ArrowRight className="ml-2 size-4" />
+                </Link>
+              </Button>
+              <Link
+                to="/catalogo"
+                className="mt-3 block text-center text-xs font-semibold text-muted-foreground hover:text-brand"
+              >
+                Continuar comprando
+              </Link>
             </aside>
           </div>
         )}
@@ -130,8 +203,24 @@ function CartPage() {
       {items.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 p-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_30px_-18px_rgba(0,0,0,.35)] backdrop-blur-md sm:hidden">
           <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
-            <div className="min-w-0"><p className="text-[11px] text-muted-foreground">{count} {count === 1 ? "unidade" : "unidades"}</p><p className="text-sm font-bold tabular-nums">{pricing.subtotal != null ? formatPrice(pricing.subtotal, pricing.currency) : "Revise antes de finalizar"}</p></div>
-            <Button asChild className="h-11 shrink-0 rounded-xl bg-graphite px-4 text-graphite-foreground hover:bg-brand hover:text-brand-foreground"><Link to="/checkout">Finalizar <ArrowRight className="ml-2 size-4" /></Link></Button>
+            <div className="min-w-0">
+              <p className="text-[11px] text-muted-foreground">
+                {count} {count === 1 ? "unidade" : "unidades"}
+              </p>
+              <p className="text-sm font-bold tabular-nums">
+                {pricing.subtotal != null
+                  ? formatPrice(pricing.subtotal, pricing.currency)
+                  : "Revise antes de finalizar"}
+              </p>
+            </div>
+            <Button
+              asChild
+              className="h-11 shrink-0 rounded-xl bg-graphite px-4 text-graphite-foreground hover:bg-brand hover:text-brand-foreground"
+            >
+              <Link to="/checkout">
+                Finalizar <ArrowRight className="ml-2 size-4" />
+              </Link>
+            </Button>
           </div>
         </div>
       )}

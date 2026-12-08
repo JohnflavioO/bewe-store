@@ -18,6 +18,32 @@
  * 2. Register it in @theme inline as --color-<name>: var(--<name>)
  */
 
+@theme {
+  --color-orange-50: #fbf6f2;
+  --color-orange-100: #f5ebe3;
+  --color-orange-200: #ebd8c9;
+  --color-orange-300: #ddbfa8;
+  --color-orange-400: #c69a7e;
+  --color-orange-500: #a87a5e;
+  --color-orange-600: #8b5e45;
+  --color-orange-700: #6e4733;
+  --color-orange-800: #553627;
+  --color-orange-900: #3f281d;
+  --color-orange-950: #2a1a12;
+  /* Cinzas "slate" herdados ficam quentes, combinando com a areia da marca. */
+  --color-slate-50: #faf7f4;
+  --color-slate-100: #f4efea;
+  --color-slate-200: #e8dfd7;
+  --color-slate-300: #d6c9be;
+  --color-slate-400: #ad9c8f;
+  --color-slate-500: #857367;
+  --color-slate-600: #66554a;
+  --color-slate-700: #4f4038;
+  --color-slate-800: #3b2f28;
+  --color-slate-900: #2a211c;
+  --color-slate-950: #1a1411;
+}
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -49,8 +75,13 @@
   --color-graphite-muted: var(--graphite-muted);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
-  --font-sans: "DM Sans", system-ui, sans-serif;
-  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-light: var(--brand-light);
+  --color-brand-soft: var(--brand-soft);
+  --color-graphite-soft: var(--graphite-soft);
+  --color-sand: var(--sand);
+  --font-sans: "Jost", system-ui, sans-serif;
+  --font-display: "Jost", system-ui, sans-serif;
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
@@ -69,46 +100,52 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Paleta Bewê: areia (#E9D9CB) e marrom-tinta (#3B2A20) da logo, com caramelo para ações. */
 :root {
   --radius: 0.375rem;
-  --background: oklch(0.985 0.002 260);
-  --foreground: oklch(0.2 0.012 260);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.012 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.012 260);
-  --primary: oklch(0.22 0.014 260);
-  --primary-foreground: oklch(0.98 0.004 85);
-  --secondary: oklch(0.965 0.003 260);
-  --secondary-foreground: oklch(0.22 0.014 260);
-  --muted: oklch(0.95 0.006 85);
-  --muted-foreground: oklch(0.5 0.012 260);
-  --accent: oklch(0.7 0.19 45);
-  --accent-foreground: oklch(0.2 0.03 60);
+  --background: #fbf8f5;
+  --foreground: #3b2a20;
+  --card: #ffffff;
+  --card-foreground: #3b2a20;
+  --popover: #ffffff;
+  --popover-foreground: #3b2a20;
+  --primary: #3b2a20;
+  --primary-foreground: #fbf8f5;
+  --secondary: #f4ede6;
+  --secondary-foreground: #3b2a20;
+  --muted: #f3ebe3;
+  --muted-foreground: #7a6558;
+  --accent: #e9d9cb;
+  --accent-foreground: #3b2a20;
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.98 0 0);
   --success: oklch(0.6 0.14 155);
-  --border: oklch(0.91 0.004 260);
-  --input: oklch(0.88 0.008 85);
-  --ring: oklch(0.78 0.16 70);
-  --chart-1: oklch(0.78 0.16 70);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.2 0.012 260);
-  --sidebar-foreground: oklch(0.92 0.006 85);
-  --sidebar-primary: oklch(0.7 0.19 45);
-  --sidebar-primary-foreground: oklch(0.2 0.03 60);
-  --sidebar-accent: oklch(0.28 0.014 260);
-  --sidebar-accent-foreground: oklch(0.98 0.004 85);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.78 0.16 70);
-  --graphite: oklch(0.21 0.011 260);
-  --graphite-foreground: oklch(0.98 0.003 260);
-  --graphite-muted: oklch(0.72 0.01 260);
-  --brand: oklch(0.68 0.2 42);
-  --brand-foreground: oklch(0.99 0 0);
+  --border: #e7ddd3;
+  --input: #dccfc3;
+  --ring: #a87a5e;
+  --chart-1: #8b5e45;
+  --chart-2: #c69a7e;
+  --chart-3: #3b2a20;
+  --chart-4: #ddbfa8;
+  --chart-5: #6e4733;
+  --sidebar: #e9d9cb;
+  --sidebar-foreground: #3b2a20;
+  --sidebar-primary: #3b2a20;
+  --sidebar-primary-foreground: #fbf8f5;
+  --sidebar-accent: #dfcab9;
+  --sidebar-accent-foreground: #3b2a20;
+  --sidebar-border: rgb(59 42 32 / 12%);
+  --sidebar-ring: #a87a5e;
+  --graphite: #3b2a20;
+  --graphite-soft: #4a372c;
+  --graphite-foreground: #fbf8f5;
+  --graphite-muted: #cdb9aa;
+  --brand: #8b5e45;
+  --brand-strong: #6e4733;
+  --brand-light: #c69a7e;
+  --brand-soft: #f5ebe3;
+  --brand-foreground: #ffffff;
+  --sand: #e9d9cb;
 }
 
 .dark {
@@ -156,12 +193,14 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
   }
-  h1, h2, h3, h4 {
+  h1,
+  h2,
+  h3,
+  h4 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
   }
 }
-
 
 /* Store House: animação de traçado do contorno durante navegação entre telas. */
 .store-house-route-loader {
@@ -190,20 +229,39 @@
   animation: store-house-outline-draw 1.15s ease-in-out infinite;
 }
 @keyframes store-house-outline-draw {
-  0% { stroke-dashoffset: 180; opacity: .55; }
-  65%, 100% { stroke-dashoffset: 0; opacity: 1; }
+  0% {
+    stroke-dashoffset: 180;
+    opacity: 0.55;
+  }
+  65%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
 }
 @keyframes store-house-loader-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .store-house-route-loader__trace { animation: none; stroke-dashoffset: 0; }
-  .store-house-route-loader { animation: none; }
+  .store-house-route-loader__trace {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .store-house-route-loader {
+    animation: none;
+  }
 }
 
-
 @keyframes notification-progress {
-  from { transform: scaleX(1); }
-  to { transform: scaleX(0); }
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }

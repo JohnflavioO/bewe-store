@@ -1,9 +1,10 @@
 /** Contrato independente do provedor. Só roda no servidor. */
-export type NormalizedStatus = "pending" | "paid" | "failed" | "canceled" | "refunded" | "chargedback";
+export type NormalizedStatus =
+  "pending" | "paid" | "failed" | "canceled" | "refunded" | "chargedback";
 
 export interface ChargeSnapshot {
   chargeId: string;
-  /** ID do pedido MCI enviado ao provedor como código do pedido. */
+  /** ID do pedido da loja enviado ao provedor como código do pedido. */
   orderId: string | null;
   status: NormalizedStatus | null;
   /** Valor em reais (o provedor usa centavos; o adaptador converte). */
@@ -21,8 +22,15 @@ export interface PaymentProvider {
 /** Funções da migração 0005, chamadas com a chave privada do banco (service_role). */
 export interface OrdersDb {
   applyPaymentStatus(a: {
-    orderId: string; provider: string; chargeId: string; status: NormalizedStatus; eventId: string; amount: number;
+    orderId: string;
+    provider: string;
+    chargeId: string;
+    status: NormalizedStatus;
+    eventId: string;
+    amount: number;
   }): Promise<string>;
-  claimRefund(leaseSeconds: number): Promise<{ orderId: string; chargeId: string; idempotencyKey: string; attempt: number } | null>;
+  claimRefund(
+    leaseSeconds: number,
+  ): Promise<{ orderId: string; chargeId: string; idempotencyKey: string; attempt: number } | null>;
   recordRefundFailure(orderId: string, error: string): Promise<void>;
 }

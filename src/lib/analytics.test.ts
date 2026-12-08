@@ -40,16 +40,25 @@ describe("analytics", () => {
     vi.stubEnv("VITE_GA4_MEASUREMENT_ID", "G-TEST1234");
     const analytics = await freshModule();
     analytics.setConsent("granted");
-    expect(document.head.querySelector('script[src*="googletagmanager.com/gtag/js?id=G-TEST1234"]')).not.toBeNull();
+    expect(
+      document.head.querySelector('script[src*="googletagmanager.com/gtag/js?id=G-TEST1234"]'),
+    ).not.toBeNull();
 
     const gtag = vi.fn();
     (window as W).gtag = gtag;
     const items = [{ id: "p1", name: "Halo amaran 200x", price: 2499, quantity: 1 }];
     analytics.trackPurchase("order-1", items, 2545.48, 46.48);
     analytics.trackPurchase("order-1", items, 2545.48, 46.48);
-    const purchases = gtag.mock.calls.filter(([type, name]) => type === "event" && name === "purchase");
+    const purchases = gtag.mock.calls.filter(
+      ([type, name]) => type === "event" && name === "purchase",
+    );
     expect(purchases).toHaveLength(1);
-    expect(purchases[0]![2]).toMatchObject({ transaction_id: "order-1", currency: "BRL", value: 2545.48, shipping: 46.48 });
+    expect(purchases[0]![2]).toMatchObject({
+      transaction_id: "order-1",
+      currency: "BRL",
+      value: 2545.48,
+      shipping: 46.48,
+    });
   });
 
   it("ignora IDs com formato inválido", async () => {

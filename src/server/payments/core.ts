@@ -9,27 +9,41 @@ export type WebhookResult = { http: number; outcome: string };
  * Repetições e eventos fora de ordem são tratados pela função do banco (idempotente).
  * Erro temporário => 5xx para o provedor reenviar.
  */
-export async function handlePaymentWebhook(body: unknown, provider: PaymentProvider, db: OrdersDb): Promise<WebhookResult> {
+export async function handlePaymentWebhook(
+  body: unknown,
+  provider: PaymentProvider,
+  db: OrdersDb,
+): Promise<WebhookResult> {
   const ev = body as { id?: unknown; data?: { id?: unknown } } | null;
   const eventId = typeof ev?.id === "string" ? ev.id : null;
   const chargeId = typeof ev?.data?.id === "string" ? ev.data.id : null;
-  if (!eventId || !chargeId || !chargeId.startsWith("ch_")) return { http: 200, outcome: "ignored" };
+  if (!eventId || !chargeId || !chargeId.startsWith("ch_"))
+    return { http: 200, outcome: "ignored" };
 
   let charge;
-  try { charge = await provider.getCharge(chargeId); } catch { return { http: 502, outcome: "provider_unavailable" }; }
+  try {
+    charge = await provider.getCharge(chargeId);
+  } catch {
+    return { http: 502, outcome: "provider_unavailable" };
+  }
   if (!charge.status) return { http: 200, outcome: "status_needs_review" };
   if (!charge.orderId || !UUID.test(charge.orderId)) return { http: 200, outcome: "unknown_order" };
 
   try {
     const status = await db.applyPaymentStatus({
-      orderId: charge.orderId, provider: provider.name, chargeId: charge.chargeId,
-      status: charge.status, eventId: `${eventId}:${charge.status}`, amount: charge.amount,
+      orderId: charge.orderId,
+      provider: provider.name,
+      chargeId: charge.chargeId,
+      status: charge.status,
+      eventId: `${eventId}:${charge.status}`,
+      amount: charge.amount,
     });
     return { http: 200, outcome: status };
   } catch (e) {
     const code = (e as { code?: string }).code;
     // Regras de negócio (valor divergente, cobrança de outro pedido, pedido inexistente): não adianta reenviar.
-    if (code === "23514" || code === "P0002" || code === "22023") return { http: 200, outcome: `rejected_${code}` };
+    if (code === "23514" || code === "P0002" || code === "22023")
+      return { http: 200, outcome: `rejected_${code}` };
     return { http: 500, outcome: "db_error" };
   }
 }

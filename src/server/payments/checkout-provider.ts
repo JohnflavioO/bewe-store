@@ -8,9 +8,14 @@ export interface CheckoutProvider {
 }
 
 /** One server-selected provider; never silently fall back. Rede is not implemented yet. */
-export function checkoutProvider(selection = process.env["CHECKOUT_PROVIDER"]): CheckoutProvider | null {
+export function checkoutProvider(
+  selection = process.env["CHECKOUT_PROVIDER"],
+): CheckoutProvider | null {
   if (selection !== undefined && selection !== "infinitepay") return null;
   const config = infinitePayConfig();
   if (!config) return null;
-  return { name: "infinitepay", createCheckout: (input) => createInfinitePayCheckout(config, input) };
+  return {
+    name: "infinitepay",
+    createCheckout: (input) => createInfinitePayCheckout(config, input),
+  };
 }

@@ -9,10 +9,19 @@ function Harness({ onFile = vi.fn() }: { onFile?: (kind: BannerImageKind, file: 
   const [renders, setRenders] = useState(0);
   return (
     <>
-      <button type="button" onClick={() => setRenders((n) => n + 1)}>rerender {renders}</button>
+      <button type="button" onClick={() => setRenders((n) => n + 1)}>
+        rerender {renders}
+      </button>
       <BannerImageField
-        kind="desktop" label="Imagem desktop" url={url} hint="dica" info={info} disabled={false} fieldClassName=""
-        onFile={onFile} onUrlChange={(_, next) => setUrl(next)}
+        kind="desktop"
+        label="Imagem desktop"
+        url={url}
+        hint="dica"
+        info={info}
+        disabled={false}
+        fieldClassName=""
+        onFile={onFile}
+        onUrlChange={(_, next) => setUrl(next)}
         onDimensions={(_, label) => setInfo((current) => (current === label ? current : label))}
       />
     </>
@@ -32,7 +41,9 @@ describe("BannerImageField", () => {
   it("mantém a mesma prévia entre renders da página (não recarrega a imagem em ciclo)", () => {
     render(<Harness />);
     const before = screen.getByAltText("Prévia da imagem desktop");
-    act(() => { fireEvent.click(screen.getByRole("button", { name: /rerender/ })); });
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: /rerender/ }));
+    });
     expect(screen.getByAltText("Prévia da imagem desktop")).toBe(before);
   });
 

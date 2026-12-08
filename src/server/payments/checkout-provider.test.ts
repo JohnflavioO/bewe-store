@@ -5,10 +5,19 @@ import { createInfinitePayCheckout } from "./infinitepay";
 
 vi.mock("./infinitepay-config", () => ({ infinitePayConfig: vi.fn() }));
 vi.mock("./infinitepay", () => ({ createInfinitePayCheckout: vi.fn() }));
-afterEach(() => { vi.resetAllMocks(); vi.unstubAllEnvs(); });
+afterEach(() => {
+  vi.resetAllMocks();
+  vi.unstubAllEnvs();
+});
 
 describe("checkout provider selection", () => {
-  const config = { apiKey: "inchk_test", handle: "test", appBaseUrl: "https://example.com", supabaseUrl: "https://example.com", serviceRoleKey: "test" };
+  const config = {
+    apiKey: "inchk_test",
+    handle: "test",
+    appBaseUrl: "https://example.com",
+    supabaseUrl: "https://example.com",
+    serviceRoleKey: "test",
+  };
   it("preserves InfinitePay by default", () => {
     vi.stubEnv("CHECKOUT_PROVIDER", undefined);
     vi.mocked(infinitePayConfig).mockReturnValue(config);
@@ -28,7 +37,9 @@ describe("checkout provider selection", () => {
     vi.mocked(infinitePayConfig).mockReturnValue(config);
     const input = {} as Parameters<typeof createInfinitePayCheckout>[1];
     vi.mocked(createInfinitePayCheckout).mockResolvedValue("https://example.com/checkout");
-    expect(await checkoutProvider("infinitepay")?.createCheckout(input)).toBe("https://example.com/checkout");
+    expect(await checkoutProvider("infinitepay")?.createCheckout(input)).toBe(
+      "https://example.com/checkout",
+    );
     expect(createInfinitePayCheckout).toHaveBeenCalledWith(config, input);
   });
 });

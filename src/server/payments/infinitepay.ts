@@ -15,7 +15,15 @@ type CheckoutPayload = {
   redirect_url: string;
   webhook_url: string;
   customer?: { name: string; email: string; phone_number: string };
-  address?: { cep: string; street: string; number: string; neighborhood: string; city: string; state: string; complement?: string };
+  address?: {
+    cep: string;
+    street: string;
+    number: string;
+    neighborhood: string;
+    city: string;
+    state: string;
+    complement?: string;
+  };
   options: {
     single_payment: true;
     assured_installments: 6;
@@ -25,12 +33,18 @@ type CheckoutPayload = {
   };
 };
 
-async function requestJson(path: string, apiKey: string, payload: unknown, fetchImpl: typeof fetch = fetch) {
+async function requestJson(
+  path: string,
+  apiKey: string,
+  payload: unknown,
+  fetchImpl: typeof fetch = fetch,
+) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   try {
     const response = await fetchImpl(`${INFINITEPAY_BASE}${path}`, {
-      method: "POST", signal: controller.signal,
+      method: "POST",
+      signal: controller.signal,
       headers: { "Content-Type": "application/json", "X-Api-Key": apiKey },
       body: JSON.stringify(payload),
     });
@@ -51,7 +65,15 @@ export async function createInfinitePayCheckout(
     shippingAmount: number;
     expectedTotal: number;
     customer?: { name: string; email: string; phone: string };
-    address?: { cep: string; street: string; number: string; district: string; city: string; state: string; complement?: string };
+    address?: {
+      cep: string;
+      street: string;
+      number: string;
+      district: string;
+      city: string;
+      state: string;
+      complement?: string;
+    };
   },
   fetchImpl: typeof fetch = fetch,
 ) {
@@ -72,8 +94,18 @@ export async function createInfinitePayCheckout(
     items.push({ quantity: 1, price: freightCents, description: "Frete e entrega" });
   }
   const checkoutTotalCents = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  if (checkoutTotalCents !== expectedTotalCents) throw new Error("infinitepay_checkout_total_mismatch");
-  if (!items.length || items.some((i) => !Number.isInteger(i.price) || i.price <= 0 || !Number.isInteger(i.quantity) || i.quantity < 1)) {
+  if (checkoutTotalCents !== expectedTotalCents)
+    throw new Error("infinitepay_checkout_total_mismatch");
+  if (
+    !items.length ||
+    items.some(
+      (i) =>
+        !Number.isInteger(i.price) ||
+        i.price <= 0 ||
+        !Number.isInteger(i.quantity) ||
+        i.quantity < 1,
+    )
+  ) {
     throw new Error("infinitepay_invalid_order_items");
   }
   const payload: CheckoutPayload = {
@@ -91,9 +123,18 @@ export async function createInfinitePayCheckout(
     },
   };
   if (input.customer?.name && input.customer.email && input.customer.phone) {
-    payload.customer = { name: input.customer.name, email: input.customer.email, phone_number: input.customer.phone };
+    payload.customer = {
+      name: input.customer.name,
+      email: input.customer.email,
+      phone_number: input.customer.phone,
+    };
   }
-  if (input.address?.cep && input.address.street && input.address.number && input.address.district) {
+  if (
+    input.address?.cep &&
+    input.address.street &&
+    input.address.number &&
+    input.address.district
+  ) {
     payload.address = {
       cep: input.address.cep.replace(/\D/g, ""),
       street: input.address.street,
@@ -105,8 +146,9 @@ export async function createInfinitePayCheckout(
     };
   }
   const response = await requestJson("/links", config.apiKey, payload, fetchImpl);
-  const checkoutUrl = [response["url"], response["checkout_url"], response["payment_url"]]
-    .find((v): v is string => typeof v === "string" && /^https:\/\//i.test(v));
+  const checkoutUrl = [response["url"], response["checkout_url"], response["payment_url"]].find(
+    (v): v is string => typeof v === "string" && /^https:\/\//i.test(v),
+  );
   if (!checkoutUrl) throw new Error("infinitepay_checkout_url_missing");
   return checkoutUrl;
 }
@@ -127,12 +169,17 @@ export async function verifyInfinitePayPayment(
   input: { orderNsu: string; transactionNsu: string; invoiceSlug: string },
   fetchImpl: typeof fetch = fetch,
 ): Promise<InfinitePayVerifiedPayment> {
-  const response = await requestJson("/payment_check", config.apiKey, {
-    handle: config.handle,
-    order_nsu: input.orderNsu,
-    transaction_nsu: input.transactionNsu,
-    slug: input.invoiceSlug,
-  }, fetchImpl);
+  const response = await requestJson(
+    "/payment_check",
+    config.apiKey,
+    {
+      handle: config.handle,
+      order_nsu: input.orderNsu,
+      transaction_nsu: input.transactionNsu,
+      slug: input.invoiceSlug,
+    },
+    fetchImpl,
+  );
   const capture = response["capture_method"];
   return {
     orderNsu: input.orderNsu,

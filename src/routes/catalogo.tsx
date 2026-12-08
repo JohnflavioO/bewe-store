@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { SiteShell } from "@/components/shop/SiteShell";
 import { ProductCard } from "@/components/shop/ProductCard";
-import { DemoBadge, EmptyState, ErrorState, LoadingState } from "@/components/shop/states";
+import { EmptyState, ErrorState, LoadingState } from "@/components/shop/states";
 import { Input } from "@/components/ui/input";
 import { catalogService } from "@/services";
 import { categoriesOf, filterCatalog } from "@/services/catalog";
@@ -54,7 +54,6 @@ function Catalog() {
       <div className="mx-auto max-w-7xl px-4 py-5 sm:py-10">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold sm:text-3xl">Catálogo</h1>
-          {q.data?.isDemo && <DemoBadge />}
         </div>
         <div className="mt-4 grid gap-5 sm:mt-8 md:grid-cols-[220px_1fr] md:gap-10">
           <aside className="min-w-0 space-y-3 text-sm md:space-y-6">

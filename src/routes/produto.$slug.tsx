@@ -30,74 +30,23 @@ import { PurchaseAssurances } from "@/components/shop/PurchaseAssurances";
 import { ShippingEstimate } from "@/components/shop/ShippingEstimate";
 import { trackAddToCart, trackViewItem } from "@/lib/analytics";
 import { availabilityLabel, priceLabel, ProductImage } from "@/components/shop/ProductCard";
-import { DemoBadge, EmptyState, ErrorState, LoadingState } from "@/components/shop/states";
+import { EmptyState, ErrorState, LoadingState } from "@/components/shop/states";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
 import { canSell } from "@/lib/cart";
 import { catalogService } from "@/services";
-import { createSupabaseCatalog } from "@/services/supabaseCatalog";
-import { catalogSource } from "@/lib/api";
 import { formatPrice, slugifyProductName } from "@/services/catalog";
 
 const productQueryKey = (slug: string) => ["product", slug] as const;
 
-/** Resolve o produto pelo slug legível (ou UUID antigo) e completa a galeria pelo Supabase. */
+/** Resolve o produto pelo slug legível (ou UUID antigo). */
 async function fetchProduct(slug: string) {
   // URLs antigas com UUID continuam funcionando. Slugs legíveis são resolvidos pelo nome público.
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
-  const listing = isUuid ? null : await catalogService.list();
-  const match = listing?.products.find((product) => slugifyProductName(product.name) === slug);
-  const current = isUuid
-    ? await catalogService.get(slug)
-    : match
-      ? await catalogService.get(match.slug)
-      : { product: null, isDemo: listing?.isDemo ?? false };
-
-  // O cadastro administrativo mantém a galeria no Supabase. Se a origem pública
-  // configurada devolver só a imagem principal, tenta recuperar a galeria completa
-  // do mesmo produto no Supabase, sem substituir preço, estoque ou outros dados públicos.
-  if (current.product && current.product.images.length <= 1) {
-    try {
-      const supabaseCatalog = createSupabaseCatalog();
-      let gallery: string[] = [];
-      // SKU é a chave de correspondência estável entre o catálogo público e o cadastro.
-      if (current.product.sku) {
-        gallery = await supabaseCatalog.getPublishedImagesBySku(current.product.sku);
-      }
-      // Compatibilidade para produtos antigos sem SKU ou com SKU diferente entre origens.
-      if (gallery.length <= current.product.images.length) {
-        const supabaseProducts = await supabaseCatalog.listPublished();
-        const normalizedSku = (value: string | null | undefined) =>
-          (value ?? "").trim().toLocaleLowerCase("pt-BR");
-        const normalizedName = (value: string) => slugifyProductName(value);
-        const sameProduct = supabaseProducts.find(
-          (product) =>
-            (!!current.product?.sku &&
-              normalizedSku(product.sku) === normalizedSku(current.product.sku)) ||
-            normalizedName(product.name) === normalizedName(current.product?.name ?? ""),
-        );
-        if (sameProduct) {
-          const directGallery = await supabaseCatalog.getProductImages(sameProduct.slug);
-          if (directGallery.length > gallery.length) gallery = directGallery;
-        }
-      }
-      if (gallery.length > current.product.images.length) {
-        return { ...current, product: { ...current.product, images: gallery } };
-      }
-      console.warn(
-        "[product-gallery] Galeria complementar não encontrada ou contém apenas uma imagem.",
-        {
-          sku: current.product.sku,
-          productName: current.product.name,
-          publicImageCount: current.product.images.length,
-          supabaseImageCount: gallery.length,
-        },
-      );
-    } catch (error) {
-      console.error("[product-gallery] Falha ao recuperar galeria do Supabase:", error);
-    }
-  }
-  return current;
+  if (isUuid) return catalogService.get(slug);
+  const listing = await catalogService.list();
+  const match = listing.products.find((product) => slugifyProductName(product.name) === slug);
+  return match ? catalogService.get(match.slug) : { product: null };
 }
 
 const SITE_NAME = "Cinee";
@@ -133,7 +82,7 @@ export const Route = createFileRoute("/produto/$slug")({
         queryFn: () => fetchProduct(params.slug),
       });
       const product = data.product;
-      if (!product || data.isDemo) return null;
+      if (!product) return null;
       return {
         name: product.name,
         description: clip(plainText(product.description), 160),
@@ -230,7 +179,7 @@ function ProductPage() {
     setLightboxOpen(false);
     setPurchaseQty(1);
   }, [slug]);
-  const viewed = q.data?.product && !q.data.isDemo ? q.data.product : null;
+  const viewed = q.data?.product ?? null;
   useEffect(() => {
     if (viewed)
       trackViewItem(
@@ -291,7 +240,7 @@ function ProductPage() {
       const ranked = [...sameCategory, ...sameBrand, ...products].filter(
         (item, index, all) => all.findIndex((candidate) => candidate.slug === item.slug) === index,
       );
-      return { products: ranked.slice(0, 4), isDemo: listing.isDemo };
+      return { products: ranked.slice(0, 4) };
     },
   });
   // Destaques usam primeiro especificações cadastradas; a descrição só é usada quando
@@ -589,7 +538,7 @@ function ProductPage() {
             <div className="min-w-0 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <div className="rounded-2xl bg-transparent p-0 sm:p-1">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  {p.category} {q.data?.isDemo && <DemoBadge />}
+                  {p.category}
                 </div>
                 <h1 className="mt-2 text-2xl font-bold leading-tight tracking-tight sm:mt-3 sm:text-4xl">
                   {p.name}

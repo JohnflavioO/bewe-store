@@ -47,7 +47,7 @@ function Login() {
     mutationFn: () => authService.login(email, password, admin === true),
     onSuccess: async () => {
       setPassword("");
-      if (admin) await navigate({ to: "/admin/importar" });
+      if (admin) await navigate({ to: "/admin/produtos" });
       else if (redirect === "/checkout") await navigate({ to: "/checkout" });
       else await navigate({ to: "/" });
     },

@@ -3,7 +3,6 @@ import { Heart, Package } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
-import { catalogSource } from "@/lib/api";
 import { createSupabaseCatalog } from "@/services/supabaseCatalog";
 import { toast } from "sonner";
 import { useCart } from "@/lib/cart";
@@ -71,7 +70,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
 
   const favoriteQuery = useQuery({
     queryKey: ["storefront-favorite", userId, product.slug],
-    enabled: !!userId && catalogSource() === "supabase",
+    enabled: !!userId,
     queryFn: async () => {
       const { data, error } = await getSupabase()
         .from("user_favorites")

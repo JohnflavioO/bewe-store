@@ -13,7 +13,6 @@ import {
   ArrowUpRight,
   BadgePercent,
   Building2,
-  Cable,
   CheckCircle2,
   CircleDollarSign,
   ImagePlus,
@@ -28,7 +27,6 @@ import {
   ShoppingCart,
   Store,
   Tags,
-  Upload,
   Users,
   Wallet,
   UserRoundCog,
@@ -55,13 +53,6 @@ export const portals = {
         icon: Package,
         group: "Principal",
         description: "Catálogo de produtos cadastrados.",
-      },
-      {
-        slug: "importar",
-        label: "Importar produto por link",
-        icon: Cable,
-        group: "Principal",
-        description: "Traga produtos da MCI Store a partir do link.",
       },
       {
         slug: "banners",
@@ -209,7 +200,7 @@ function QuickAction({
   description,
   icon: Icon,
 }: {
-  to: "/admin/produtos" | "/admin/importar" | "/admin/banners";
+  to: "/admin/produtos" | "/admin/banners";
   title: string;
   description: string;
   icon: LucideIcon;
@@ -401,18 +392,12 @@ export function PortalOverview({ portal }: { portal: PortalKey }) {
               Acesse diretamente as tarefas mais comuns.
             </p>
           </div>
-          <div className="grid gap-3 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <QuickAction
               to="/admin/produtos"
               title="Gerenciar produtos"
               description="Cadastrar, editar, publicar e organizar o catálogo."
               icon={Package}
-            />
-            <QuickAction
-              to="/admin/importar"
-              title="Importar por link"
-              description="Iniciar uma importação a partir de um produto da MCI Store."
-              icon={Upload}
             />
             <QuickAction
               to="/admin/banners"

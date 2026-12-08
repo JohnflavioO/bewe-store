@@ -52,10 +52,6 @@ const roleLabel = (role: string | null) => {
     super_admin: "Super Admin",
     gestor: "Gestor",
     vendedor: "Vendedor",
-    reseller: "Revendedor",
-    revendedor: "Revendedor",
-    affiliate: "Afiliado",
-    afiliado: "Afiliado",
     cliente: "Cliente",
   };
   return labels[role] ?? "Perfil não reconhecido";

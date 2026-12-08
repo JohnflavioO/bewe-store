@@ -87,59 +87,6 @@ function CartPage() {
                       </Link>
                       {(() => {
                         const line = lineFor(item);
-                        if (line?.kind === "reseller" && line.quote) {
-                          const { quote, currency } = line;
-                          return (
-                            <div className="mt-2 rounded-xl border border-brand/20 bg-brand/5 p-3">
-                              <div className="flex items-center justify-between gap-3">
-                                <span className="text-xs font-semibold text-brand">
-                                  Seu preço de revenda
-                                </span>
-                                <span className="text-sm font-bold tabular-nums">
-                                  {formatPrice(quote.discountedUnitPrice, currency)}
-                                </span>
-                              </div>
-                              {quote.rule?.quantity_discounts?.length ? (
-                                <div className="mt-2 space-y-1 text-xs text-brand">
-                                  {quote.appliedTiers.map((tier) => (
-                                    <div
-                                      key={tier.quantity}
-                                      className="flex items-center justify-between gap-2"
-                                    >
-                                      <span>{tier.quantity}ª unidade</span>
-                                      <strong>
-                                        {tier.discountType === "percentage"
-                                          ? `${tier.discountValue}% de desconto`
-                                          : `${formatPrice(tier.unitDiscount, currency)} de desconto`}
-                                      </strong>
-                                    </div>
-                                  ))}
-                                </div>
-                              ) : quote.rule ? (
-                                <p className="mt-1 text-xs font-semibold text-brand">
-                                  Desconto progressivo aplicado:{" "}
-                                  {quote.rule.discount_type === "percentage"
-                                    ? `${Number(quote.rule.discount_value)}% por unidade`
-                                    : `${formatPrice(quote.unitDiscount, currency)} por unidade`}
-                                </p>
-                              ) : null}
-                              <div className="mt-2 flex items-center justify-between border-t border-brand/15 pt-2 text-sm">
-                                <span className="text-muted-foreground">
-                                  Subtotal ({item.qty} {item.qty === 1 ? "unidade" : "unidades"})
-                                </span>
-                                <strong className="tabular-nums">
-                                  {formatPrice(quote.totalAfterDiscount, currency)}
-                                </strong>
-                              </div>
-                              {quote.totalDiscount > 0 && (
-                                <div className="mt-1 flex items-center justify-between text-xs text-emerald-700">
-                                  <span>Economia estimada</span>
-                                  <strong>- {formatPrice(quote.totalDiscount, currency)}</strong>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        }
                         if (line) {
                           return (
                             <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -165,9 +112,7 @@ function CartPage() {
                           );
                         return (
                           <p className="mt-1 text-xs text-muted-foreground">
-                            {pricing.isReseller
-                              ? "Preço de revenda indisponível para este produto."
-                              : "Preço confirmado na finalização."}
+                            Preço confirmado na finalização.
                           </p>
                         );
                       })()}
@@ -234,16 +179,8 @@ function CartPage() {
                   </strong>
                 </div>
               )}
-              {pricing.isReseller && pricing.hasUnpriced && (
-                <p className="mt-3 text-xs text-amber-700">
-                  Um ou mais produtos estão sem preço de revenda cadastrado. Confira esses itens
-                  antes de continuar.
-                </p>
-              )}
               <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                {pricing.isReseller
-                  ? "Preço de revenda e descontos por quantidade já aplicados. O frete é calculado na próxima etapa."
-                  : "O frete é calculado na próxima etapa, a partir do seu CEP."}
+                O frete é calculado na próxima etapa, a partir do seu CEP.
               </p>
               <Button
                 asChild

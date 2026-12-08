@@ -78,14 +78,9 @@ export const Route = createFileRoute("/api/admin/users")({
           );
 
         const ids = data.users.map((user) => user.id);
-        const [rolesResult, resellersResult] = await Promise.all([
-          ids.length
-            ? auth.adminClient.from("user_roles").select("user_id,role").in("user_id", ids)
-            : Promise.resolve({ data: [], error: null }),
-          ids.length
-            ? auth.adminClient.from("reseller_applications").select("user_id").in("user_id", ids)
-            : Promise.resolve({ data: [], error: null }),
-        ]);
+        const rolesResult = ids.length
+          ? await auth.adminClient.from("user_roles").select("user_id,role").in("user_id", ids)
+          : { data: [], error: null };
         if (rolesResult.error) {
           return Response.json(
             {
@@ -102,7 +97,6 @@ export const Route = createFileRoute("/api/admin/users")({
           existing.push(String(item.role));
           roleMap.set(item.user_id, existing);
         }
-        const resellerIds = new Set((resellersResult.data ?? []).map((item) => item.user_id));
         const users = data.users.map((user) => {
           const roles = roleMap.get(user.id) ?? [];
           const role = roles.includes("admin")
@@ -111,15 +105,7 @@ export const Route = createFileRoute("/api/admin/users")({
               ? "gestor"
               : roles.includes("vendedor")
                 ? "vendedor"
-                : roles.includes("revendedor") ||
-                    roles.includes("reseller") ||
-                    resellerIds.has(user.id)
-                  ? "revendedor"
-                  : roles.includes("afiliado") ||
-                      roles.includes("affiliate") ||
-                      user.user_metadata?.["registration_type"] === "afiliado"
-                    ? "afiliado"
-                    : "cliente";
+                : "cliente";
           return {
             id: user.id,
             email: user.email ?? "",

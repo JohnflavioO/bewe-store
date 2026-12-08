@@ -14,8 +14,7 @@ import {
 let lastPageView = "";
 
 /** Áreas internas não entram na medição de marketing. */
-const isPrivatePath = (path: string) =>
-  /^\/(admin|admin-login|revendedor|afiliado)(\/|$)/.test(path);
+const isPrivatePath = (path: string) => /^\/(admin|admin-login)(\/|$)/.test(path);
 
 /**
  * Aviso de cookies (LGPD) e envio de page_view a cada navegação.

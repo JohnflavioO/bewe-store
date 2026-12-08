@@ -9,8 +9,6 @@ const modules = [
   { key: "produtos", label: "Produtos" },
   { key: "estoque", label: "Estoque" },
   { key: "pedidos", label: "Pedidos" },
-  { key: "revendedores", label: "Revendedores" },
-  { key: "afiliados", label: "Afiliados" },
   { key: "banners", label: "Banners e conteúdo" },
   { key: "configuracoes", label: "Configurações da empresa" },
 ] as const;
@@ -106,7 +104,7 @@ export function AdminPermissionsSection() {
         ) as Permissions,
       );
     } else if (level === "operations") {
-      const operational = new Set(["dashboard", "produtos", "estoque", "pedidos", "revendedores"]);
+      const operational = new Set(["dashboard", "produtos", "estoque", "pedidos"]);
       setPermissions(
         Object.fromEntries(
           modules.map((m) => [

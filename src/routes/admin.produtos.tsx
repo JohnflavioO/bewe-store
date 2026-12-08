@@ -43,8 +43,6 @@ type ProductForm = {
   category: string;
   description: string;
   customerPrice: string;
-  resellerPrice: string;
-  resellerPriceMode: "currency" | "discount_percent";
   images: string[];
   imageFiles: File[];
   stock: string;
@@ -63,8 +61,6 @@ const emptyForm: ProductForm = {
   category: "",
   description: "",
   customerPrice: "",
-  resellerPrice: "",
-  resellerPriceMode: "currency",
   images: [],
   imageFiles: [],
   stock: "",
@@ -100,35 +96,6 @@ function ProductsPage() {
       if (f.customerPrice.trim() && priceNumber(f.customerPrice) === null)
         throw new Error("Preço de venda inválido.");
       const customer = priceNumber(f.customerPrice);
-      const resellerInput = priceNumber(f.resellerPrice);
-      if (f.resellerPrice.trim() && resellerInput === null)
-        throw new Error(
-          f.resellerPriceMode === "discount_percent"
-            ? "Percentual de desconto inválido."
-            : "Preço de revenda inválido.",
-        );
-      if (
-        f.resellerPriceMode === "discount_percent" &&
-        resellerInput !== null &&
-        (customer === null || customer <= 0)
-      )
-        throw new Error(
-          "Informe primeiro um preço ao cliente válido para calcular o desconto percentual.",
-        );
-      if (
-        f.resellerPriceMode === "discount_percent" &&
-        resellerInput !== null &&
-        resellerInput > 100
-      )
-        throw new Error("O desconto percentual deve ficar entre 0% e 100%.");
-      const reseller =
-        resellerInput === null
-          ? null
-          : f.resellerPriceMode === "discount_percent"
-            ? Math.round((customer as number) * (1 - resellerInput / 100) * 100) / 100
-            : resellerInput;
-      if (customer !== null && reseller !== null && reseller > customer)
-        throw new Error("O preço de revenda não pode ser maior que o preço ao cliente.");
       if (f.images.some((url) => !/^https:\/\//i.test(url.trim())))
         throw new Error("Todas as URLs de imagens precisam usar HTTPS.");
       if (f.images.length + f.imageFiles.length > 10)
@@ -182,7 +149,8 @@ function ProductsPage() {
         description: f.description,
         status: f.status,
         customerPrice: customer,
-        resellerPrice: reseller,
+        // A loja não tem revenda; a coluna sai do banco no PR das migrations.
+        resellerPrice: null,
         ...dimensions,
         images: f.images,
         imageFiles: f.imageFiles,
@@ -217,18 +185,6 @@ function ProductsPage() {
       category: p.category ?? "",
       description: p.description ?? "",
       customerPrice: p.customerPrice == null ? "" : String(p.customerPrice),
-      resellerPrice:
-        p.resellerPrice == null
-          ? ""
-          : String(
-              p.customerPrice != null && p.customerPrice > 0
-                ? Math.round((1 - p.resellerPrice / p.customerPrice) * 10000) / 100
-                : p.resellerPrice,
-            ),
-      resellerPriceMode:
-        p.resellerPrice != null && p.customerPrice != null && p.customerPrice > 0
-          ? "discount_percent"
-          : "currency",
       images: [...p.images],
       imageFiles: [],
       stock: p.stock == null ? "" : String(p.stock),
@@ -240,10 +196,8 @@ function ProductsPage() {
       status: p.status,
     });
 
-  const field = (
-    key: Exclude<keyof ProductForm, "id" | "status" | "resellerPriceMode">,
-    value: string,
-  ) => setForm((old) => (old ? { ...old, [key]: value } : old));
+  const field = (key: Exclude<keyof ProductForm, "id" | "status">, value: string) =>
+    setForm((old) => (old ? { ...old, [key]: value } : old));
 
   return (
     <div className="space-y-6">
@@ -394,94 +348,6 @@ function ProductsPage() {
                 onChange={(e) => field("customerPrice", e.target.value)}
                 placeholder="0,00"
               />
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label htmlFor="product-reseller-price">
-                  {form.resellerPriceMode === "currency"
-                    ? "Preço de revenda (R$)"
-                    : "Desconto sobre o preço ao cliente (%)"}
-                </Label>
-                <div className="inline-flex rounded-md border p-0.5 text-xs">
-                  <button
-                    type="button"
-                    aria-pressed={form.resellerPriceMode === "currency"}
-                    onClick={() =>
-                      setForm((old) => {
-                        if (!old || old.resellerPriceMode === "currency") return old;
-                        const customer = priceNumber(old.customerPrice),
-                          pct = priceNumber(old.resellerPrice);
-                        return {
-                          ...old,
-                          resellerPriceMode: "currency",
-                          resellerPrice:
-                            customer != null && pct != null
-                              ? String(Math.round(customer * (1 - pct / 100) * 100) / 100)
-                              : "",
-                        };
-                      })
-                    }
-                    className={
-                      "rounded px-2.5 py-1.5 " +
-                      (form.resellerPriceMode === "currency"
-                        ? "bg-foreground text-background"
-                        : "text-muted-foreground")
-                    }
-                  >
-                    Valor em R$
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={form.resellerPriceMode === "discount_percent"}
-                    onClick={() =>
-                      setForm((old) => {
-                        if (!old || old.resellerPriceMode === "discount_percent") return old;
-                        const customer = priceNumber(old.customerPrice),
-                          amount = priceNumber(old.resellerPrice);
-                        return {
-                          ...old,
-                          resellerPriceMode: "discount_percent",
-                          resellerPrice:
-                            customer != null && customer > 0 && amount != null
-                              ? String(Math.round((1 - amount / customer) * 10000) / 100)
-                              : "",
-                        };
-                      })
-                    }
-                    className={
-                      "rounded px-2.5 py-1.5 " +
-                      (form.resellerPriceMode === "discount_percent"
-                        ? "bg-foreground text-background"
-                        : "text-muted-foreground")
-                    }
-                  >
-                    Percentual (%)
-                  </button>
-                </div>
-              </div>
-              <Input
-                id="product-reseller-price"
-                inputMode="decimal"
-                value={form.resellerPrice}
-                onChange={(e) => field("resellerPrice", e.target.value)}
-                placeholder={form.resellerPriceMode === "currency" ? "0,00" : "Ex.: 20"}
-              />
-              {form.resellerPriceMode === "discount_percent" && (
-                <p className="text-xs text-muted-foreground">
-                  {priceNumber(form.customerPrice) != null &&
-                  priceNumber(form.resellerPrice) != null
-                    ? "Preço final para revenda: " +
-                      formatPrice(
-                        Math.round(
-                          priceNumber(form.customerPrice)! *
-                            (1 - priceNumber(form.resellerPrice)! / 100) *
-                            100,
-                        ) / 100,
-                        "BRL",
-                      )
-                    : "Informe o preço ao cliente e o percentual de desconto. O sistema calcula o preço final de revenda."}
-                </p>
-              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="product-stock">Quantidade em estoque</Label>
@@ -981,8 +847,7 @@ function ProductsPage() {
         )}
       </section>
       <p className="text-xs text-muted-foreground">
-        Os preços de revenda são exibidos somente neste painel administrativo. O acesso aos dados é
-        validado pelo Supabase RLS.
+        O acesso aos dados é validado pelo Supabase RLS.
       </p>
     </div>
   );

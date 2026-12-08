@@ -120,28 +120,6 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
     return r.data;
   };
   return {
-    /** Catálogo do revendedor: preço exclusivo sujeito às políticas RLS do banco. */
-    listReseller: async (): Promise<SupabaseCatalogProduct[]> => {
-      const client = sb();
-      const [data, setting] = await Promise.all([
-        withStockFallback(
-          (sel) => client.from("products").select(sel).eq("status", "published").order("name"),
-          ADMIN_SELECT,
-          ADMIN_BASE_SELECT,
-        ),
-        client
-          .from("platform_settings")
-          .select("setting_value")
-          .eq("setting_key", "manual_stock_confirmation")
-          .maybeSingle(),
-      ]);
-      const manual = setting.error
-        ? true
-        : (setting.data?.setting_value as { enabled?: boolean } | null)?.enabled !== false;
-      return ((data ?? []) as unknown as SbProductRow[])
-        .map(fromSupabase)
-        .map((p) => ({ ...p, stockConfirmed: manual ? p.stockConfirmed : true }));
-    },
     listPublished: async (): Promise<SupabaseCatalogProduct[]> => {
       const client = sb();
       const [data, setting] = await Promise.all([
@@ -424,18 +402,6 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
     setStockConfirmationMode: async (enabled: boolean): Promise<void> => {
       const { error } = await sb().rpc("set_stock_confirmation_mode", { p_enabled: enabled });
       if (error) throw new Error(error.message);
-    },
-    /** Preço de revenda: o RLS só devolve linha para revendedor aprovado; demais recebem null. */
-    resellerPrice: async (id: string): Promise<number | null> => {
-      const { data: s } = await sb().auth.getSession();
-      if (!s.session) return null;
-      const { data, error } = await sb()
-        .from("product_reseller_prices")
-        .select("reseller_price")
-        .eq("product_id", id)
-        .maybeSingle();
-      if (error || !data) return null;
-      return toPrice((data as { reseller_price: number | string | null }).reseller_price);
     },
   };
 }

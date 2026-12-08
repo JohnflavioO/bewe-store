@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AdminLoginRouteImport } from './routes/admin-login'
-import { Route as AfiliadoRouteImport } from './routes/afiliado'
 import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as CarrinhoRouteImport } from './routes/carrinho'
 import { Route as CatalogoRouteImport } from './routes/catalogo'
@@ -24,8 +23,6 @@ import { Route as MeusPontosRouteImport } from './routes/meus-pontos'
 import { Route as PagamentoRetornoRouteImport } from './routes/pagamento-retorno'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
-import { Route as RevendedorRouteImport } from './routes/revendedor'
-import { Route as SejaAfiliadoRouteImport } from './routes/seja-afiliado'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminSecaoRouteImport } from './routes/admin.$secao'
 import { Route as AdminBannersRouteImport } from './routes/admin.banners'
@@ -33,31 +30,15 @@ import { Route as AdminConfiguracoesRouteImport } from './routes/admin.configura
 import { Route as AdminImportarRouteImport } from './routes/admin.importar'
 import { Route as AdminPedidosRouteImport } from './routes/admin.pedidos'
 import { Route as AdminProdutosRouteImport } from './routes/admin.produtos'
-import { Route as AdminRevendedoresRouteImport } from './routes/admin.revendedores'
-import { Route as AfiliadoIndexRouteImport } from './routes/afiliado.index'
-import { Route as AfiliadoSecaoRouteImport } from './routes/afiliado.$secao'
 import { Route as ApiLoyaltyRouteImport } from './routes/api/loyalty'
 import { Route as ApiOrdersRouteImport } from './routes/api/orders'
 import { Route as ApiShippingRouteImport } from './routes/api/shipping'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
-import { Route as RSlugRouteImport } from './routes/r.$slug'
-import { Route as RevendedorIndexRouteImport } from './routes/revendedor.index'
-import { Route as RevendedorSecaoRouteImport } from './routes/revendedor.$secao'
 import { Route as ApiAdminAdministratorsRouteImport } from './routes/api/admin/administrators'
-import { Route as ApiAdminAffiliateCommissionsRouteImport } from './routes/api/admin/affiliate-commissions'
-import { Route as ApiAdminAffiliatePayoutsRouteImport } from './routes/api/admin/affiliate-payouts'
-import { Route as ApiAdminAffiliateRewardsRouteImport } from './routes/api/admin/affiliate-rewards'
-import { Route as ApiAdminAffiliatesRouteImport } from './routes/api/admin/affiliates'
 import { Route as ApiAdminImportPreviewRouteImport } from './routes/api/admin/import-preview'
 import { Route as ApiAdminLoyaltyRouteImport } from './routes/api/admin/loyalty'
 import { Route as ApiAdminPaymentSettingsRouteImport } from './routes/api/admin/payment-settings'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin/users'
-import { Route as ApiAffiliateAccountRouteImport } from './routes/api/affiliate/account'
-import { Route as ApiAffiliateDashboardRouteImport } from './routes/api/affiliate/dashboard'
-import { Route as ApiAffiliateLinksRouteImport } from './routes/api/affiliate/links'
-import { Route as ApiAffiliatePayoutsRouteImport } from './routes/api/affiliate/payouts'
-import { Route as ApiAffiliateRewardsRouteImport } from './routes/api/affiliate/rewards'
-import { Route as ApiAffiliateSettingsRouteImport } from './routes/api/affiliate/settings'
 import { Route as ApiOrdersOrderIdRouteImport } from './routes/api/orders/$orderId'
 import { Route as ApiPublicInfinitepayConfirmRouteImport } from './routes/api/public/infinitepay-confirm'
 import { Route as ApiPublicInfinitepayHealthRouteImport } from './routes/api/public/infinitepay-health'
@@ -81,11 +62,6 @@ const AdminRoute = AdminRouteImport.update({
 const AdminLoginRoute = AdminLoginRouteImport.update({
   id: '/admin-login',
   path: '/admin-login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AfiliadoRoute = AfiliadoRouteImport.update({
-  id: '/afiliado',
-  path: '/afiliado',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CadastroRoute = CadastroRouteImport.update({
@@ -143,16 +119,6 @@ const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
   path: '/redefinir-senha',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RevendedorRoute = RevendedorRouteImport.update({
-  id: '/revendedor',
-  path: '/revendedor',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SejaAfiliadoRoute = SejaAfiliadoRouteImport.update({
-  id: '/seja-afiliado',
-  path: '/seja-afiliado',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -188,21 +154,6 @@ const AdminProdutosRoute = AdminProdutosRouteImport.update({
   path: '/produtos',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminRevendedoresRoute = AdminRevendedoresRouteImport.update({
-  id: '/revendedores',
-  path: '/revendedores',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AfiliadoIndexRoute = AfiliadoIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AfiliadoRoute,
-} as any)
-const AfiliadoSecaoRoute = AfiliadoSecaoRouteImport.update({
-  id: '/$secao',
-  path: '/$secao',
-  getParentRoute: () => AfiliadoRoute,
-} as any)
 const ApiLoyaltyRoute = ApiLoyaltyRouteImport.update({
   id: '/api/loyalty',
   path: '/api/loyalty',
@@ -223,47 +174,9 @@ const ProdutoSlugRoute = ProdutoSlugRouteImport.update({
   path: '/produto/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RSlugRoute = RSlugRouteImport.update({
-  id: '/r/$slug',
-  path: '/r/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RevendedorIndexRoute = RevendedorIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => RevendedorRoute,
-} as any)
-const RevendedorSecaoRoute = RevendedorSecaoRouteImport.update({
-  id: '/$secao',
-  path: '/$secao',
-  getParentRoute: () => RevendedorRoute,
-} as any)
 const ApiAdminAdministratorsRoute = ApiAdminAdministratorsRouteImport.update({
   id: '/api/admin/administrators',
   path: '/api/admin/administrators',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAdminAffiliateCommissionsRoute =
-  ApiAdminAffiliateCommissionsRouteImport.update({
-    id: '/api/admin/affiliate-commissions',
-    path: '/api/admin/affiliate-commissions',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiAdminAffiliatePayoutsRoute =
-  ApiAdminAffiliatePayoutsRouteImport.update({
-    id: '/api/admin/affiliate-payouts',
-    path: '/api/admin/affiliate-payouts',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiAdminAffiliateRewardsRoute =
-  ApiAdminAffiliateRewardsRouteImport.update({
-    id: '/api/admin/affiliate-rewards',
-    path: '/api/admin/affiliate-rewards',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiAdminAffiliatesRoute = ApiAdminAffiliatesRouteImport.update({
-  id: '/api/admin/affiliates',
-  path: '/api/admin/affiliates',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminImportPreviewRoute = ApiAdminImportPreviewRouteImport.update({
@@ -284,36 +197,6 @@ const ApiAdminPaymentSettingsRoute = ApiAdminPaymentSettingsRouteImport.update({
 const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
   id: '/api/admin/users',
   path: '/api/admin/users',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAffiliateAccountRoute = ApiAffiliateAccountRouteImport.update({
-  id: '/api/affiliate/account',
-  path: '/api/affiliate/account',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAffiliateDashboardRoute = ApiAffiliateDashboardRouteImport.update({
-  id: '/api/affiliate/dashboard',
-  path: '/api/affiliate/dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAffiliateLinksRoute = ApiAffiliateLinksRouteImport.update({
-  id: '/api/affiliate/links',
-  path: '/api/affiliate/links',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAffiliatePayoutsRoute = ApiAffiliatePayoutsRouteImport.update({
-  id: '/api/affiliate/payouts',
-  path: '/api/affiliate/payouts',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAffiliateRewardsRoute = ApiAffiliateRewardsRouteImport.update({
-  id: '/api/affiliate/rewards',
-  path: '/api/affiliate/rewards',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAffiliateSettingsRoute = ApiAffiliateSettingsRouteImport.update({
-  id: '/api/affiliate/settings',
-  path: '/api/affiliate/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiOrdersOrderIdRoute = ApiOrdersOrderIdRouteImport.update({
@@ -372,7 +255,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/admin-login': typeof AdminLoginRoute
-  '/afiliado': typeof AfiliadoRouteWithChildren
   '/cadastro': typeof CadastroRoute
   '/carrinho': typeof CarrinhoRoute
   '/catalogo': typeof CatalogoRoute
@@ -384,40 +266,22 @@ export interface FileRoutesByFullPath {
   '/pagamento-retorno': typeof PagamentoRetornoRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
-  '/revendedor': typeof RevendedorRouteWithChildren
-  '/seja-afiliado': typeof SejaAfiliadoRoute
   '/admin/$secao': typeof AdminSecaoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
   '/admin/importar': typeof AdminImportarRoute
   '/admin/pedidos': typeof AdminPedidosRoute
   '/admin/produtos': typeof AdminProdutosRoute
-  '/admin/revendedores': typeof AdminRevendedoresRoute
-  '/afiliado/$secao': typeof AfiliadoSecaoRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
   '/api/shipping': typeof ApiShippingRouteWithChildren
   '/produto/$slug': typeof ProdutoSlugRoute
-  '/r/$slug': typeof RSlugRoute
-  '/revendedor/$secao': typeof RevendedorSecaoRoute
   '/admin/': typeof AdminIndexRoute
-  '/afiliado/': typeof AfiliadoIndexRoute
-  '/revendedor/': typeof RevendedorIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
-  '/api/admin/affiliate-commissions': typeof ApiAdminAffiliateCommissionsRoute
-  '/api/admin/affiliate-payouts': typeof ApiAdminAffiliatePayoutsRoute
-  '/api/admin/affiliate-rewards': typeof ApiAdminAffiliateRewardsRoute
-  '/api/admin/affiliates': typeof ApiAdminAffiliatesRoute
   '/api/admin/import-preview': typeof ApiAdminImportPreviewRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
-  '/api/affiliate/account': typeof ApiAffiliateAccountRoute
-  '/api/affiliate/dashboard': typeof ApiAffiliateDashboardRoute
-  '/api/affiliate/links': typeof ApiAffiliateLinksRoute
-  '/api/affiliate/payouts': typeof ApiAffiliatePayoutsRoute
-  '/api/affiliate/rewards': typeof ApiAffiliateRewardsRoute
-  '/api/affiliate/settings': typeof ApiAffiliateSettingsRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
   '/api/public/infinitepay-health': typeof ApiPublicInfinitepayHealthRoute
@@ -442,39 +306,22 @@ export interface FileRoutesByTo {
   '/pagamento-retorno': typeof PagamentoRetornoRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
-  '/seja-afiliado': typeof SejaAfiliadoRoute
   '/admin/$secao': typeof AdminSecaoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
   '/admin/importar': typeof AdminImportarRoute
   '/admin/pedidos': typeof AdminPedidosRoute
   '/admin/produtos': typeof AdminProdutosRoute
-  '/admin/revendedores': typeof AdminRevendedoresRoute
-  '/afiliado/$secao': typeof AfiliadoSecaoRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
   '/api/shipping': typeof ApiShippingRouteWithChildren
   '/produto/$slug': typeof ProdutoSlugRoute
-  '/r/$slug': typeof RSlugRoute
-  '/revendedor/$secao': typeof RevendedorSecaoRoute
   '/admin': typeof AdminIndexRoute
-  '/afiliado': typeof AfiliadoIndexRoute
-  '/revendedor': typeof RevendedorIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
-  '/api/admin/affiliate-commissions': typeof ApiAdminAffiliateCommissionsRoute
-  '/api/admin/affiliate-payouts': typeof ApiAdminAffiliatePayoutsRoute
-  '/api/admin/affiliate-rewards': typeof ApiAdminAffiliateRewardsRoute
-  '/api/admin/affiliates': typeof ApiAdminAffiliatesRoute
   '/api/admin/import-preview': typeof ApiAdminImportPreviewRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
-  '/api/affiliate/account': typeof ApiAffiliateAccountRoute
-  '/api/affiliate/dashboard': typeof ApiAffiliateDashboardRoute
-  '/api/affiliate/links': typeof ApiAffiliateLinksRoute
-  '/api/affiliate/payouts': typeof ApiAffiliatePayoutsRoute
-  '/api/affiliate/rewards': typeof ApiAffiliateRewardsRoute
-  '/api/affiliate/settings': typeof ApiAffiliateSettingsRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
   '/api/public/infinitepay-health': typeof ApiPublicInfinitepayHealthRoute
@@ -490,7 +337,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/admin-login': typeof AdminLoginRoute
-  '/afiliado': typeof AfiliadoRouteWithChildren
   '/cadastro': typeof CadastroRoute
   '/carrinho': typeof CarrinhoRoute
   '/catalogo': typeof CatalogoRoute
@@ -502,40 +348,22 @@ export interface FileRoutesById {
   '/pagamento-retorno': typeof PagamentoRetornoRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
-  '/revendedor': typeof RevendedorRouteWithChildren
-  '/seja-afiliado': typeof SejaAfiliadoRoute
   '/admin/$secao': typeof AdminSecaoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
   '/admin/importar': typeof AdminImportarRoute
   '/admin/pedidos': typeof AdminPedidosRoute
   '/admin/produtos': typeof AdminProdutosRoute
-  '/admin/revendedores': typeof AdminRevendedoresRoute
-  '/afiliado/$secao': typeof AfiliadoSecaoRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
   '/api/shipping': typeof ApiShippingRouteWithChildren
   '/produto/$slug': typeof ProdutoSlugRoute
-  '/r/$slug': typeof RSlugRoute
-  '/revendedor/$secao': typeof RevendedorSecaoRoute
   '/admin/': typeof AdminIndexRoute
-  '/afiliado/': typeof AfiliadoIndexRoute
-  '/revendedor/': typeof RevendedorIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
-  '/api/admin/affiliate-commissions': typeof ApiAdminAffiliateCommissionsRoute
-  '/api/admin/affiliate-payouts': typeof ApiAdminAffiliatePayoutsRoute
-  '/api/admin/affiliate-rewards': typeof ApiAdminAffiliateRewardsRoute
-  '/api/admin/affiliates': typeof ApiAdminAffiliatesRoute
   '/api/admin/import-preview': typeof ApiAdminImportPreviewRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
-  '/api/affiliate/account': typeof ApiAffiliateAccountRoute
-  '/api/affiliate/dashboard': typeof ApiAffiliateDashboardRoute
-  '/api/affiliate/links': typeof ApiAffiliateLinksRoute
-  '/api/affiliate/payouts': typeof ApiAffiliatePayoutsRoute
-  '/api/affiliate/rewards': typeof ApiAffiliateRewardsRoute
-  '/api/affiliate/settings': typeof ApiAffiliateSettingsRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
   '/api/public/infinitepay-health': typeof ApiPublicInfinitepayHealthRoute
@@ -552,7 +380,6 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/admin-login'
-    | '/afiliado'
     | '/cadastro'
     | '/carrinho'
     | '/catalogo'
@@ -564,40 +391,22 @@ export interface FileRouteTypes {
     | '/pagamento-retorno'
     | '/recuperar-senha'
     | '/redefinir-senha'
-    | '/revendedor'
-    | '/seja-afiliado'
     | '/admin/$secao'
     | '/admin/banners'
     | '/admin/configuracoes'
     | '/admin/importar'
     | '/admin/pedidos'
     | '/admin/produtos'
-    | '/admin/revendedores'
-    | '/afiliado/$secao'
     | '/api/loyalty'
     | '/api/orders'
     | '/api/shipping'
     | '/produto/$slug'
-    | '/r/$slug'
-    | '/revendedor/$secao'
     | '/admin/'
-    | '/afiliado/'
-    | '/revendedor/'
     | '/api/admin/administrators'
-    | '/api/admin/affiliate-commissions'
-    | '/api/admin/affiliate-payouts'
-    | '/api/admin/affiliate-rewards'
-    | '/api/admin/affiliates'
     | '/api/admin/import-preview'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/users'
-    | '/api/affiliate/account'
-    | '/api/affiliate/dashboard'
-    | '/api/affiliate/links'
-    | '/api/affiliate/payouts'
-    | '/api/affiliate/rewards'
-    | '/api/affiliate/settings'
     | '/api/orders/$orderId'
     | '/api/public/infinitepay-confirm'
     | '/api/public/infinitepay-health'
@@ -622,39 +431,22 @@ export interface FileRouteTypes {
     | '/pagamento-retorno'
     | '/recuperar-senha'
     | '/redefinir-senha'
-    | '/seja-afiliado'
     | '/admin/$secao'
     | '/admin/banners'
     | '/admin/configuracoes'
     | '/admin/importar'
     | '/admin/pedidos'
     | '/admin/produtos'
-    | '/admin/revendedores'
-    | '/afiliado/$secao'
     | '/api/loyalty'
     | '/api/orders'
     | '/api/shipping'
     | '/produto/$slug'
-    | '/r/$slug'
-    | '/revendedor/$secao'
     | '/admin'
-    | '/afiliado'
-    | '/revendedor'
     | '/api/admin/administrators'
-    | '/api/admin/affiliate-commissions'
-    | '/api/admin/affiliate-payouts'
-    | '/api/admin/affiliate-rewards'
-    | '/api/admin/affiliates'
     | '/api/admin/import-preview'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/users'
-    | '/api/affiliate/account'
-    | '/api/affiliate/dashboard'
-    | '/api/affiliate/links'
-    | '/api/affiliate/payouts'
-    | '/api/affiliate/rewards'
-    | '/api/affiliate/settings'
     | '/api/orders/$orderId'
     | '/api/public/infinitepay-confirm'
     | '/api/public/infinitepay-health'
@@ -669,7 +461,6 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/admin-login'
-    | '/afiliado'
     | '/cadastro'
     | '/carrinho'
     | '/catalogo'
@@ -681,40 +472,22 @@ export interface FileRouteTypes {
     | '/pagamento-retorno'
     | '/recuperar-senha'
     | '/redefinir-senha'
-    | '/revendedor'
-    | '/seja-afiliado'
     | '/admin/$secao'
     | '/admin/banners'
     | '/admin/configuracoes'
     | '/admin/importar'
     | '/admin/pedidos'
     | '/admin/produtos'
-    | '/admin/revendedores'
-    | '/afiliado/$secao'
     | '/api/loyalty'
     | '/api/orders'
     | '/api/shipping'
     | '/produto/$slug'
-    | '/r/$slug'
-    | '/revendedor/$secao'
     | '/admin/'
-    | '/afiliado/'
-    | '/revendedor/'
     | '/api/admin/administrators'
-    | '/api/admin/affiliate-commissions'
-    | '/api/admin/affiliate-payouts'
-    | '/api/admin/affiliate-rewards'
-    | '/api/admin/affiliates'
     | '/api/admin/import-preview'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/users'
-    | '/api/affiliate/account'
-    | '/api/affiliate/dashboard'
-    | '/api/affiliate/links'
-    | '/api/affiliate/payouts'
-    | '/api/affiliate/rewards'
-    | '/api/affiliate/settings'
     | '/api/orders/$orderId'
     | '/api/public/infinitepay-confirm'
     | '/api/public/infinitepay-health'
@@ -730,7 +503,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
   AdminLoginRoute: typeof AdminLoginRoute
-  AfiliadoRoute: typeof AfiliadoRouteWithChildren
   CadastroRoute: typeof CadastroRoute
   CarrinhoRoute: typeof CarrinhoRoute
   CatalogoRoute: typeof CatalogoRoute
@@ -742,28 +514,15 @@ export interface RootRouteChildren {
   PagamentoRetornoRoute: typeof PagamentoRetornoRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
-  RevendedorRoute: typeof RevendedorRouteWithChildren
-  SejaAfiliadoRoute: typeof SejaAfiliadoRoute
   ApiLoyaltyRoute: typeof ApiLoyaltyRoute
   ApiOrdersRoute: typeof ApiOrdersRouteWithChildren
   ApiShippingRoute: typeof ApiShippingRouteWithChildren
   ProdutoSlugRoute: typeof ProdutoSlugRoute
-  RSlugRoute: typeof RSlugRoute
   ApiAdminAdministratorsRoute: typeof ApiAdminAdministratorsRoute
-  ApiAdminAffiliateCommissionsRoute: typeof ApiAdminAffiliateCommissionsRoute
-  ApiAdminAffiliatePayoutsRoute: typeof ApiAdminAffiliatePayoutsRoute
-  ApiAdminAffiliateRewardsRoute: typeof ApiAdminAffiliateRewardsRoute
-  ApiAdminAffiliatesRoute: typeof ApiAdminAffiliatesRoute
   ApiAdminImportPreviewRoute: typeof ApiAdminImportPreviewRoute
   ApiAdminLoyaltyRoute: typeof ApiAdminLoyaltyRoute
   ApiAdminPaymentSettingsRoute: typeof ApiAdminPaymentSettingsRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
-  ApiAffiliateAccountRoute: typeof ApiAffiliateAccountRoute
-  ApiAffiliateDashboardRoute: typeof ApiAffiliateDashboardRoute
-  ApiAffiliateLinksRoute: typeof ApiAffiliateLinksRoute
-  ApiAffiliatePayoutsRoute: typeof ApiAffiliatePayoutsRoute
-  ApiAffiliateRewardsRoute: typeof ApiAffiliateRewardsRoute
-  ApiAffiliateSettingsRoute: typeof ApiAffiliateSettingsRoute
   ApiPublicInfinitepayConfirmRoute: typeof ApiPublicInfinitepayConfirmRoute
   ApiPublicInfinitepayHealthRoute: typeof ApiPublicInfinitepayHealthRoute
   ApiPublicInfinitepayWebhookRoute: typeof ApiPublicInfinitepayWebhookRoute
@@ -792,13 +551,6 @@ declare module '@tanstack/react-router' {
       path: '/admin-login'
       fullPath: '/admin-login'
       preLoaderRoute: typeof AdminLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/afiliado': {
-      id: '/afiliado'
-      path: '/afiliado'
-      fullPath: '/afiliado'
-      preLoaderRoute: typeof AfiliadoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cadastro': {
@@ -878,20 +630,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RedefinirSenhaRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/revendedor': {
-      id: '/revendedor'
-      path: '/revendedor'
-      fullPath: '/revendedor'
-      preLoaderRoute: typeof RevendedorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/seja-afiliado': {
-      id: '/seja-afiliado'
-      path: '/seja-afiliado'
-      fullPath: '/seja-afiliado'
-      preLoaderRoute: typeof SejaAfiliadoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/admin/': {
       id: '/admin/'
       path: '/'
@@ -941,27 +679,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProdutosRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/revendedores': {
-      id: '/admin/revendedores'
-      path: '/revendedores'
-      fullPath: '/admin/revendedores'
-      preLoaderRoute: typeof AdminRevendedoresRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/afiliado/': {
-      id: '/afiliado/'
-      path: '/'
-      fullPath: '/afiliado/'
-      preLoaderRoute: typeof AfiliadoIndexRouteImport
-      parentRoute: typeof AfiliadoRoute
-    }
-    '/afiliado/$secao': {
-      id: '/afiliado/$secao'
-      path: '/$secao'
-      fullPath: '/afiliado/$secao'
-      preLoaderRoute: typeof AfiliadoSecaoRouteImport
-      parentRoute: typeof AfiliadoRoute
-    }
     '/api/loyalty': {
       id: '/api/loyalty'
       path: '/api/loyalty'
@@ -990,60 +707,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProdutoSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/r/$slug': {
-      id: '/r/$slug'
-      path: '/r/$slug'
-      fullPath: '/r/$slug'
-      preLoaderRoute: typeof RSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/revendedor/': {
-      id: '/revendedor/'
-      path: '/'
-      fullPath: '/revendedor/'
-      preLoaderRoute: typeof RevendedorIndexRouteImport
-      parentRoute: typeof RevendedorRoute
-    }
-    '/revendedor/$secao': {
-      id: '/revendedor/$secao'
-      path: '/$secao'
-      fullPath: '/revendedor/$secao'
-      preLoaderRoute: typeof RevendedorSecaoRouteImport
-      parentRoute: typeof RevendedorRoute
-    }
     '/api/admin/administrators': {
       id: '/api/admin/administrators'
       path: '/api/admin/administrators'
       fullPath: '/api/admin/administrators'
       preLoaderRoute: typeof ApiAdminAdministratorsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/admin/affiliate-commissions': {
-      id: '/api/admin/affiliate-commissions'
-      path: '/api/admin/affiliate-commissions'
-      fullPath: '/api/admin/affiliate-commissions'
-      preLoaderRoute: typeof ApiAdminAffiliateCommissionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/admin/affiliate-payouts': {
-      id: '/api/admin/affiliate-payouts'
-      path: '/api/admin/affiliate-payouts'
-      fullPath: '/api/admin/affiliate-payouts'
-      preLoaderRoute: typeof ApiAdminAffiliatePayoutsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/admin/affiliate-rewards': {
-      id: '/api/admin/affiliate-rewards'
-      path: '/api/admin/affiliate-rewards'
-      fullPath: '/api/admin/affiliate-rewards'
-      preLoaderRoute: typeof ApiAdminAffiliateRewardsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/admin/affiliates': {
-      id: '/api/admin/affiliates'
-      path: '/api/admin/affiliates'
-      fullPath: '/api/admin/affiliates'
-      preLoaderRoute: typeof ApiAdminAffiliatesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/import-preview': {
@@ -1072,48 +740,6 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/users'
       fullPath: '/api/admin/users'
       preLoaderRoute: typeof ApiAdminUsersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/affiliate/account': {
-      id: '/api/affiliate/account'
-      path: '/api/affiliate/account'
-      fullPath: '/api/affiliate/account'
-      preLoaderRoute: typeof ApiAffiliateAccountRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/affiliate/dashboard': {
-      id: '/api/affiliate/dashboard'
-      path: '/api/affiliate/dashboard'
-      fullPath: '/api/affiliate/dashboard'
-      preLoaderRoute: typeof ApiAffiliateDashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/affiliate/links': {
-      id: '/api/affiliate/links'
-      path: '/api/affiliate/links'
-      fullPath: '/api/affiliate/links'
-      preLoaderRoute: typeof ApiAffiliateLinksRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/affiliate/payouts': {
-      id: '/api/affiliate/payouts'
-      path: '/api/affiliate/payouts'
-      fullPath: '/api/affiliate/payouts'
-      preLoaderRoute: typeof ApiAffiliatePayoutsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/affiliate/rewards': {
-      id: '/api/affiliate/rewards'
-      path: '/api/affiliate/rewards'
-      fullPath: '/api/affiliate/rewards'
-      preLoaderRoute: typeof ApiAffiliateRewardsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/affiliate/settings': {
-      id: '/api/affiliate/settings'
-      path: '/api/affiliate/settings'
-      fullPath: '/api/affiliate/settings'
-      preLoaderRoute: typeof ApiAffiliateSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/orders/$orderId': {
@@ -1189,7 +815,6 @@ interface AdminRouteChildren {
   AdminImportarRoute: typeof AdminImportarRoute
   AdminPedidosRoute: typeof AdminPedidosRoute
   AdminProdutosRoute: typeof AdminProdutosRoute
-  AdminRevendedoresRoute: typeof AdminRevendedoresRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
@@ -1200,39 +825,10 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminImportarRoute: AdminImportarRoute,
   AdminPedidosRoute: AdminPedidosRoute,
   AdminProdutosRoute: AdminProdutosRoute,
-  AdminRevendedoresRoute: AdminRevendedoresRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
-
-interface AfiliadoRouteChildren {
-  AfiliadoSecaoRoute: typeof AfiliadoSecaoRoute
-  AfiliadoIndexRoute: typeof AfiliadoIndexRoute
-}
-
-const AfiliadoRouteChildren: AfiliadoRouteChildren = {
-  AfiliadoSecaoRoute: AfiliadoSecaoRoute,
-  AfiliadoIndexRoute: AfiliadoIndexRoute,
-}
-
-const AfiliadoRouteWithChildren = AfiliadoRoute._addFileChildren(
-  AfiliadoRouteChildren,
-)
-
-interface RevendedorRouteChildren {
-  RevendedorSecaoRoute: typeof RevendedorSecaoRoute
-  RevendedorIndexRoute: typeof RevendedorIndexRoute
-}
-
-const RevendedorRouteChildren: RevendedorRouteChildren = {
-  RevendedorSecaoRoute: RevendedorSecaoRoute,
-  RevendedorIndexRoute: RevendedorIndexRoute,
-}
-
-const RevendedorRouteWithChildren = RevendedorRoute._addFileChildren(
-  RevendedorRouteChildren,
-)
 
 interface ApiOrdersRouteChildren {
   ApiOrdersOrderIdRoute: typeof ApiOrdersOrderIdRoute
@@ -1266,7 +862,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   AdminLoginRoute: AdminLoginRoute,
-  AfiliadoRoute: AfiliadoRouteWithChildren,
   CadastroRoute: CadastroRoute,
   CarrinhoRoute: CarrinhoRoute,
   CatalogoRoute: CatalogoRoute,
@@ -1278,28 +873,15 @@ const rootRouteChildren: RootRouteChildren = {
   PagamentoRetornoRoute: PagamentoRetornoRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
-  RevendedorRoute: RevendedorRouteWithChildren,
-  SejaAfiliadoRoute: SejaAfiliadoRoute,
   ApiLoyaltyRoute: ApiLoyaltyRoute,
   ApiOrdersRoute: ApiOrdersRouteWithChildren,
   ApiShippingRoute: ApiShippingRouteWithChildren,
   ProdutoSlugRoute: ProdutoSlugRoute,
-  RSlugRoute: RSlugRoute,
   ApiAdminAdministratorsRoute: ApiAdminAdministratorsRoute,
-  ApiAdminAffiliateCommissionsRoute: ApiAdminAffiliateCommissionsRoute,
-  ApiAdminAffiliatePayoutsRoute: ApiAdminAffiliatePayoutsRoute,
-  ApiAdminAffiliateRewardsRoute: ApiAdminAffiliateRewardsRoute,
-  ApiAdminAffiliatesRoute: ApiAdminAffiliatesRoute,
   ApiAdminImportPreviewRoute: ApiAdminImportPreviewRoute,
   ApiAdminLoyaltyRoute: ApiAdminLoyaltyRoute,
   ApiAdminPaymentSettingsRoute: ApiAdminPaymentSettingsRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,
-  ApiAffiliateAccountRoute: ApiAffiliateAccountRoute,
-  ApiAffiliateDashboardRoute: ApiAffiliateDashboardRoute,
-  ApiAffiliateLinksRoute: ApiAffiliateLinksRoute,
-  ApiAffiliatePayoutsRoute: ApiAffiliatePayoutsRoute,
-  ApiAffiliateRewardsRoute: ApiAffiliateRewardsRoute,
-  ApiAffiliateSettingsRoute: ApiAffiliateSettingsRoute,
   ApiPublicInfinitepayConfirmRoute: ApiPublicInfinitepayConfirmRoute,
   ApiPublicInfinitepayHealthRoute: ApiPublicInfinitepayHealthRoute,
   ApiPublicInfinitepayWebhookRoute: ApiPublicInfinitepayWebhookRoute,

@@ -208,7 +208,7 @@ function MyPoints() {
           <div className="mt-8 rounded-xl border bg-card p-8 text-sm text-muted-foreground">
             {s?.enabled === false
               ? "O Cinee Pontos está pausado no momento. Seu saldo continua guardado."
-              : "Atualmente, o clube atende clientes finais. A participação de revendedores está em preparação."}
+              : "Sua conta ainda não participa do programa de pontos."}
           </div>
         ) : (
           <>

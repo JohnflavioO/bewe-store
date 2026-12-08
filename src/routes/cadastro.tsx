@@ -7,7 +7,7 @@ import { ErrorState } from "@/components/shop/states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { authService, roleNeedsAddress, type PersonType, type Role } from "@/services";
+import { authService, type PersonType } from "@/services";
 import { formatCep, formatCnpj, formatCpf, formatPhone, onlyDigits, UFS } from "@/lib/br-docs";
 import { lookupCep } from "@/lib/cep";
 import {
@@ -22,12 +22,7 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/cadastro")({
-  validateSearch: (search: Record<string, unknown>): { tipo?: Role; redirect?: "/checkout" } => ({
-    ...(search["tipo"] === "afiliado" ||
-    search["tipo"] === "revendedor" ||
-    search["tipo"] === "cliente"
-      ? { tipo: search["tipo"] }
-      : {}),
+  validateSearch: (search: Record<string, unknown>): { redirect?: "/checkout" } => ({
     ...(search["redirect"] === "/checkout" ? { redirect: "/checkout" } : {}),
   }),
   head: () => ({
@@ -35,12 +30,12 @@ export const Route = createFileRoute("/cadastro")({
       { title: "Cadastro | Cinee" },
       {
         name: "description",
-        content: "Crie sua conta como cliente, revendedor ou afiliado da MCI.",
+        content: "Crie sua conta para comprar na loja.",
       },
       { property: "og:title", content: "Cadastro | Cinee" },
       {
         property: "og:description",
-        content: "Crie sua conta como cliente, revendedor ou afiliado da MCI.",
+        content: "Crie sua conta para comprar na loja.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -49,11 +44,6 @@ export const Route = createFileRoute("/cadastro")({
   component: Register,
 });
 
-const roleInfo: Record<Role, { label: string; desc: string }> = {
-  cliente: { label: "Cliente", desc: "Compras para uso próprio" },
-  revendedor: { label: "Revendedor", desc: "Empresas com CNPJ" },
-  afiliado: { label: "Afiliado", desc: "Indique e ganhe comissão" },
-};
 const fieldCls = "mt-2 h-11 focus-visible:border-brand focus-visible:ring-brand/30";
 const selectCls =
   "mt-2 h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:border-brand focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand/30";
@@ -88,8 +78,7 @@ function Section({
 }
 
 function Register() {
-  const { tipo, redirect } = Route.useSearch();
-  const [role, setRole] = useState<Role>(tipo ?? "cliente");
+  const { redirect } = Route.useSearch();
   const [form, setForm] = useState<Form>(emptyForm);
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -99,7 +88,7 @@ function Register() {
   );
   const lastCep = useRef("");
   const numberRef = useRef<HTMLInputElement>(null);
-  const m = useMutation({ mutationFn: (data: Form) => authService.register(role, data) });
+  const m = useMutation({ mutationFn: (data: Form) => authService.register(data) });
 
   const personType = (form["Tipo de pessoa"] ?? "PF") as PersonType;
   const set = (key: string, value: string) => {
@@ -134,14 +123,6 @@ function Register() {
       lastCep.current = "";
       setCepStatus("error");
     }
-  };
-
-  const changeRole = (r: Role) => {
-    setRole(r);
-    setPassword("");
-    setConfirmation("");
-    setLocalError("");
-    m.reset();
   };
 
   const text = (
@@ -198,9 +179,7 @@ function Register() {
             <CheckCircle2 className="size-8 text-success" />
             <h1 className="mt-4 font-display text-3xl font-bold">Cadastro enviado</h1>
             <p className="mt-3 text-muted-foreground">
-              {role === "revendedor"
-                ? "Seu cadastro de revendedor está Pendente. Confirme seu e-mail; o Portal do Revendedor será liberado após a aprovação do administrador."
-                : "Confirme seu e-mail para acessar sua conta."}
+              Confirme seu e-mail para acessar sua conta.
             </p>
             {redirect === "/checkout" && (
               <Link
@@ -217,7 +196,6 @@ function Register() {
     );
   }
 
-  const needsAddress = roleNeedsAddress(role);
   return (
     <SiteShell>
       <div className="mx-auto max-w-3xl px-4 py-12 sm:py-16">
@@ -225,40 +203,12 @@ function Register() {
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-brand">Nova conta</p>
           <h1 className="mt-3 font-display text-3xl font-bold">Criar conta</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Escolha o tipo de conta que melhor descreve você. Já tem conta?{" "}
+            Já tem conta?{" "}
             <Link to="/entrar" className="font-semibold text-brand hover:underline">
               Entrar
             </Link>
           </p>
-          <div
-            role="radiogroup"
-            aria-label="Tipo de conta"
-            className="mt-6 grid gap-3 sm:grid-cols-3"
-          >
-            {(Object.keys(roleInfo) as Role[]).map((r) => (
-              <button
-                key={r}
-                type="button"
-                role="radio"
-                aria-checked={role === r}
-                onClick={() => changeRole(r)}
-                className={`rounded-lg border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${role === r ? "border-brand bg-brand/5 ring-1 ring-brand" : "border-border hover:border-foreground/30"}`}
-              >
-                <span className="block font-semibold">{roleInfo[r].label}</span>
-                <span className="mt-1 block text-xs text-muted-foreground">{roleInfo[r].desc}</span>
-              </button>
-            ))}
-          </div>
-          {role === "revendedor" && (
-            <div className="mt-5 flex gap-3 border-l-2 border-brand bg-secondary p-4 text-sm">
-              <Info className="mt-0.5 size-4 shrink-0 text-brand" />
-              <p>
-                O cadastro de revendedor passa por aprovação antes de liberar preços exclusivos.
-              </p>
-            </div>
-          )}
           <form
-            key={role}
             noValidate
             className="mt-7 space-y-6 border-t border-border pt-7"
             onSubmit={(e) => {
@@ -282,10 +232,7 @@ function Register() {
                 setLocalError("As senhas não coincidem. Confira os dois campos.");
                 return;
               }
-              const data: Form = { ...form, Senha: password };
-              // A UF do revendedor (usada na Inscrição Estadual) é o estado do endereço.
-              if (role === "revendedor") data["UF"] = form["Estado"] ?? "";
-              m.mutate(data);
+              m.mutate({ ...form, Senha: password });
             }}
           >
             <Section icon={KeyRound} title="Dados de acesso">
@@ -333,7 +280,7 @@ function Register() {
               </div>
             </Section>
 
-            {role === "cliente" && (
+            {
               <div role="radiogroup" aria-label="Tipo de cadastro" className="flex flex-wrap gap-2">
                 {(["PF", "PJ"] as PersonType[]).map((p) => (
                   <button
@@ -353,25 +300,9 @@ function Register() {
                   </button>
                 ))}
               </div>
-            )}
+            }
 
-            {role === "revendedor" ? (
-              <Section icon={Building2} title="Dados da empresa">
-                {text("Razão social", "Razão social", { full: true, autoComplete: "organization" })}
-                {text("Nome fantasia", "Nome fantasia", { required: false })}
-                {text("CNPJ", "CNPJ", { placeholder: "00.000.000/0000-00", inputMode: "numeric" })}
-                {text("Inscrição Estadual", "Inscrição Estadual", {
-                  placeholder: "Somente números, ou ISENTO",
-                  hint: "Validada pelo estado informado no endereço.",
-                })}
-                {text("Responsável", "Responsável", { autoComplete: "name" })}
-                {text("Telefone", "Telefone", {
-                  placeholder: "(00) 00000-0000",
-                  inputMode: "tel",
-                  autoComplete: "tel",
-                })}
-              </Section>
-            ) : role === "cliente" && personType === "PJ" ? (
+            {personType === "PJ" ? (
               <Section icon={Building2} title="Dados da empresa">
                 {text("Razão social", "Razão social", { full: true, autoComplete: "organization" })}
                 {text("CNPJ", "CNPJ", { placeholder: "00.000.000/0000-00", inputMode: "numeric" })}
@@ -388,10 +319,7 @@ function Register() {
                 {text("CPF", "CPF", {
                   placeholder: "000.000.000-00",
                   inputMode: "numeric",
-                  hint:
-                    role === "cliente"
-                      ? "Usado na nota fiscal e na entrega."
-                      : "Usado para os pagamentos de comissão.",
+                  hint: "Usado na nota fiscal e na entrega.",
                 })}
                 {text("Telefone", "Celular", {
                   placeholder: "(00) 00000-0000",
@@ -401,11 +329,8 @@ function Register() {
               </Section>
             )}
 
-            {needsAddress && (
-              <Section
-                icon={MapPin}
-                title={role === "revendedor" ? "Endereço da empresa" : "Endereço de entrega"}
-              >
+            {
+              <Section icon={MapPin} title="Endereço de entrega">
                 <div>
                   <Label htmlFor="CEP">CEP</Label>
                   <div className="relative">
@@ -485,7 +410,7 @@ function Register() {
                   </select>
                 </div>
               </Section>
-            )}
+            }
 
             {(localError || m.isError) && (
               <div role="alert">

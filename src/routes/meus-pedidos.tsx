@@ -55,15 +55,10 @@ function CustomerAccount() {
       const { data, error } = await supabase.auth.getUser();
       if (error) throw error;
       if (!data.user) return null;
-      const { data: isAffiliate, error: roleError } = await supabase.rpc("has_role", {
-        _role: "afiliado",
-      });
-      if (roleError) throw roleError;
       return {
         email: data.user.email ?? "",
         name: String(data.user.user_metadata?.["full_name"] ?? ""),
         phone: String(data.user.user_metadata?.["phone"] ?? ""),
-        isAffiliate: isAffiliate === true,
       };
     },
     retry: false,
@@ -74,11 +69,6 @@ function CustomerAccount() {
     retry: false,
     enabled: Boolean(account.data),
   });
-  useEffect(() => {
-    if (account.data?.isAffiliate) {
-      void navigate({ to: "/afiliado", replace: true });
-    }
-  }, [account.data?.isAffiliate, navigate]);
 
   const [showAllOrders, setShowAllOrders] = useState(false);
   const [name, setName] = useState("");
@@ -137,8 +127,6 @@ function CustomerAccount() {
 
         {account.isPending ? (
           <p className="mt-8 text-sm text-muted-foreground">Carregando sua conta…</p>
-        ) : account.data?.isAffiliate ? (
-          <p className="mt-8 text-sm text-muted-foreground">Abrindo seu portal de afiliado…</p>
         ) : signedOut ? (
           <div className="mt-8 rounded-xl border bg-card p-6">
             <h2 className="font-display text-xl font-semibold">Entre para acessar sua conta</h2>

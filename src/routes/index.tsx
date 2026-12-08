@@ -17,7 +17,6 @@ import {
   Package,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { getSupabase } from "@/lib/supabase";
 import { fetchHomeBanners, type BannerAudience } from "@/lib/homeBanners";
 import { SiteShell } from "@/components/shop/SiteShell";
 import { ProductCard } from "@/components/shop/ProductCard";
@@ -64,18 +63,8 @@ type HeroSlide = {
 
 function Index() {
   const [slideIndex, setSlideIndex] = useState(0);
-  // A chave inclui a conta: ao entrar como revendedor (ou sair), os banners visíveis mudam.
-  const [viewerId, setViewerId] = useState<string | null>(null);
-  useEffect(() => {
-    const sb = getSupabase();
-    void sb.auth.getSession().then(({ data }) => setViewerId(data.session?.user.id ?? null));
-    const { data: listener } = sb.auth.onAuthStateChange((_event, session) =>
-      setViewerId(session?.user.id ?? null),
-    );
-    return () => listener.subscription.unsubscribe();
-  }, []);
   const heroSlides = useQuery({
-    queryKey: ["homepage-hero-slides", viewerId],
+    queryKey: ["homepage-hero-slides"],
     queryFn: async () => (await fetchHomeBanners()) as unknown as HeroSlide[],
     retry: false,
   });
@@ -114,8 +103,6 @@ function Index() {
             <span className="inline-flex items-center gap-2">
               <Truck className="size-3.5 text-[#ff681f]" /> Enviamos para todo o Brasil
             </span>
-            <span className="hidden h-3 w-px bg-white/20 sm:block" />
-            <span>Condições especiais para revendedores aprovados</span>
           </div>
         </div>
         <div className="mx-auto max-w-7xl px-4 pb-4 pt-4 sm:pb-7 sm:pt-6">
@@ -143,12 +130,6 @@ function Index() {
                 {category}
               </Link>
             ))}
-            <Link
-              to="/revendedor"
-              className="shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#ff681f] hover:bg-orange-50 hover:text-[#c94b12]"
-            >
-              Seja revendedor
-            </Link>
           </nav>
           <div className="relative isolate overflow-hidden rounded-xl border border-slate-200 bg-[#202329] shadow-sm">
             {activeSlide ? (
@@ -469,37 +450,6 @@ function Index() {
                 </Link>
               )}
             </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:py-20">
-        <div className="relative overflow-hidden rounded-3xl bg-[#171a1f] px-6 py-10 text-white sm:px-10 sm:py-12 lg:flex lg:items-center lg:justify-between lg:px-14">
-          <div className="absolute -right-12 -top-24 size-72 rounded-full bg-[#ff681f]/15 blur-3xl" />
-          <div className="relative max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#ff8a50]">
-              Cresça com a MCI
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-              Sua próxima oportunidade pode começar aqui.
-            </h2>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-white/60 sm:text-base">
-              Tenha acesso a uma operação pensada para clientes, revendedores e afiliados.
-            </p>
-          </div>
-          <div className="relative mt-7 flex shrink-0 flex-wrap gap-3 lg:mt-0 lg:pl-8">
-            <Link
-              to="/cadastro"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#ff681f] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#e95712]"
-            >
-              Seja parceiro <ArrowRight className="size-4" />
-            </Link>
-            <Link
-              to="/revendedor"
-              className="inline-flex items-center rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold transition hover:bg-white/5"
-            >
-              Conheça o programa
-            </Link>
           </div>
         </div>
       </section>

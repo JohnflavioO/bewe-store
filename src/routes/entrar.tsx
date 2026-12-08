@@ -10,18 +10,6 @@ import { Label } from "@/components/ui/label";
 import { authService } from "@/services";
 import { getSupabase } from "@/lib/supabase";
 
-/** Destino pós-login conforme o papel registrado no banco. */
-async function portalFor(): Promise<"/revendedor" | "/afiliado" | "/"> {
-  const sb = getSupabase();
-  const [r, a] = await Promise.all([
-    sb.rpc("has_role", { _role: "revendedor" }),
-    sb.rpc("has_role", { _role: "afiliado" }),
-  ]);
-  if (r.data === true) return "/revendedor";
-  if (a.data === true) return "/afiliado";
-  return "/";
-}
-
 export const Route = createFileRoute("/entrar")({
   validateSearch: (
     search: Record<string, unknown>,
@@ -34,12 +22,12 @@ export const Route = createFileRoute("/entrar")({
       { title: "Entrar | Cinee" },
       {
         name: "description",
-        content: "Acesse sua conta de cliente, revendedor ou afiliado Cinee.",
+        content: "Acesse sua conta de cliente.",
       },
       { property: "og:title", content: "Entrar | Cinee" },
       {
         property: "og:description",
-        content: "Acesse sua conta de cliente, revendedor ou afiliado Cinee.",
+        content: "Acesse sua conta de cliente.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -61,7 +49,7 @@ function Login() {
       setPassword("");
       if (admin) await navigate({ to: "/admin/importar" });
       else if (redirect === "/checkout") await navigate({ to: "/checkout" });
-      else await navigate({ to: await portalFor().catch(() => "/" as const) });
+      else await navigate({ to: "/" });
     },
     onError: () => setPassword(""),
     gcTime: 0,
@@ -73,7 +61,7 @@ function Login() {
       <div className="mx-auto max-w-md px-4 py-12 sm:py-16">
         <div className="rounded-xl border border-border bg-card p-7 shadow-sm sm:p-9">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-brand">
-            {admin ? "Área administrativa" : "Clientes, revendedores e afiliados"}
+            {admin ? "Área administrativa" : "Clientes"}
           </p>
           <h1 className="mt-3 font-display text-3xl font-bold">
             {admin ? "Entrar como administrador" : "Entrar na sua conta"}

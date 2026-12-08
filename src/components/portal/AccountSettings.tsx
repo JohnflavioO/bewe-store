@@ -6,7 +6,7 @@ import { getSupabase } from "@/lib/supabase";
 import { onlyDigits } from "@/lib/br-docs";
 
 /**
- * "Minha conta" dos portais de afiliado e admin: nome, telefone, e-mail e senha.
+ * "Minha conta" do admin: nome, telefone, e-mail e senha.
  * Os dados ficam no cadastro de login (user_metadata). O CPF não é editável aqui,
  * porque é usado para bloquear autoindicação; a troca passa pela loja.
  */
@@ -33,7 +33,7 @@ const maskCpf = (cpf: string) => {
 const field =
   "mt-1.5 h-10 w-full rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring disabled:bg-secondary disabled:text-muted-foreground";
 
-export function AccountSettings({ portal }: { portal: "afiliado" | "admin" }) {
+export function AccountSettings({ portal }: { portal: "admin" }) {
   const qc = useQueryClient();
   const query = useQuery({
     queryKey: ["account", "settings"],
@@ -80,14 +80,6 @@ export function AccountSettings({ portal }: { portal: "afiliado" | "admin" }) {
         data: { full_name: fullName, phone },
       });
       if (error) throw new Error("Não foi possível salvar seus dados. Tente novamente.");
-      if (portal === "afiliado") {
-        // Atualiza o nome exibido ao admin nos saques (affiliate_profiles.display_name).
-        const { data } = await getSupabase().auth.getSession();
-        await fetch("/api/affiliate/account", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}` },
-        }).catch(() => undefined);
-      }
     },
     onSuccess: async () => {
       await refresh();
@@ -209,15 +201,6 @@ export function AccountSettings({ portal }: { portal: "afiliado" | "admin" }) {
               className={field}
             />
           </label>
-          {portal === "afiliado" && (
-            <label className="text-sm font-medium">
-              CPF
-              <input value={maskCpf(d.cpf)} disabled className={field} />
-              <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                Para corrigir o CPF, fale com a loja.
-              </span>
-            </label>
-          )}
           <div className="flex items-end justify-end sm:col-span-2">
             <button
               type="submit"

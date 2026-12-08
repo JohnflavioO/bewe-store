@@ -23,8 +23,6 @@ import type { User } from "@supabase/supabase-js";
 const nav = [
   { to: "/catalogo", label: "Iluminação", search: { categoria: "Iluminação" } },
   { to: "/catalogo", label: "Acessórios", search: { categoria: "Acessórios" } },
-  { to: "/revendedor", label: "Revendedores" },
-  { to: "/seja-afiliado", label: "Afiliados" },
 ] as const;
 
 export function Logo({ inverted = false }: { inverted?: boolean }) {
@@ -49,7 +47,7 @@ export function Logo({ inverted = false }: { inverted?: boolean }) {
 const linkBase =
   "relative rounded-md px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
-type AccountDestination = "/admin" | "/revendedor" | "/afiliado" | "/meus-pedidos";
+type AccountDestination = "/admin" | "/meus-pedidos";
 type AccountState = { user: User | null; destination: AccountDestination; loading: boolean };
 const shortUserName = (user: User | null) => {
   const meta = user?.user_metadata ?? {};
@@ -87,14 +85,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
       try {
         // Prioridade para a Central Administrativa: administradores que visitam a loja
         // devem retornar ao painel, não à página comum de pedidos.
-        const [admin, reseller, affiliate] = await Promise.all([
-          sb.rpc("has_role", { _role: "admin" }),
-          sb.rpc("has_role", { _role: "revendedor" }),
-          sb.rpc("has_role", { _role: "afiliado" }),
-        ]);
+        const admin = await sb.rpc("has_role", { _role: "admin" });
         if (admin.data === true) destination = "/admin";
-        else if (reseller.data === true) destination = "/revendedor";
-        else if (affiliate.data === true) destination = "/afiliado";
       } catch {
         // Sem confirmação de função, mantém o acesso comum à conta.
       }
@@ -246,34 +238,20 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 aria-label="Principal"
                 className="hidden min-h-11 flex-1 items-center justify-end gap-1 md:flex"
               >
-                {nav.map((n) =>
-                  "search" in n ? (
-                    <Link
-                      key={n.label}
-                      to="/catalogo"
-                      search={n.search}
-                      className="rounded-md px-3 py-2 text-xs font-semibold text-white/90 transition hover:bg-white/10 hover:text-[#ff681f]"
-                      activeProps={{
-                        className:
-                          "rounded-md bg-white/10 px-3 py-2 text-xs font-semibold text-[#ff681f]",
-                      }}
-                    >
-                      {n.label}
-                    </Link>
-                  ) : (
-                    <Link
-                      key={n.label}
-                      to={n.to}
-                      className="rounded-md px-3 py-2 text-xs font-semibold text-white/90 transition hover:bg-white/10 hover:text-[#ff681f]"
-                      activeProps={{
-                        className:
-                          "rounded-md bg-white/10 px-3 py-2 text-xs font-semibold text-[#ff681f]",
-                      }}
-                    >
-                      {n.label}
-                    </Link>
-                  ),
-                )}
+                {nav.map((n) => (
+                  <Link
+                    key={n.label}
+                    to="/catalogo"
+                    search={n.search}
+                    className="rounded-md px-3 py-2 text-xs font-semibold text-white/90 transition hover:bg-white/10 hover:text-[#ff681f]"
+                    activeProps={{
+                      className:
+                        "rounded-md bg-white/10 px-3 py-2 text-xs font-semibold text-[#ff681f]",
+                    }}
+                  >
+                    {n.label}
+                  </Link>
+                ))}
               </nav>
               <form action="/catalogo" method="get" className="flex min-w-0 flex-1 py-2 md:hidden">
                 <input
@@ -299,36 +277,21 @@ export function SiteShell({ children }: { children: ReactNode }) {
             aria-label="Principal"
             className="border-t border-white/10 bg-[#292929] px-4 pb-5 pt-2 text-white md:hidden"
           >
-            {nav.map((n) =>
-              "search" in n ? (
-                <Link
-                  key={n.label}
-                  to="/catalogo"
-                  search={n.search}
-                  onClick={() => setOpen(false)}
-                  className="flex min-h-12 items-center rounded-md px-3 text-base font-semibold text-white/85 hover:bg-white/10"
-                  activeProps={{
-                    className:
-                      "flex min-h-12 items-center rounded-md border-l-2 border-[#ff681f] bg-white/10 px-3 text-base font-semibold text-white",
-                  }}
-                >
-                  {n.label}
-                </Link>
-              ) : (
-                <Link
-                  key={n.label}
-                  to={n.to}
-                  onClick={() => setOpen(false)}
-                  className="flex min-h-12 items-center rounded-md px-3 text-base font-semibold text-white/85 hover:bg-white/10"
-                  activeProps={{
-                    className:
-                      "flex min-h-12 items-center rounded-md border-l-2 border-[#ff681f] bg-white/10 px-3 text-base font-semibold text-white",
-                  }}
-                >
-                  {n.label}
-                </Link>
-              ),
-            )}
+            {nav.map((n) => (
+              <Link
+                key={n.label}
+                to="/catalogo"
+                search={n.search}
+                onClick={() => setOpen(false)}
+                className="flex min-h-12 items-center rounded-md px-3 text-base font-semibold text-white/85 hover:bg-white/10"
+                activeProps={{
+                  className:
+                    "flex min-h-12 items-center rounded-md border-l-2 border-[#ff681f] bg-white/10 px-3 text-base font-semibold text-white",
+                }}
+              >
+                {n.label}
+              </Link>
+            ))}
             <Link
               to="/favoritos"
               onClick={() => setOpen(false)}
@@ -568,19 +531,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </div>
           <div className="text-sm">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-graphite-foreground">
-              Seja parceiro
+              Minha conta
             </p>
             <Link
               to="/cadastro"
               className="mt-4 block text-graphite-muted transition hover:text-brand"
             >
-              Seja revendedor
-            </Link>
-            <Link
-              to="/seja-afiliado"
-              className="mt-2.5 block text-graphite-muted transition hover:text-brand"
-            >
-              Seja afiliado
+              Criar conta
             </Link>
             <Link
               to="/entrar"

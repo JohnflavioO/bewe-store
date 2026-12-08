@@ -1,21 +1,7 @@
 import { apiFetch, ApiError } from "@/lib/api";
 import { getSupabase } from "@/lib/supabase";
-import { isIeExempt, isValidCnpj, isValidCpf, isValidIe, onlyDigits, UFS } from "@/lib/br-docs";
+import { isValidCnpj, isValidCpf, onlyDigits, UFS } from "@/lib/br-docs";
 import { loginAdmin } from "./adminAuth";
-
-/** Retorna a primeira inconsistência do cadastro de revendedor, ou null. */
-export function validateReseller(d: Record<string, string>): string | null {
-  const uf = d["UF"] ?? "";
-  if ((d["Razão social"]?.trim().length ?? 0) < 2) return "Informe a razão social.";
-  if (!isValidCnpj(d["CNPJ"] ?? "")) return "CNPJ inválido.";
-  if (!(UFS as readonly string[]).includes(uf)) return "Selecione a UF.";
-  if (!isValidIe(d["Inscrição Estadual"] ?? "", uf))
-    return `Inscrição Estadual inválida para ${uf}.`;
-  if ((d["Responsável"]?.trim().length ?? 0) < 2) return "Informe o responsável.";
-  const phone = onlyDigits(d["Telefone"] ?? "");
-  if (phone.length < 10 || phone.length > 11) return "Telefone inválido (DDD + número).";
-  return null;
-}
 
 const validPhone = (v: string | undefined) => {
   const p = onlyDigits(v ?? "");
@@ -64,16 +50,11 @@ export function addressMetadata(d: Record<string, string>): Record<string, strin
   };
 }
 
-/** Papéis cujo cadastro pede endereço (cliente compra; revendedor compra e precisa de UF). */
-export const roleNeedsAddress = (role: Role) => role !== "afiliado";
-
 export const healthService = {
   get: () => apiFetch<{ status: string; db: { status: string } }>("/health"),
 };
 
 export { catalogService } from "./catalog";
-
-export type Role = "cliente" | "revendedor" | "afiliado";
 
 export const authService = {
   requestPasswordReset: async (email: string) => {
@@ -115,7 +96,8 @@ export const authService = {
     }
   },
 
-  register: async (role: Role, data: Record<string, string>) => {
+  /** Cadastro de cliente (pessoa física ou jurídica), com endereço de entrega. */
+  register: async (data: Record<string, string>) => {
     const supabase = getSupabase();
 
     const email = data["E-mail"]?.trim().toLowerCase();
@@ -130,51 +112,27 @@ export const authService = {
     ) {
       throw new ApiError("Os e-mails não coincidem. Confira os dois campos.", 400);
     }
-    if (roleNeedsAddress(role)) {
-      const problem = validateAddress(data);
-      if (problem) throw new ApiError(problem, 400);
-    }
+    const addressProblem = validateAddress(data);
+    if (addressProblem) throw new ApiError(addressProblem, 400);
+    const customerProblem = validateCustomer(data);
+    if (customerProblem) throw new ApiError(customerProblem, 400);
 
+    const personType: PersonType = data["Tipo de pessoa"] === "PJ" ? "PJ" : "PF";
     const metadata: Record<string, string> = {
-      registration_type: role,
+      registration_type: "cliente",
+      person_type: personType,
+      phone: onlyDigits(data["Telefone"] ?? ""),
+      ...addressMetadata(data),
     };
-
-    if (role === "cliente") {
-      const problem = validateCustomer(data);
-      if (problem) throw new ApiError(problem, 400);
-      const personType: PersonType = data["Tipo de pessoa"] === "PJ" ? "PJ" : "PF";
-      metadata["person_type"] = personType;
-      if (personType === "PJ") {
-        metadata["full_name"] = data["Razão social"]?.trim() ?? "";
-        metadata["company_name"] = data["Razão social"]?.trim() ?? "";
-        metadata["responsible_name"] = data["Responsável"]?.trim() ?? "";
-        metadata["cnpj"] = onlyDigits(data["CNPJ"] ?? "");
-      } else {
-        metadata["full_name"] = data["Nome completo"]?.trim() ?? "";
-        metadata["cpf"] = onlyDigits(data["CPF"] ?? "");
-      }
-      metadata["phone"] = onlyDigits(data["Telefone"] ?? "");
-    } else if (role === "revendedor") {
-      const problem = validateReseller(data);
-      if (problem) throw new ApiError(problem, 400);
-      const ie = data["Inscrição Estadual"]?.trim() ?? "";
+    if (personType === "PJ") {
+      metadata["full_name"] = data["Razão social"]?.trim() ?? "";
       metadata["company_name"] = data["Razão social"]?.trim() ?? "";
-      metadata["trade_name"] = data["Nome fantasia"]?.trim() ?? "";
+      metadata["responsible_name"] = data["Responsável"]?.trim() ?? "";
       metadata["cnpj"] = onlyDigits(data["CNPJ"] ?? "");
-      metadata["state_registration"] = isIeExempt(ie) ? "ISENTO" : onlyDigits(ie);
-      metadata["uf"] = data["UF"] ?? "";
-      metadata["full_name"] = data["Responsável"]?.trim() ?? "";
-      metadata["phone"] = onlyDigits(data["Telefone"] ?? "");
     } else {
-      if (!filled(data["Nome completo"], 3)) throw new ApiError("Informe seu nome completo.", 400);
-      if (!isValidCpf(data["CPF"] ?? "")) throw new ApiError("CPF inválido.", 400);
-      if (!validPhone(data["Telefone"]))
-        throw new ApiError("Telefone inválido (DDD + número).", 400);
       metadata["full_name"] = data["Nome completo"]?.trim() ?? "";
       metadata["cpf"] = onlyDigits(data["CPF"] ?? "");
-      metadata["phone"] = onlyDigits(data["Telefone"] ?? "");
     }
-    if (roleNeedsAddress(role)) Object.assign(metadata, addressMetadata(data));
 
     const { data: signUpData, error } = await supabase.auth.signUp({
       email,
@@ -188,9 +146,7 @@ export const authService = {
       throw new ApiError(
         error.message.includes("already registered")
           ? "Este e-mail já está cadastrado. Entre na sua conta ou recupere sua senha para continuar."
-          : role === "revendedor" && error.message.includes("Database error")
-            ? "Cadastro recusado: este CNPJ já está cadastrado ou os dados não passaram na validação."
-            : "Não foi possível criar a conta. Confira os dados e tente novamente.",
+          : "Não foi possível criar a conta. Confira os dados e tente novamente.",
         400,
       );
     }
@@ -204,9 +160,7 @@ export const authService = {
       signUpData.user.identities.length === 0
     ) {
       throw new ApiError(
-        role === "revendedor"
-          ? "Este e-mail já possui uma conta. Entre ou recupere sua senha; depois será possível concluir o cadastro de revendedor."
-          : "Este e-mail já está cadastrado. Entre na sua conta ou recupere sua senha.",
+        "Este e-mail já está cadastrado. Entre na sua conta ou recupere sua senha.",
         409,
       );
     }

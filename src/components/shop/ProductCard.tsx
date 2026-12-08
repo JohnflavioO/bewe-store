@@ -110,25 +110,6 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
   });
   const favorite = favoriteQuery.data === true;
 
-  const resellerPriceQuery = useQuery({
-    queryKey: ["storefront-reseller-price", userId, product.slug],
-    enabled: !!userId && catalogSource() === "supabase",
-    staleTime: 30_000,
-    queryFn: async () => {
-      const supabase = getSupabase();
-      const { data: isReseller, error } = await supabase.rpc("has_role", { _role: "revendedor" });
-      if (error || isReseller !== true) return null;
-      return createSupabaseCatalog().resellerPrice(product.slug);
-    },
-  });
-  const resellerPrice = resellerPriceQuery.data ?? null;
-  const hasResellerPrice = resellerPrice != null && product.customerPrice != null;
-  const discountPercent =
-    hasResellerPrice && product.customerPrice! > resellerPrice!
-      ? Math.round(((product.customerPrice! - resellerPrice!) / product.customerPrice!) * 100)
-      : null;
-  const hasResellerDiscount = discountPercent != null && discountPercent > 0;
-
   const secondImage = product.images.length > 1 ? product.images[1] : undefined;
   const addToCart = () => {
     if (
@@ -179,18 +160,9 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
               Comprar agora
             </span>
           </div>
-          {hasResellerDiscount && (
-            <span
-              className="absolute right-2 top-2 inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border border-white/80 bg-orange-500 px-2 text-xs font-extrabold leading-none text-white shadow-sm"
-              aria-label={`Economize ${discountPercent}% em relação ao preço para cliente final`}
-              title={`Preço de revenda ${discountPercent}% abaixo do preço para cliente final`}
-            >
-              -{discountPercent}%
-            </span>
-          )}
           {unavailable && (
             <span
-              className={`absolute right-2 z-10 rounded-md bg-foreground/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-background shadow-sm ${hasResellerDiscount ? "top-11" : "top-2"}`}
+              className={`absolute right-2 z-10 rounded-md bg-foreground/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-background shadow-sm top-2`}
             >
               Indisponível
             </span>
@@ -204,28 +176,9 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
             {product.name}
           </p>
           <div className="mt-auto flex flex-col pt-2 sm:min-h-[5.25rem] sm:pt-3">
-            {hasResellerPrice ? (
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-brand">
-                  Seu preço de revenda
-                </p>
-                <p className="font-display text-lg font-bold text-foreground sm:text-xl">
-                  {formatPrice(resellerPrice!, product.currency)}
-                </p>
-                <p className="truncate text-[11px] text-muted-foreground sm:text-xs">
-                  Preço final: {formatPrice(product.customerPrice!, product.currency)}
-                </p>
-                {discountPercent != null && discountPercent > 0 && (
-                  <span className="mt-1 inline-flex rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-semibold text-brand">
-                    {discountPercent}% de desconto
-                  </span>
-                )}
-              </div>
-            ) : (
-              <p className="font-display text-lg font-bold tracking-tight sm:text-xl">
-                {priceLabel(product)}
-              </p>
-            )}
+            <p className="font-display text-lg font-bold tracking-tight sm:text-xl">
+              {priceLabel(product)}
+            </p>
             <p
               className={`mt-1 text-[11px] sm:mt-2 ${unavailable ? "text-destructive" : "text-muted-foreground"}`}
             >

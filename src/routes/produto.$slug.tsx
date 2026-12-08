@@ -38,12 +38,6 @@ import { catalogService } from "@/services";
 import { createSupabaseCatalog } from "@/services/supabaseCatalog";
 import { catalogSource } from "@/lib/api";
 import { formatPrice, slugifyProductName } from "@/services/catalog";
-import {
-  getVolumeDiscountRule,
-  quoteResellerVolume,
-  volumeConditionsFor,
-  type VolumeDiscountRule,
-} from "@/services/volumeDiscounts";
 
 const productQueryKey = (slug: string) => ["product", slug] as const;
 
@@ -224,7 +218,6 @@ function ProductPage() {
   const { slug } = Route.useParams();
   const q = useQuery({ queryKey: productQueryKey(slug), queryFn: () => fetchProduct(slug) });
   const cart = useCart();
-  const [resellerUserId, setResellerUserId] = useState<string | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [purchaseQty, setPurchaseQty] = useState(1);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -252,26 +245,6 @@ function ProductPage() {
       );
   }, [viewed?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    let active = true;
-    let unsubscribe = () => {};
-    void import("@/lib/supabase").then(({ getSupabase, isSupabaseConfigured }) => {
-      if (!active || !isSupabaseConfigured()) return;
-      const supabase = getSupabase();
-      void supabase.auth.getSession().then(({ data }) => {
-        if (active) setResellerUserId(data.session?.user.id ?? null);
-      });
-      const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-        if (active) setResellerUserId(session?.user.id ?? null);
-      });
-      unsubscribe = () => listener.subscription.unsubscribe();
-      if (!active) unsubscribe();
-    });
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, []);
-  useEffect(() => {
     if (!lightboxOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setLightboxOpen(false);
@@ -289,94 +262,16 @@ function ProductPage() {
       document.body.style.overflow = "";
     };
   }, [lightboxOpen, images.length]);
-  const rp = useQuery({
-    queryKey: ["reseller-price", resellerUserId, q.data?.product?.slug],
-    enabled: !!resellerUserId && !!q.data?.product?.slug && catalogSource() === "supabase",
-    retry: false,
-    queryFn: async () => {
-      const { getSupabase } = await import("@/lib/supabase");
-      const sb = getSupabase();
-      const { data: session } = await sb.auth.getSession();
-      if (!session.session) return null;
-      const { data: isReseller, error } = await sb.rpc("has_role", { _role: "revendedor" });
-      if (error || isReseller !== true) return null;
-      return (await import("@/services/supabaseCatalog"))
-        .createSupabaseCatalog()
-        .resellerPrice(q.data?.product?.slug ?? "");
-    },
-  });
-  const isApprovedReseller = rp.data != null;
-  // Programa de pontos: selo "Ganhe X pontos" para cliente final (revendedor não participa).
+  // Programa de pontos: selo "Ganhe X pontos".
   const loyaltySettings = useLoyalty().data?.settings;
   const loyaltyEarn =
-    !isApprovedReseller &&
-    rp.fetchStatus !== "fetching" &&
-    loyaltySettings?.enabled &&
-    q.data?.product?.customerPrice != null
+    loyaltySettings?.enabled && q.data?.product?.customerPrice != null
       ? pointsForAmount(
           Number(q.data?.product?.customerPrice) * purchaseQty,
           loyaltySettings.points_per_real,
         )
       : 0;
   const p = q.data?.product;
-  const volumeRulesQuery = useQuery({
-    queryKey: ["product-reseller-volume-discounts", resellerUserId, p?.slug],
-    enabled: isApprovedReseller && !!p?.slug && catalogSource() === "supabase",
-    staleTime: 60_000,
-    retry: false,
-    queryFn: async () => {
-      const { getSupabase } = await import("@/lib/supabase");
-      const supabase = getSupabase();
-      const fullRules = await supabase
-        .from("reseller_volume_discount_rules")
-        .select(
-          "id,min_quantity,max_quantity,discount_type,discount_value,is_active,product_ids,badge_label,display_note,is_featured,sort_order,quantity_discounts",
-        )
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true })
-        .order("min_quantity", { ascending: true });
-      const ruleResponse =
-        fullRules.error &&
-        /badge_label|display_note|is_featured|sort_order|column .* does not exist|schema cache/i.test(
-          fullRules.error.message,
-        )
-          ? await supabase
-              .from("reseller_volume_discount_rules")
-              .select(
-                "id,min_quantity,max_quantity,discount_type,discount_value,is_active,product_ids",
-              )
-              .eq("is_active", true)
-              .order("min_quantity", { ascending: true })
-          : fullRules;
-      if (ruleResponse.error) throw ruleResponse.error;
-      return (ruleResponse.data ?? []) as VolumeDiscountRule[];
-    },
-  });
-  const volumeRules = (volumeRulesQuery.data ?? [])
-    .filter((rule) => (rule.product_ids ?? []).includes(p?.slug ?? ""))
-    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.min_quantity - b.min_quantity);
-  const activeVolumeRule = isApprovedReseller
-    ? getVolumeDiscountRule(purchaseQty, volumeRules, p?.slug)
-    : null;
-  // Mesmo cálculo do catálogo, do carrinho e do pedido: % sobre o preço final, com teto no preço de revenda.
-  const volumeQuote =
-    isApprovedReseller && rp.data != null && p
-      ? quoteResellerVolume(
-          { slug: p.slug, resellerPrice: Number(rp.data), customerPrice: p.customerPrice ?? null },
-          purchaseQty,
-          volumeRules,
-        )
-      : null;
-  // Condições legíveis: a regra por unidade (2ª a 4ª) vira uma condição só, ao lado das faixas 5–9 e 10+.
-  const volumeConditions = p
-    ? volumeConditionsFor(volumeRules, p.slug, (value) => formatPrice(value, p.currency))
-    : [];
-  const activeCondition =
-    volumeConditions.find((condition) => condition.ruleId === activeVolumeRule?.id) ?? null;
-  const nextCondition =
-    volumeConditions.find(
-      (condition) => condition.from > purchaseQty && condition.ruleId !== activeCondition?.ruleId,
-    ) ?? null;
   const relatedQuery = useQuery({
     queryKey: ["related-products", p?.slug, p?.category, p?.brand],
     enabled: !!p,
@@ -705,141 +600,26 @@ function ProductPage() {
                   </p>
                 )}
                 <div className="mt-5 border-b border-border/70 pb-5 pt-3">
-                  {isApprovedReseller ? (
-                    <>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-brand">
-                        Seu preço de revenda
-                      </p>
-                      <p className="mt-1 font-display text-4xl font-bold text-foreground">
-                        {formatPrice(rp.data as number, p.currency)}
-                      </p>
-                      {p.customerPrice != null && (
-                        <>
-                          <p className="mt-2 text-sm text-muted-foreground">
-                            Preço para cliente final: {formatPrice(p.customerPrice, p.currency)}
-                          </p>
-                          {p.customerPrice > (rp.data as number) && (
-                            <p className="mt-2 inline-flex items-center rounded-full bg-brand/10 px-3 py-1 text-sm font-semibold text-brand">
-                              {Math.round(
-                                ((p.customerPrice - (rp.data as number)) / p.customerPrice) * 100,
-                              )}
-                              % de desconto sobre o preço final
-                            </p>
-                          )}
-                        </>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Preço para cliente final
-                      </p>
-                      <p className="mt-1 font-display text-4xl font-bold text-foreground">
-                        {priceLabel(p)}
-                      </p>
-                      {loyaltyEarn > 0 && (
-                        <Link
-                          to="/meus-pontos"
-                          className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-sm font-semibold text-brand hover:bg-orange-100"
-                        >
-                          <Coins className="size-4" />
-                          Ganhe {loyaltyEarn.toLocaleString("pt-BR")} pontos no {LOYALTY_NAME}
-                        </Link>
-                      )}
-                    </>
-                  )}
-                </div>
-                {isApprovedReseller && !volumeRulesQuery.isPending && volumeRules.length > 0 && (
-                  <section
-                    className="mt-4 rounded-2xl bg-white p-3 shadow-[0_10px_30px_-26px_rgba(15,23,42,.45)] ring-1 ring-black/5 sm:p-3.5"
-                    aria-label="Desconto progressivo para revendedores"
-                  >
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-0.5">
-                      <TrendingUp className="size-4 shrink-0 text-brand" strokeWidth={2.4} />
-                      <h2 className="text-sm font-bold tracking-tight text-foreground">
-                        Desconto progressivo
-                      </h2>
-                      <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em] text-brand">
-                        Revendedor
-                      </span>
-                      <span className="ml-auto text-[11px] text-muted-foreground">
-                        Toque numa faixa para aplicar
-                      </span>
-                    </div>
-                    <div className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-2">
-                      {volumeConditions.map((condition) => {
-                        const applies = condition.ruleId === activeCondition?.ruleId;
-                        const unavailable = p.stock != null && p.stock < condition.from;
-                        return (
-                          <button
-                            key={condition.key}
-                            type="button"
-                            disabled={unavailable}
-                            onClick={() => setPurchaseQty(condition.from)}
-                            aria-pressed={applies}
-                            className={`flex min-h-[64px] w-full flex-col justify-center rounded-xl px-3 py-2 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#171717] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 ${
-                              applies
-                                ? "border-2 border-[#171717] bg-[#f7f7f5] shadow-[0_5px_18px_-14px_rgba(0,0,0,.5)]"
-                                : "border border-transparent bg-[#f5f5f4] hover:bg-[#eeedeb]"
-                            }`}
-                          >
-                            <span className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-semibold text-muted-foreground">
-                                {condition.title}
-                              </span>
-                              {applies && (
-                                <CheckCircle2
-                                  className="size-3.5 shrink-0 text-[#171717]"
-                                  strokeWidth={2.6}
-                                />
-                              )}
-                            </span>
-                            <span className="mt-0.5 text-sm font-extrabold leading-5 text-foreground sm:text-[15px]">
-                              {condition.value}
-                            </span>
-                            {condition.detail && (
-                              <span className="mt-0.5 text-[10px] leading-4 text-muted-foreground">
-                                {condition.detail}
-                              </span>
-                            )}
-                            {unavailable && (
-                              <span className="text-[10px] font-medium text-muted-foreground">
-                                Estoque insuficiente
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <p className="mt-2 flex items-center gap-1.5 px-0.5 text-[11px] leading-4 text-muted-foreground">
-                      <BadgePercent className="size-3.5 shrink-0 text-brand" />
-                      {activeCondition ? (
-                        <span>
-                          <strong className="text-foreground">
-                            Aplicado: {activeCondition.title}
-                          </strong>{" "}
-                          · {activeCondition.value}
-                          {nextCondition
-                            ? ` · com ${nextCondition.from - purchaseQty} ${nextCondition.from - purchaseQty === 1 ? "unidade a mais" : "unidades a mais"} vale ${nextCondition.title} (${nextCondition.value})`
-                            : ""}
-                        </span>
-                      ) : nextCondition ? (
-                        <span>
-                          {nextCondition.from - purchaseQty === 1
-                            ? "Falta 1 unidade"
-                            : `Faltam ${nextCondition.from - purchaseQty} unidades`}{" "}
-                          para {nextCondition.title}: {nextCondition.value}.
-                        </span>
-                      ) : (
-                        <span>Nesta quantidade vale o preço de revenda.</span>
-                      )}
+                  <>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Preço para cliente final
                     </p>
-                  </section>
-                )}
+                    <p className="mt-1 font-display text-4xl font-bold text-foreground">
+                      {priceLabel(p)}
+                    </p>
+                    {loyaltyEarn > 0 && (
+                      <Link
+                        to="/meus-pontos"
+                        className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-sm font-semibold text-brand hover:bg-orange-100"
+                      >
+                        <Coins className="size-4" />
+                        Ganhe {loyaltyEarn.toLocaleString("pt-BR")} pontos no {LOYALTY_NAME}
+                      </Link>
+                    )}
+                  </>
+                </div>
                 {p.customerPrice == null && (
-                  <p className="text-sm text-muted-foreground">
-                    O preço para seu perfil será informado pela plataforma após login.
-                  </p>
+                  <p className="text-sm text-muted-foreground">Preço sob consulta.</p>
                 )}
                 <p className="mt-4 text-sm font-medium">{availabilityLabel(p)}</p>
                 {p.stock == null && (
@@ -968,89 +748,6 @@ function ProductPage() {
                     </Link>
                   </Button>
                 </div>
-                {isApprovedReseller &&
-                  volumeRules.length > 0 &&
-                  rp.data != null &&
-                  purchaseQty > 1 &&
-                  volumeQuote && (
-                    <div className="mt-3 rounded-2xl bg-[#f4f3f0] p-3.5">
-                      {(() => {
-                        const plainTotal = Number(rp.data) * purchaseQty;
-                        const progressive = Math.max(
-                          0,
-                          Math.round((plainTotal - volumeQuote.totalAfterDiscount) * 100) / 100,
-                        );
-                        const customerTotal =
-                          p.customerPrice != null ? Number(p.customerPrice) * purchaseQty : null;
-                        const savings =
-                          customerTotal != null
-                            ? Math.max(
-                                0,
-                                Math.round((customerTotal - volumeQuote.totalAfterDiscount) * 100) /
-                                  100,
-                              )
-                            : progressive;
-                        return (
-                          <>
-                            <div className="mb-3 flex items-center justify-between gap-2">
-                              <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted-foreground">
-                                Resumo da quantidade
-                              </span>
-                              <span
-                                className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${activeCondition && progressive > 0 ? "bg-[#27734b] text-white" : "bg-white text-muted-foreground"}`}
-                              >
-                                {activeCondition && progressive > 0
-                                  ? `Desconto ${activeCondition.title}`
-                                  : "Preço de revenda"}
-                              </span>
-                            </div>
-                            {activeCondition && progressive > 0 && (
-                              <p className="mb-3 rounded-lg bg-white px-3 py-2 text-xs leading-5 text-foreground">
-                                <strong>{activeCondition.value}</strong>
-                                {activeCondition.detail ? ` · ${activeCondition.detail}` : ""}
-                              </p>
-                            )}
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-sm text-muted-foreground">
-                                Preço médio por unidade
-                              </span>
-                              <strong className="text-base font-extrabold text-foreground">
-                                {formatPrice(volumeQuote.discountedUnitPrice, p.currency)}
-                              </strong>
-                            </div>
-                            {progressive > 0 && (
-                              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-sm text-muted-foreground">
-                                  Desconto aplicado
-                                </span>
-                                <strong className="text-sm font-bold text-[#27734b]">
-                                  −{formatPrice(progressive, p.currency)}
-                                </strong>
-                              </div>
-                            )}
-                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-black/10 pt-3">
-                              <span className="text-sm font-semibold text-foreground">
-                                Total de {purchaseQty} unidades
-                              </span>
-                              <strong className="text-lg font-extrabold text-foreground">
-                                {formatPrice(volumeQuote.totalAfterDiscount, p.currency)}
-                              </strong>
-                            </div>
-                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-sm text-muted-foreground">
-                                {customerTotal != null
-                                  ? "Economia sobre o preço de cliente final"
-                                  : "Economia total"}
-                              </span>
-                              <strong className="text-base font-extrabold text-[#27734b]">
-                                {formatPrice(savings, p.currency)}
-                              </strong>
-                            </div>
-                          </>
-                        );
-                      })()}
-                    </div>
-                  )}
                 {canSell(p) && <ShippingEstimate productId={p.slug} qty={purchaseQty} />}
                 <PurchaseAssurances />
                 <div className="mt-3">
@@ -1209,16 +906,9 @@ function ProductPage() {
                 {purchaseQty} {purchaseQty === 1 ? "unidade" : "unidades"} · total estimado
               </p>
               <p className="truncate text-lg font-extrabold leading-tight">
-                {isApprovedReseller && rp.data != null
-                  ? formatPrice(
-                      volumeQuote?.rule
-                        ? volumeQuote.totalAfterDiscount
-                        : Number(rp.data) * purchaseQty,
-                      p.currency,
-                    )
-                  : p.customerPrice != null
-                    ? formatPrice(Number(p.customerPrice) * purchaseQty, p.currency)
-                    : "Preço sob consulta"}
+                {p.customerPrice != null
+                  ? formatPrice(Number(p.customerPrice) * purchaseQty, p.currency)
+                  : "Preço sob consulta"}
               </p>
             </div>
             <Button

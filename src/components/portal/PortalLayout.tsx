@@ -27,14 +27,13 @@ export function PortalLayout({
   sections,
 }: {
   title: string;
-  base: "/revendedor" | "/afiliado" | "/admin";
+  base: "/admin";
   sections: PortalSection[];
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const adminProfile = useQuery({
-    // Também usado pelo portal do afiliado (nome e e-mail no rodapé da barra lateral).
     queryKey: ["admin", "portal-sidebar-profile", base],
-    enabled: (base === "/admin" || base === "/afiliado") && isSupabaseConfigured(),
+    enabled: isSupabaseConfigured(),
     queryFn: async () => {
       const { data, error } = await getSupabase().auth.getUser();
       if (error) throw error;
@@ -46,37 +45,6 @@ export function PortalLayout({
         meta["full_name"] || meta["name"] || meta["display_name"] || email.split("@")[0] || "",
       );
       return { name, email, avatar: String(meta["avatar_url"] || meta["picture"] || "") };
-    },
-    staleTime: 60_000,
-    retry: false,
-  });
-  const resellerProfile = useQuery({
-    queryKey: ["reseller", "portal-header-profile"],
-    enabled: base === "/revendedor" && isSupabaseConfigured(),
-    queryFn: async () => {
-      const sb = getSupabase();
-      const { data: result, error } = await sb.auth.getUser();
-      if (error) throw error;
-      const user = result.user;
-      if (!user) return { company: "", avatar: "", fullName: "" };
-      const meta = user.user_metadata ?? {};
-      const { data: application, error: appError } = await sb
-        .from("reseller_applications")
-        .select("company_name,trade_name")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (appError) throw appError;
-      return {
-        company: String(
-          application?.trade_name ||
-            application?.company_name ||
-            meta["trade_name"] ||
-            meta["company_name"] ||
-            "",
-        ),
-        avatar: String(meta["avatar_url"] || ""),
-        fullName: String(meta["full_name"] || meta["name"] || user.email || ""),
-      };
     },
     staleTime: 60_000,
     retry: false,
@@ -192,10 +160,8 @@ export function PortalLayout({
           >
             <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-sidebar-border bg-sidebar-accent text-sm font-semibold text-sidebar-foreground">
               {(() => {
-                const avatar =
-                  base === "/revendedor" ? resellerProfile.data?.avatar : adminProfile.data?.avatar;
-                const name =
-                  base === "/revendedor" ? resellerProfile.data?.fullName : adminProfile.data?.name;
+                const avatar = adminProfile.data?.avatar;
+                const name = adminProfile.data?.name;
                 return avatar ? (
                   <img src={avatar} alt="" className="size-full object-cover" />
                 ) : name ? (
@@ -210,55 +176,21 @@ export function PortalLayout({
                 <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
                   Logado como
                 </span>
-                {base === "/revendedor" ? (
-                  <>
-                    <span
-                      className="mt-0.5 block truncate text-sm font-medium"
-                      title={resellerProfile.data?.fullName || "Revendedor"}
-                    >
-                      {resellerProfile.data?.fullName ||
-                        (resellerProfile.isLoading ? "Carregando conta…" : "Revendedor")}
-                    </span>
-                    <span
-                      className="block truncate text-xs text-sidebar-foreground/55"
-                      title={resellerProfile.data?.company || ""}
-                    >
-                      {resellerProfile.data?.company || "Portal do revendedor"}
-                    </span>
-                  </>
-                ) : base === "/afiliado" ? (
-                  <>
-                    <span
-                      className="mt-0.5 block truncate text-sm font-medium"
-                      title={adminProfile.data?.name || "Afiliado"}
-                    >
-                      {adminProfile.data?.name ||
-                        (adminProfile.isLoading ? "Carregando conta…" : "Afiliado")}
-                    </span>
-                    <span
-                      className="block truncate text-xs text-sidebar-foreground/55"
-                      title={adminProfile.data?.email || ""}
-                    >
-                      {adminProfile.data?.email || "Portal do afiliado"}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span
-                      className="mt-0.5 block truncate text-sm font-medium"
-                      title={adminProfile.data?.name || "Administrador"}
-                    >
-                      {adminProfile.data?.name ||
-                        (adminProfile.isLoading ? "Carregando conta…" : "Administrador")}
-                    </span>
-                    <span
-                      className="block truncate text-xs text-sidebar-foreground/55"
-                      title={adminProfile.data?.email || ""}
-                    >
-                      {adminProfile.data?.email || "Sessão administrativa"}
-                    </span>
-                  </>
-                )}
+                <>
+                  <span
+                    className="mt-0.5 block truncate text-sm font-medium"
+                    title={adminProfile.data?.name || "Administrador"}
+                  >
+                    {adminProfile.data?.name ||
+                      (adminProfile.isLoading ? "Carregando conta…" : "Administrador")}
+                  </span>
+                  <span
+                    className="block truncate text-xs text-sidebar-foreground/55"
+                    title={adminProfile.data?.email || ""}
+                  >
+                    {adminProfile.data?.email || "Sessão administrativa"}
+                  </span>
+                </>
               </span>
             )}
             {!collapsed && (

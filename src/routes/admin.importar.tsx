@@ -342,19 +342,6 @@ function ImportPage() {
                 }
               />
             </div>
-            <div>
-              <Label>Preço para revendedores (R$)</Label>
-              <Input
-                className="mt-1"
-                type="number"
-                min={0}
-                step="0.01"
-                value={draft.resellerPrice ?? ""}
-                onChange={(e) =>
-                  set("resellerPrice", e.target.value === "" ? null : Number(e.target.value))
-                }
-              />
-            </div>
           </section>
 
           <section className="space-y-3 border-t pt-6">

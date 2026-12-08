@@ -70,7 +70,7 @@ export function StorefrontNotifications() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [index, setIndex] = useState(0);
   const [dismissed, setDismissed] = useState<string[]>([]);
-  const [audience, setAudience] = useState<"visitors" | "customers" | "resellers">("visitors");
+  const [audience, setAudience] = useState<"visitors" | "customers">("visitors");
   const [audienceReady, setAudienceReady] = useState(false);
   const [visitorKey, setVisitorKey] = useState<string | null>(null);
   const [approvedIds, setApprovedIds] = useState<string[]>([]);
@@ -87,9 +87,7 @@ export function StorefrontNotifications() {
     queryFn: async () => {
       const sb = getSupabase();
       const { data } = await sb.auth.getUser();
-      if (!data.user) return "visitors" as const;
-      const { data: reseller } = await sb.rpc("has_role", { _role: "revendedor" });
-      return reseller === true ? ("resellers" as const) : ("customers" as const);
+      return data.user ? ("customers" as const) : ("visitors" as const);
     },
     staleTime: 60_000,
     retry: false,
@@ -248,8 +246,6 @@ export function StorefrontNotifications() {
 
   if (
     pathname.startsWith("/admin") ||
-    pathname.startsWith("/revendedor") ||
-    pathname.startsWith("/afiliado") ||
     pathname.startsWith("/entrar") ||
     pathname.startsWith("/cadastro") ||
     pathname.startsWith("/checkout")

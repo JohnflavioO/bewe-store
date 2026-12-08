@@ -409,28 +409,6 @@ function HomepageBannersPage() {
               carrossel principal. Mantenha apenas um banner marcado com esta opção.
             </p>
           )}
-          {audienceSupported ? (
-            <label className="text-sm font-medium">
-              Quem vê este banner
-              <select
-                className={field}
-                value={draft.audience ?? "todos"}
-                onChange={(e) => setDraft({ ...draft, audience: e.target.value as BannerAudience })}
-              >
-                <option value="todos">{BANNER_AUDIENCE_LABEL.todos}</option>
-                <option value="revendedor">{BANNER_AUDIENCE_LABEL.revendedor}</option>
-              </select>
-              <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                Banners de revenda aparecem primeiro e só para revendedores logados; o banco
-                bloqueia o acesso de quem não é revendedor.
-              </span>
-            </label>
-          ) : audienceColumn.isSuccess ? (
-            <p className="text-xs text-muted-foreground sm:col-span-2">
-              Para criar banners exclusivos de revenda, aplique no Supabase a migração
-              20261202100000_homepage_banner_audience.sql.
-            </p>
-          ) : null}
         </div>
         <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-blue-950">
           <strong>Padrão visual da nova homepage:</strong> desktop 1920 × 600 px (16:5); mobile 900
@@ -494,11 +472,6 @@ function HomepageBannersPage() {
                   >
                     {slide.is_active ? "Publicado" : "Rascunho"}
                   </span>
-                  {slide.audience === "revendedor" && (
-                    <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand">
-                      Somente revendedores
-                    </span>
-                  )}
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {slide.eyebrow} · {slide.button_label} · Ordem {slide.sort_order}

@@ -13,18 +13,6 @@ const normalizeBrazilianPhone = (value: string) => {
   if (digits.length === 10 || digits.length === 11) return `+55${digits}`;
   return value;
 };
-const readCookie = (request: Request, name: string) => {
-  const value = (request.headers.get("cookie") ?? "")
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(name + "="));
-  if (!value) return null;
-  try {
-    return decodeURIComponent(value.slice(name.length + 1));
-  } catch {
-    return null;
-  }
-};
 
 export const Route = createFileRoute("/api/orders")({
   server: {
@@ -181,14 +169,10 @@ export const Route = createFileRoute("/api/orders")({
         const db = createClient(url, serviceRoleKey, {
           auth: { persistSession: false, autoRefreshToken: false },
         });
-        const { data: orderId, error: createError } = await db.rpc("create_order_with_affiliate", {
+        const { data: orderId, error: createError } = await db.rpc("create_order", {
           p_user_id: auth.user.id,
           p_idempotency_key: idempotencyKey,
           p_items: items,
-          p_affiliate_link_id: readCookie(request, "aff_ref"),
-          p_visitor_id: readCookie(request, "aff_visitor"),
-          p_has_coupon: false,
-          p_has_volume_discount: false,
         });
         if (createError || typeof orderId !== "string") {
           return Response.json(

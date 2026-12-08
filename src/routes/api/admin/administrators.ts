@@ -6,8 +6,6 @@ const MODULES = [
   "produtos",
   "estoque",
   "pedidos",
-  "revendedores",
-  "afiliados",
   "banners",
   "configuracoes",
 ] as const;

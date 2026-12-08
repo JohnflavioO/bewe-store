@@ -26,7 +26,7 @@ import {
   pointsForAmount,
   type LoyaltySettings,
 } from "@/lib/loyalty";
-import { toCsv } from "@/lib/commissionReport";
+import { toCsv } from "@/lib/csv";
 
 type Stats = {
   customers: number;
@@ -258,7 +258,7 @@ function OverviewTab({ data, onOpen }: { data: Overview; onOpen: (tab: Tab) => v
             {
               icon: ShoppingCart,
               title: "1. Compra",
-              text: `Ganha ${(s.points_per_real * 100).toLocaleString("pt-BR")} pts por R$ 100,00 em produtos. Frete não conta. Revendedor não participa.`,
+              text: `Ganha ${(s.points_per_real * 100).toLocaleString("pt-BR")} pts por R$ 100,00 em produtos. Frete não conta.`,
             },
             {
               icon: Clock3,

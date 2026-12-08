@@ -78,7 +78,7 @@ describe("validateAddress / addressMetadata", () => {
 
 describe("authService.register", () => {
   it("cliente PF envia CPF e endereço, mantendo registration_type", async () => {
-    await authService.register("cliente", { ...access, ...pf, ...address });
+    await authService.register({ ...access, ...pf, ...address });
     const meta = signUp.mock.calls[0]![0].options.data;
     expect(signUp.mock.calls[0]![0].email).toBe("cliente@exemplo.com");
     expect(meta).toMatchObject({
@@ -92,53 +92,37 @@ describe("authService.register", () => {
     });
   });
 
-  it("revendedor continua com os campos que o gatilho de aprovação lê", async () => {
-    await authService.register("revendedor", {
+  it("cliente PJ envia razão social, CNPJ e responsável", async () => {
+    await authService.register({
       ...access,
       ...address,
-      "Razão social": "Revenda X Ltda",
-      "Nome fantasia": "",
+      "Tipo de pessoa": "PJ",
+      "Razão social": "Estúdio X Ltda",
       CNPJ: "11.222.333/0001-81",
-      UF: "SP",
-      "Inscrição Estadual": "ISENTO",
       Responsável: "Ana",
-      Telefone: "(11) 3333-4444",
+      Telefone: "(11) 98888-7777",
     });
     expect(signUp.mock.calls[0]![0].options.data).toMatchObject({
-      registration_type: "revendedor",
-      company_name: "Revenda X Ltda",
+      registration_type: "cliente",
+      person_type: "PJ",
+      company_name: "Estúdio X Ltda",
       cnpj: "11222333000181",
-      state_registration: "ISENTO",
-      uf: "SP",
-      full_name: "Ana",
-      phone: "1133334444",
+      responsible_name: "Ana",
+      phone: "11988887777",
       shipping_city: "São Paulo",
     });
   });
 
-  it("afiliado não precisa de endereço, mas precisa de CPF válido", async () => {
-    await authService.register("afiliado", {
-      ...access,
-      "Nome completo": "Carlos Souza",
-      CPF: "529.982.247-25",
-      Telefone: "11988887777",
-    });
-    const meta = signUp.mock.calls[0]![0].options.data;
-    expect(meta).toMatchObject({ registration_type: "afiliado", cpf: "52998224725" });
-    expect(meta.shipping_cep).toBeUndefined();
+  it("recusa CPF inválido antes de chamar o Supabase", async () => {
     await expect(
-      authService.register("afiliado", {
-        ...access,
-        "Nome completo": "Carlos Souza",
-        CPF: "123",
-        Telefone: "11988887777",
-      }),
+      authService.register({ ...access, ...pf, ...address, CPF: "123" }),
     ).rejects.toThrow("CPF inválido.");
+    expect(signUp).not.toHaveBeenCalled();
   });
 
   it("recusa e-mails diferentes e endereço incompleto antes de chamar o Supabase", async () => {
     await expect(
-      authService.register("cliente", {
+      authService.register({
         ...access,
         "Confirmar e-mail": "outro@x.com",
         ...pf,
@@ -146,7 +130,7 @@ describe("authService.register", () => {
       }),
     ).rejects.toThrow(/e-mails não coincidem/);
     await expect(
-      authService.register("cliente", { ...access, ...pf, ...address, Bairro: "" }),
+      authService.register({ ...access, ...pf, ...address, Bairro: "" }),
     ).rejects.toThrow("Informe o bairro.");
     expect(signUp).not.toHaveBeenCalled();
   });

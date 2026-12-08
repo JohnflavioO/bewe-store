@@ -178,20 +178,14 @@ function Checkout() {
     trackBeginCheckout(analyticsItems(), pricing.currency);
     setCheckoutTracked(true);
   }, [checkoutTracked, items.length, pricing.isPending]); // eslint-disable-line react-hooks/exhaustive-deps
-  // A cotação de frete devolve o subtotal pelo preço de cliente final; para revendedores o pedido
-  // é criado com o preço de revenda, então o resumo usa a mesma estimativa exibida no carrinho.
-  const summarySubtotal =
-    productsSubtotal === null
-      ? null
-      : pricing.isReseller && pricing.subtotal != null
-        ? pricing.subtotal
-        : productsSubtotal;
+  // Subtotal devolvido pela cotação de frete (preço de cliente final).
+  const summarySubtotal = productsSubtotal;
   const [idempotencyKey] = useState(() => crypto.randomUUID());
-  // Programa de pontos (só cliente final): o servidor recalcula e aplica; aqui é a prévia do desconto.
+  // Programa de pontos: o servidor recalcula e aplica; aqui é a prévia do desconto.
   const [usePoints, setUsePoints] = useState(false);
-  const loyalty = useLoyalty(pricing.isReseller ? null : (summarySubtotal ?? pricing.subtotal));
+  const loyalty = useLoyalty(summarySubtotal ?? pricing.subtotal);
   const loyaltyQuote =
-    !pricing.isReseller && loyalty.data?.eligible && (loyalty.data.redeem?.maxPoints ?? 0) > 0
+    loyalty.data?.eligible && (loyalty.data.redeem?.maxPoints ?? 0) > 0
       ? loyalty.data.redeem!
       : null;
   const loyaltyPoints = usePoints && loyaltyQuote ? loyaltyQuote.maxPoints : 0;
@@ -331,7 +325,7 @@ function Checkout() {
               </Link>
               <Link
                 to="/cadastro"
-                search={{ tipo: "cliente", redirect: "/checkout" }}
+                search={{ redirect: "/checkout" }}
                 className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-orange-300 hover:bg-orange-50"
               >
                 <UserRound className="size-4" /> Criar conta gratuitamente
@@ -434,7 +428,6 @@ function Checkout() {
                             </p>
                             <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                               {item.qty} × {line ? formatPrice(line.unitPrice, line.currency) : "—"}
-                              {line?.kind === "reseller" ? " · preço de revenda" : ""}
                             </p>
                           </div>
                           <strong className="shrink-0 text-sm tabular-nums">
@@ -824,7 +817,7 @@ function Checkout() {
                     </p>
                   )}
                 </section>
-                {!pricing.isReseller && loyalty.data?.signedIn && loyalty.data.eligible && (
+                {loyalty.data?.signedIn && loyalty.data.eligible && (
                   <section className="rounded-2xl border border-orange-200 bg-white p-5 shadow-sm sm:p-6">
                     <div className="flex items-start gap-3">
                       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-brand">

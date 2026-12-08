@@ -474,7 +474,6 @@ export function AdminStorefrontNotifications() {
                 <option value="all">Todos os visitantes</option>
                 <option value="visitors">Somente visitantes não logados</option>
                 <option value="customers">Clientes logados</option>
-                <option value="resellers">Revendedores</option>
               </select>
             </label>
             <label className="text-sm font-medium md:col-span-2">

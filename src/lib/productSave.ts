@@ -1,3 +1,5 @@
+import type { ProductColor } from "@/services/catalog";
+
 type SaveAdminInput = {
   id?: string;
   name: string;
@@ -23,6 +25,7 @@ export type ProductSaveCatalog = {
     files: File[],
   ) => Promise<string[]>;
   getProductImages: (productId: string) => Promise<string[]>;
+  saveColors?: (productId: string, enabled: boolean, colors: ProductColor[]) => Promise<void>;
 };
 
 export type ProductSaveInput = Omit<SaveAdminInput, "imageUrl"> & {
@@ -30,6 +33,8 @@ export type ProductSaveInput = Omit<SaveAdminInput, "imageUrl"> & {
   imageFiles: File[];
   stock: number | null;
   stockConfirmed: boolean;
+  /** Escolha de cor. Ausente = não mexe nas cores. */
+  colors?: { enabled: boolean; options: ProductColor[] };
 };
 
 /**
@@ -42,7 +47,7 @@ export async function saveProductWithGallery(
   catalog: ProductSaveCatalog,
   input: ProductSaveInput,
 ): Promise<string> {
-  const { images, imageFiles, stock, stockConfirmed, ...product } = input;
+  const { images, imageFiles, stock, stockConfirmed, colors, ...product } = input;
   // Produto publicado precisa de imagem. Sem nenhuma URL já salva, nasce como rascunho,
   // recebe as fotos e só então é publicado.
   const publishAfterImages =
@@ -66,6 +71,8 @@ export async function saveProductWithGallery(
     // A publicação acima reduziu a galeria à foto principal: regrava todas as fotos já enviadas.
     savedImageUrls = await catalog.saveProductImages(id, savedImageUrls, []);
   }
+
+  if (colors && catalog.saveColors) await catalog.saveColors(id, colors.enabled, colors.options);
 
   const persistedImageUrls = await catalog.getProductImages(id);
   if (persistedImageUrls.length !== savedImageUrls.length) {

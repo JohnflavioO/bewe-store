@@ -1,7 +1,7 @@
 import { ApiError } from "@/lib/api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase";
-import type { CatalogProduct } from "./catalog";
+import type { CatalogProduct, ProductColor } from "./catalog";
 
 /** Adaptador Supabase para catálogo público e administração de produtos. */
 export type SbProductRow = {
@@ -26,6 +26,9 @@ export type SbProductRow = {
     | null;
   product_specs?: { label: string; value: string | null }[] | null;
   product_images?: { url: string; position: number }[] | null;
+  /** Só existem após a migration de cores. */
+  colors_enabled?: boolean | null;
+  color_options?: unknown;
 };
 
 export type SupabaseCatalogProduct = CatalogProduct & {
@@ -57,7 +60,26 @@ const isHttpsUrl = (u: unknown): u is string => {
   }
 };
 
+/** Lê a lista de cores do banco, descartando entradas malformadas. */
+export function parseColors(value: unknown): ProductColor[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    const c = entry as { name?: unknown; hex?: unknown; available?: unknown; image?: unknown };
+    if (typeof c?.name !== "string" || !c.name.trim()) return [];
+    if (typeof c.hex !== "string" || !/^#[0-9a-f]{6}$/i.test(c.hex)) return [];
+    return [
+      {
+        name: c.name.trim(),
+        hex: c.hex,
+        available: c.available !== false,
+        image: isHttpsUrl(c.image) ? c.image : null,
+      },
+    ];
+  });
+}
+
 export function fromSupabase(row: SbProductRow): SupabaseCatalogProduct {
+  const colors = parseColors(row.color_options);
   const price = one(row.product_prices);
   return {
     slug: row.id,
@@ -84,6 +106,8 @@ export function fromSupabase(row: SbProductRow): SupabaseCatalogProduct {
     currency: price?.currency?.trim() || null,
     status: row.status,
     rowVersion: row.row_version,
+    colorsEnabled: row.colors_enabled === true && colors.length > 0,
+    colors,
   };
 }
 
@@ -91,6 +115,8 @@ const BASE_SELECT =
   "id,name,brand,sku,category,description,status,row_version,product_prices(currency,customer_price),product_specs(label,value),product_images(url,position)";
 /** Com estoque (proposta 0004). Antes dela a coluna não existe e cai no BASE_SELECT. */
 const PUBLIC_SELECT = `${BASE_SELECT},stock_quantity,stock_confirmed,weight_kg,height_cm,width_cm,length_cm`;
+/** Com cores. Antes da migration de cores as colunas não existem e cai no PUBLIC_SELECT. */
+const COLOR_SELECT = `${PUBLIC_SELECT},colors_enabled,color_options`;
 
 /** 42703 = coluna inexistente (0004 ainda não aplicada). */
 export const isMissingStockColumn = (e: { code?: string; message?: string } | null) =>
@@ -101,11 +127,14 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
     run: (
       sel: string,
     ) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>,
-    sel: string,
-    base: string,
+    ...selects: string[]
   ) => {
-    let r = await run(sel);
-    if (isMissingStockColumn(r.error)) r = await run(base);
+    // Tenta do mais completo ao mais simples, enquanto faltar coluna no banco.
+    let r = await run(selects[0]!);
+    for (const sel of selects.slice(1)) {
+      if (!isMissingStockColumn(r.error)) break;
+      r = await run(sel);
+    }
     if (r.error) throw new Error(r.error.message);
     return r.data;
   };
@@ -115,6 +144,7 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
       const [data, setting] = await Promise.all([
         withStockFallback(
           (s) => client.from("products").select(s).eq("status", "published").order("name"),
+          COLOR_SELECT,
           PUBLIC_SELECT,
           BASE_SELECT,
         ),
@@ -137,6 +167,7 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
         withStockFallback(
           (s) =>
             client.from("products").select(s).eq("id", id).eq("status", "published").maybeSingle(),
+          COLOR_SELECT,
           PUBLIC_SELECT,
           BASE_SELECT,
         ),
@@ -156,6 +187,7 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
     listAdmin: async (): Promise<SupabaseCatalogProduct[]> => {
       const data = await withStockFallback(
         (s) => sb().from("products").select(s).order("updated_at", { ascending: false }),
+        COLOR_SELECT,
         PUBLIC_SELECT,
         BASE_SELECT,
       );
@@ -335,6 +367,18 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
         .filter(isHttpsUrl);
     },
     /** Requer proposta 0004. null = estoque não informado. */
+    saveColors: async (id: string, enabled: boolean, colors: ProductColor[]): Promise<void> => {
+      const { error } = await sb()
+        .from("products")
+        .update({ colors_enabled: enabled, color_options: colors })
+        .eq("id", id);
+      if (error)
+        throw new Error(
+          isMissingStockColumn(error)
+            ? "As cores ainda não foram ativadas no banco. Rode a atualização de cores no Supabase."
+            : error.message,
+        );
+    },
     setStock: async (id: string, stock: number | null, confirmed = false): Promise<void> => {
       const { error } = await sb().rpc("set_product_stock", {
         p_id: id,

@@ -51,6 +51,10 @@ describe("estoque no catálogo Supabase", () => {
         products: [
           {
             data: null,
+            error: { code: "42703", message: "column products.colors_enabled does not exist" },
+          },
+          {
+            data: null,
             error: { code: "42703", message: "column products.stock_quantity does not exist" },
           },
           { data: [base], error: null },
@@ -65,6 +69,42 @@ describe("estoque no catálogo Supabase", () => {
       true,
     );
     expect(list[0]!.stock).toBeNull();
+  });
+  it("sem as colunas de cores, mantém o estoque e lista sem cores", async () => {
+    const selects: string[] = [];
+    const sb = fakeClient(
+      {
+        products: [
+          {
+            data: null,
+            error: { code: "42703", message: "column products.colors_enabled does not exist" },
+          },
+          { data: [{ ...base, stock_quantity: 4 }], error: null },
+        ],
+        platform_settings: [{ data: null, error: { code: "42P01", message: "table missing" } }],
+      },
+      selects,
+    );
+    const list = await createSupabaseCatalog(sb).listPublished();
+    expect(selects.filter((s) => s.startsWith("products:"))).toHaveLength(2);
+    expect(list[0]!.stock).toBe(4);
+    expect(list[0]!.colorsEnabled).toBe(false);
+  });
+  it("lê as cores e descarta entradas inválidas", () => {
+    const product = fromSupabase({
+      ...base,
+      colors_enabled: true,
+      color_options: [
+        { name: "Preto", hex: "#111111", available: true, image: "https://x/1.jpg" },
+        { name: "Sem tom" },
+        { name: "Vermelho", hex: "#b91c1c", available: false, image: "http://inseguro" },
+      ],
+    });
+    expect(product.colorsEnabled).toBe(true);
+    expect(product.colors).toEqual([
+      { name: "Preto", hex: "#111111", available: true, image: "https://x/1.jpg" },
+      { name: "Vermelho", hex: "#b91c1c", available: false, image: null },
+    ]);
   });
   it("outros erros propagam", async () => {
     const sb = fakeClient(

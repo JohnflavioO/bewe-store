@@ -16,18 +16,18 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { useCart } from "@/lib/cart";
+import { cartKey, useCart } from "@/lib/cart";
 import { useQuery } from "@tanstack/react-query";
 import { catalogService } from "@/services";
 import { categoriesOf } from "@/services/catalog";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { User } from "@supabase/supabase-js";
 
-/** Categorias do menu: as cadastradas no catálogo (até 6), na mesma consulta em cache da home. */
+/** Categorias do menu: as cadastradas no catálogo (até 7), na mesma consulta em cache da home. */
 function useNavCategories() {
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: catalogService.list, retry: false });
   return categoriesOf(catalog.data?.products ?? [])
-    .slice(0, 6)
+    .slice(0, 7)
     .map((category) => ({ label: category, search: { categoria: category } }));
 }
 
@@ -50,6 +50,11 @@ export function Logo({ onLight = false }: { onLight?: boolean }) {
     </Link>
   );
 }
+
+/** Itens do menu de categorias: maiúsculas, legíveis e com sublinhado no ativo. */
+const navLink =
+  "inline-flex items-center gap-2 border-b-2 border-transparent px-3.5 py-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-graphite transition hover:border-brand hover:text-brand";
+const navLinkActive = "!border-brand text-brand";
 
 const linkBase =
   "relative rounded-md px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
@@ -151,6 +156,12 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <div className="bg-graphite text-graphite-foreground">
+        <p className="mx-auto flex max-w-7xl items-center justify-center gap-2 px-4 py-2 text-center text-xs font-medium tracking-wide sm:text-[13px]">
+          <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+          Compra segura · Enviamos para todo o Brasil
+        </p>
+      </div>
       <header className="sticky top-0 z-30 shadow-sm">
         <div className="bg-sand text-graphite">
           <div className="mx-auto flex min-h-[76px] max-w-7xl items-center gap-5 px-4 py-3 sm:px-6 lg:gap-8">
@@ -234,32 +245,34 @@ export function SiteShell({ children }: { children: ReactNode }) {
               </button>
             </div>
           </div>
-          <div className="border-t border-graphite/10 bg-brand-soft">
+          <div className="border-t border-graphite/10 bg-white">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-              <Link
-                to="/catalogo"
-                className="hidden h-11 items-center gap-2 text-xs font-semibold text-graphite/90 transition hover:text-brand md:flex"
-              >
-                <Menu className="size-4" /> Departamentos
-              </Link>
               <nav
                 aria-label="Principal"
-                className="hidden min-h-11 flex-1 items-center justify-end gap-1 md:flex"
+                className="hidden min-h-12 flex-1 flex-wrap items-center justify-center gap-x-1 md:flex"
               >
+                <Link
+                  to="/"
+                  activeOptions={{ exact: true }}
+                  className={navLink}
+                  activeProps={{ className: navLinkActive }}
+                >
+                  <Menu className="size-4" aria-hidden="true" /> Início
+                </Link>
                 {nav.map((n) => (
                   <Link
                     key={n.label}
                     to="/catalogo"
                     search={n.search}
-                    className="rounded-md px-3 py-2 text-xs font-semibold text-graphite/90 transition hover:bg-graphite/5 hover:text-brand"
-                    activeProps={{
-                      className:
-                        "rounded-md bg-graphite/10 px-3 py-2 text-xs font-semibold text-brand",
-                    }}
+                    className={navLink}
+                    activeProps={{ className: navLinkActive }}
                   >
                     {n.label}
                   </Link>
                 ))}
+                <Link to="/catalogo" className={navLink}>
+                  Ver tudo
+                </Link>
               </nav>
               <form action="/catalogo" method="get" className="flex min-w-0 flex-1 py-2 md:hidden">
                 <input
@@ -395,7 +408,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   </div>
                   <ul className="divide-y divide-slate-100">
                     {items.map((item) => (
-                      <li key={item.slug} className="flex gap-3 py-5">
+                      <li key={cartKey(item)} className="flex gap-3 py-5">
                         <div className="size-20 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
                           {item.image ? (
                             <img
@@ -418,6 +431,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
                           >
                             {item.name}
                           </Link>
+                          {item.color && (
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              Cor: {item.color}
+                            </p>
+                          )}
                           <p className="mt-1 text-xs text-slate-500">
                             Preço e disponibilidade confirmados no checkout
                           </p>
@@ -427,7 +445,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                                 type="button"
                                 aria-label="Diminuir quantidade"
                                 disabled={item.qty <= 1}
-                                onClick={() => setQty(item.slug, item.qty - 1)}
+                                onClick={() => setQty(cartKey(item), item.qty - 1)}
                                 className="grid size-9 place-items-center text-slate-600 hover:bg-slate-50 disabled:opacity-30"
                               >
                                 <Minus className="size-3.5" />
@@ -439,7 +457,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                                 type="button"
                                 aria-label="Aumentar quantidade"
                                 disabled={item.maxQty != null && item.qty >= item.maxQty}
-                                onClick={() => setQty(item.slug, item.qty + 1)}
+                                onClick={() => setQty(cartKey(item), item.qty + 1)}
                                 className="grid size-9 place-items-center text-slate-600 hover:bg-slate-50 disabled:opacity-30"
                               >
                                 <Plus className="size-3.5" />
@@ -447,7 +465,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                             </div>
                             <button
                               type="button"
-                              onClick={() => remove(item.slug)}
+                              onClick={() => remove(cartKey(item))}
                               className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 transition hover:text-red-600"
                             >
                               <Trash2 className="size-3.5" /> Remover

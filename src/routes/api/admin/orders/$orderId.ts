@@ -78,7 +78,7 @@ export const Route = createFileRoute("/api/admin/orders/$orderId")({
         const [{ data: items, error: itemsError }, { data: userResult }] = await Promise.all([
           auth.admin
             .from("order_items")
-            .select("id,product_id,name_snapshot,unit_price,qty")
+            .select("*")
             .eq("order_id", params.orderId)
             .order("name_snapshot"),
           auth.admin.auth.admin.getUserById(order.user_id),

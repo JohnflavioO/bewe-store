@@ -32,7 +32,7 @@ export type RecoverableOrder = OrderPaymentFields & {
   total: number;
   customer_name?: string | null;
   customer_phone?: string | null;
-  order_items?: { name_snapshot: string; qty: number }[] | null;
+  order_items?: { name_snapshot: string; qty: number; color?: string | null }[] | null;
 };
 
 /** Janela em que vale lembrar o cliente: depois de 30 min (tempo de pagar) e até 7 dias. */
@@ -75,7 +75,7 @@ export function recoveryMessage(order: RecoverableOrder, storeName = "Bewê") {
   const NL = String.fromCharCode(10);
   const firstName = (order.customer_name ?? "").trim().split(" ")[0];
   const items = (order.order_items ?? [])
-    .map((item) => `${item.qty}× ${item.name_snapshot}`)
+    .map((item) => `${item.qty}× ${item.name_snapshot}${item.color ? ` (cor ${item.color})` : ""}`)
     .join(", ");
   const total = Number(order.total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   return [

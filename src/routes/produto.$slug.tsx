@@ -7,15 +7,7 @@ import {
   Maximize2,
   X,
   ZoomIn,
-  Zap,
-  Sun,
-  Thermometer,
-  Palette,
-  Scale,
-  Lightbulb,
-  TrendingUp,
-  BadgePercent,
-  CheckCircle2,
+  Ruler,
   ShoppingCart,
   ArrowRight,
   ShoppingBag,
@@ -35,7 +27,7 @@ import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
 import { canSell } from "@/lib/cart";
 import { catalogService } from "@/services";
-import { formatPrice, slugifyProductName } from "@/services/catalog";
+import { formatPrice, slugifyProductName, type ProductColor } from "@/services/catalog";
 
 const productQueryKey = (slug: string) => ["product", slug] as const;
 
@@ -170,15 +162,45 @@ function ProductPage() {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [purchaseQty, setPurchaseQty] = useState(1);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  /** Cor escolhida (produtos com escolha de cor) e a foto dela, quando não está na galeria. */
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
+  const [colorImage, setColorImage] = useState<string | null>(null);
   /** Posição inicial do toque, para trocar de foto deslizando o dedo. */
   const touchX = useRef<number | null>(null);
   const images = q.data?.product?.images?.filter(Boolean) ?? [];
-  const activeImage = images[activeImageIndex] ?? images[0];
+  const activeImage = colorImage ?? images[activeImageIndex] ?? images[0];
+  const colorOptions: ProductColor[] = q.data?.product?.colorsEnabled
+    ? (q.data.product.colors ?? [])
+    : [];
+  /** Navegar pela galeria volta às fotos do produto. */
+  const clearColorImageThen = (next: (i: number) => number) => {
+    setColorImage(null);
+    setActiveImageIndex(next);
+  };
+  const chooseColor = (color: ProductColor) => {
+    if (!color.available) return;
+    setSelectedColor(color.name);
+    if (color.image) {
+      const index = images.indexOf(color.image);
+      if (index >= 0) {
+        setActiveImageIndex(index);
+        setColorImage(null);
+      } else setColorImage(color.image);
+    }
+  };
   useEffect(() => {
     setActiveImageIndex(0);
     setLightboxOpen(false);
     setPurchaseQty(1);
+    setSelectedColor(null);
+    setColorImage(null);
   }, [slug]);
+  // Já começa com a primeira cor disponível marcada, como nas lojas de óculos.
+  useEffect(() => {
+    if (selectedColor || colorOptions.length === 0) return;
+    const first = colorOptions.find((c) => c.available);
+    if (first) chooseColor(first);
+  }, [colorOptions.length, slug]); // eslint-disable-line react-hooks/exhaustive-deps
   const viewed = q.data?.product ?? null;
   useEffect(() => {
     if (viewed)
@@ -198,9 +220,9 @@ function ProductPage() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setLightboxOpen(false);
       if (event.key === "ArrowRight")
-        setActiveImageIndex((index) => (index + 1) % Math.max(images.length, 1));
+        clearColorImageThen((index) => (index + 1) % Math.max(images.length, 1));
       if (event.key === "ArrowLeft")
-        setActiveImageIndex(
+        clearColorImageThen(
           (index) => (index - 1 + Math.max(images.length, 1)) % Math.max(images.length, 1),
         );
     };
@@ -243,77 +265,42 @@ function ProductPage() {
       return { products: ranked.slice(0, 4) };
     },
   });
-  // Destaques usam primeiro especificações cadastradas; a descrição só é usada quando
-  // o valor aparece junto de um rótulo/contexto técnico explícito.
-  const highlights = (() => {
-    if (!p) return [];
-    const result: { label: string; value: string; icon: typeof Zap }[] = [];
-    const add = (label: string, value: string | undefined, icon: typeof Zap) => {
-      const clean = value?.trim();
-      if (
-        clean &&
-        !/^(não informado|n\/a|-)$/i.test(clean) &&
-        !result.some((item) => item.label === label)
-      ) {
-        result.push({ label, value: clean, icon });
-      }
-    };
-    const specs = p.specs ?? [];
-    const findSpec = (pattern: RegExp) => specs.find((item) => pattern.test(item.label))?.value;
-    add("Potência", findSpec(/pot[eê]ncia nominal|pot[eê]ncia de sa[ií]da|pot[eê]ncia\b/i), Zap);
-    add("Iluminância", findSpec(/ilumin[aâ]ncia|lux/i), Sun);
-    add("Temperatura de cor", findSpec(/temperatura de cor|cct/i), Thermometer);
-    add("Qualidade de cor", findSpec(/\bcri\b|\bra\b|\btlci\b|\bssi\b|tm.?30/i), Palette);
-    add("Peso", findSpec(/peso|weight/i), Scale);
-    add(
-      "Tipo de iluminação",
-      findSpec(/tipo de ilumina[cç][aã]o|fonte de luz|light source/i),
-      Lightbulb,
-    );
-
-    const description = p.description ?? "";
-    const addFromDescription = (label: string, pattern: RegExp, icon: typeof Zap) => {
-      if (result.some((item) => item.label === label)) return;
-      const match = description.match(pattern);
-      if (match?.[1]) add(label, match[1].replace(/\s+/g, " ").trim(), icon);
-    };
-    addFromDescription(
-      "Potência",
-      /(?:pot[eê]ncia nominal|pot[eê]ncia de sa[ií]da)\s*(?:de|:|=)?\s*(\d+(?:[.,]\d+)?\s*(?:W|watts?)\b)/i,
-      Zap,
-    );
-    addFromDescription(
-      "Iluminância",
-      /((?:at[eé]\s*)?\d[\d.,]*\s*lux\s*(?:a|at)\s*\d+(?:[.,]\d+)?\s*m\b[^.;]*)/i,
-      Sun,
-    );
-    addFromDescription(
-      "Temperatura de cor",
-      /(?:faixa|intervalo|temperatura de cor)\s*(?:de)?\s*(\d[\d.,]*\s*(?:–|-|a)\s*\d[\d.,]*\s*K\b[^.;]*)/i,
-      Thermometer,
-    );
-    const colorMetrics = [
-      ["CRI", /\bCRI\s*[:=]?\s*\d{2,3}\+?\b/i],
-      ["TLCI", /\bTLCI\s*[:=]?\s*\d{2,3}\+?\b/i],
-      ["SSI", /\bSSI\s*[:=]?\s*\d{2,3}\s*\/\s*\d{2,3}\b/i],
-      ["TM-30", /\bTM\s*[- ]?30\s*\d{2,3}\s*\/\s*\d{2,3}\b/i],
-    ]
-      .map(([label, pattern]) => {
-        const match = description.match(pattern as RegExp);
-        return match ? match[0].replace(/\s+/g, " ").trim() : null;
-      })
-      .filter(Boolean);
-    if (!result.some((item) => item.label === "Qualidade de cor") && colorMetrics.length) {
-      add("Qualidade de cor", colorMetrics.join(" · "), Palette);
+  // Ficha técnica: medidas e materiais cadastrados como especificações (ex.: "Largura da lente").
+  const specs = (p?.specs ?? []).filter((item) => item.label.trim() && item.value.trim());
+  const needsColor = colorOptions.length > 0;
+  const colorChoice = colorOptions.find((c) => c.name === selectedColor) ?? null;
+  const addToCart = () => {
+    if (!p) return;
+    if (needsColor && !colorChoice) {
+      toast.error("Escolha a cor antes de adicionar ao carrinho.");
+      return;
     }
-    addFromDescription(
-      "Peso",
-      /(?:peso(?: l[ií]quido)?|net weight|weight)\s*[:=]?\s*(\d+(?:[.,]\d+)?\s*(?:kg|g)\b)/i,
-      Scale,
-    );
-    addFromDescription("Tipo de iluminação", /\b(LED|RGBWW|RGB|Bi-Color|bicolor)\b/i, Lightbulb);
-    return result.slice(0, 6);
-  })();
+    if (
+      cart.add({
+        slug: p.slug,
+        name: p.name,
+        image: colorChoice?.image ?? p.images[0] ?? null,
+        maxQty: p.stock,
+        qty: purchaseQty,
+        color: colorChoice?.name ?? null,
+      })
+    ) {
+      toast.success(
+        `${purchaseQty} ${purchaseQty === 1 ? "unidade adicionada" : "unidades adicionadas"} ao carrinho${colorChoice ? ` (cor ${colorChoice.name})` : ""}`,
+      );
+      trackAddToCart(
+        {
+          id: p.slug,
+          name: p.name,
+          price: p.customerPrice,
+          quantity: purchaseQty,
+          category: p.category,
+          brand: p.brand,
+        },
+        p.currency ?? "BRL",
+      );
+    } else toast.error("A quantidade solicitada ultrapassa o estoque disponível.");
+  };
 
   return (
     <SiteShell>
@@ -374,7 +361,7 @@ function ProductPage() {
                     )
                       return;
                     event.preventDefault();
-                    setActiveImageIndex(
+                    clearColorImageThen(
                       (i) => (i + (end < start ? 1 : -1) + images.length) % images.length,
                     );
                   }}
@@ -408,7 +395,7 @@ function ProductPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        setActiveImageIndex((i) => (i - 1 + images.length) % images.length)
+                        clearColorImageThen((i) => (i - 1 + images.length) % images.length)
                       }
                       aria-label="Imagem anterior"
                       className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/70 bg-white/95 text-slate-800 shadow-md transition hover:scale-105 hover:bg-white"
@@ -417,7 +404,7 @@ function ProductPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setActiveImageIndex((i) => (i + 1) % images.length)}
+                      onClick={() => clearColorImageThen((i) => (i + 1) % images.length)}
                       aria-label="Próxima imagem"
                       className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/70 bg-white/95 text-slate-800 shadow-md transition hover:scale-105 hover:bg-white"
                     >
@@ -439,17 +426,20 @@ function ProductPage() {
                       <button
                         key={src + index}
                         type="button"
-                        onClick={() => setActiveImageIndex(index)}
+                        onClick={() => {
+                          setColorImage(null);
+                          setActiveImageIndex(index);
+                        }}
                         aria-label={`Ver imagem ${index + 1}`}
-                        aria-pressed={activeImageIndex === index}
-                        className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl sm:h-24 sm:w-24 sm:rounded-2xl bg-muted/35 p-1 transition sm:h-24 sm:w-24 ${activeImageIndex === index ? "ring-2 ring-brand ring-offset-2 ring-offset-background" : "opacity-75 hover:opacity-100"}`}
+                        aria-pressed={!colorImage && activeImageIndex === index}
+                        className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl sm:h-24 sm:w-24 sm:rounded-2xl bg-muted/35 p-1 transition sm:h-24 sm:w-24 ${!colorImage && activeImageIndex === index ? "ring-2 ring-brand ring-offset-2 ring-offset-background" : "opacity-75 hover:opacity-100"}`}
                       >
                         <ProductImage
                           src={src}
                           alt={`${p.name} — imagem ${index + 1}`}
                           className="h-full w-full rounded-lg object-contain"
                         />
-                        {activeImageIndex === index && (
+                        {!colorImage && activeImageIndex === index && (
                           <span className="absolute inset-x-1 bottom-1 h-0.5 rounded-full bg-brand" />
                         )}
                       </button>
@@ -470,24 +460,18 @@ function ProductPage() {
             >
               <section className="rounded-2xl bg-card/60 p-4 sm:p-6 lg:mt-6">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
-                    <Maximize2 className="h-5 w-5" />
-                  </span>
                   <div>
                     <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">
-                      Conheça o equipamento
+                      Sobre o produto
                     </p>
-                    <h2 className="mt-1 text-xl font-bold">Descrição do produto</h2>
+                    <h2 className="mt-1 text-xl font-bold">Descrição</h2>
                   </div>
                 </div>
                 <div className="mt-5 space-y-4 text-sm leading-7 text-foreground/80">
                   {(
                     p.description ||
-                    "Consulte nossa equipe para mais informações sobre este produto."
+                    "Fale com a nossa equipe para mais informações sobre este produto."
                   )
-                    .split(/(?<=[.!?])\s+/)
-                    .slice(0, 2)
-                    .join(" ")
                     .split(/\n\s*\n/)
                     .map((paragraph, index) =>
                       paragraph.trim() ? (
@@ -499,39 +483,35 @@ function ProductPage() {
                 </div>
               </section>
 
-              {highlights.length > 0 && (
+              {specs.length > 0 && (
                 <section
                   className="mt-6 rounded-2xl bg-card/60 p-4 sm:p-6"
-                  aria-label="Principais características"
+                  aria-labelledby="product-specs-heading"
                 >
                   <div className="flex items-center gap-3">
                     <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand/10 text-brand">
-                      <Zap className="h-5 w-5" />
+                      <Ruler className="h-5 w-5" />
                     </span>
                     <div>
                       <p className="text-xs font-bold uppercase tracking-[0.15em] text-brand">
-                        Resumo técnico
+                        Ficha técnica
                       </p>
-                      <h2 className="mt-1 text-lg font-bold">Principais características</h2>
+                      <h2 id="product-specs-heading" className="mt-1 text-lg font-bold">
+                        Medidas e detalhes
+                      </h2>
                     </div>
                   </div>
-                  <dl className="mt-4 grid grid-cols-2 gap-3">
-                    {highlights.map(({ label, value, icon: Icon }) => (
-                      <div key={label} className="min-w-0 rounded-xl bg-muted/45 p-3.5">
-                        <dt className="flex items-center gap-1.5 text-xs leading-5 text-muted-foreground">
-                          <Icon className="h-3.5 w-3.5 shrink-0 text-brand" />
-                          {label}
-                        </dt>
-                        <dd className="mt-1 break-words text-sm font-semibold leading-5 text-foreground">
-                          {value}
-                        </dd>
+                  <dl className="mt-4 divide-y divide-border/70">
+                    {specs.map((item) => (
+                      <div
+                        key={item.label}
+                        className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 py-2.5 text-sm"
+                      >
+                        <dt className="font-semibold text-foreground">{item.label}</dt>
+                        <dd className="text-muted-foreground">{item.value}</dd>
                       </div>
                     ))}
                   </dl>
-                  <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                    Resumo baseado nas especificações cadastradas e nos dados explicitamente
-                    identificados na descrição.
-                  </p>
                 </section>
               )}
             </section>
@@ -550,10 +530,7 @@ function ProductPage() {
                 )}
                 <div className="mt-5 border-b border-border/70 pb-5 pt-3">
                   <>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Preço para cliente final
-                    </p>
-                    <p className="mt-1 font-display text-4xl font-bold text-foreground">
+                    <p className="font-display text-4xl font-bold text-foreground">
                       {priceLabel(p)}
                     </p>
                     {loyaltyEarn > 0 && (
@@ -582,6 +559,46 @@ function ProductPage() {
                       ? "Sem estoque no momento"
                       : `${p.stock} ${p.stock === 1 ? "unidade disponível" : "unidades disponíveis"}`}
                   </p>
+                )}
+                {needsColor && (
+                  <fieldset className="mt-5">
+                    <legend className="text-sm font-semibold">
+                      Cor:{" "}
+                      <span className="font-normal text-muted-foreground">
+                        {colorChoice?.name ?? "escolha uma opção"}
+                      </span>
+                    </legend>
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      {colorOptions.map((color) => {
+                        const active = color.name === selectedColor;
+                        return (
+                          <button
+                            key={color.name}
+                            type="button"
+                            onClick={() => chooseColor(color)}
+                            disabled={!color.available}
+                            aria-pressed={active}
+                            title={color.available ? color.name : `${color.name} (esgotada)`}
+                            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                              active
+                                ? "border-brand bg-brand-soft font-semibold text-foreground ring-1 ring-brand"
+                                : color.available
+                                  ? "border-border bg-white text-foreground hover:border-brand"
+                                  : "cursor-not-allowed border-border bg-muted/40 text-muted-foreground line-through opacity-70"
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="size-5 shrink-0 rounded-full border border-black/15 shadow-inner"
+                              style={{ backgroundColor: color.hex }}
+                            />
+                            {color.name}
+                            {!color.available && <span className="sr-only"> (esgotada)</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
                 )}
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-start">
                   <div className="w-full sm:w-32">
@@ -635,35 +652,12 @@ function ProductPage() {
                     className="h-12 min-h-12 w-full min-w-0 flex-1 whitespace-normal rounded-xl px-4 text-center text-sm font-bold leading-tight shadow-sm transition-all hover:-translate-y-0.5 sm:mt-[1.625rem] bg-graphite text-graphite-foreground hover:bg-brand hover:text-brand-foreground sm:text-base"
                     size="lg"
                     disabled={
-                      !canSell(p) || purchaseQty < 1 || (p.stock != null && purchaseQty > p.stock)
+                      !canSell(p) ||
+                      purchaseQty < 1 ||
+                      (p.stock != null && purchaseQty > p.stock) ||
+                      (needsColor && !colorChoice)
                     }
-                    onClick={() => {
-                      if (
-                        cart.add({
-                          slug: p.slug,
-                          name: p.name,
-                          image: p.images[0] ?? null,
-                          maxQty: p.stock,
-                          qty: purchaseQty,
-                        })
-                      ) {
-                        toast.success(
-                          `${purchaseQty} ${purchaseQty === 1 ? "unidade adicionada" : "unidades adicionadas"} ao carrinho`,
-                        );
-                        trackAddToCart(
-                          {
-                            id: p.slug,
-                            name: p.name,
-                            price: p.customerPrice,
-                            quantity: purchaseQty,
-                            category: p.category,
-                            brand: p.brand,
-                          },
-                          p.currency ?? "BRL",
-                        );
-                      } else
-                        toast.error("A quantidade solicitada ultrapassa o estoque disponível.");
-                    }}
+                    onClick={addToCart}
                   >
                     {!canSell(p) ? (
                       "Indisponível"
@@ -723,7 +717,7 @@ function ProductPage() {
                   Produtos relacionados
                 </h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Outras opções que podem combinar com seu projeto.
+                  Outros modelos que combinam com você.
                 </p>
               </div>
               <Link
@@ -795,7 +789,7 @@ function ProductPage() {
                 type="button"
                 onClick={(event) => {
                   event.stopPropagation();
-                  setActiveImageIndex((i) => (i - 1 + images.length) % images.length);
+                  clearColorImageThen((i) => (i - 1 + images.length) % images.length);
                 }}
                 aria-label="Imagem anterior"
                 className="absolute left-3 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 sm:left-6"
@@ -818,7 +812,7 @@ function ProductPage() {
                 type="button"
                 onClick={(event) => {
                   event.stopPropagation();
-                  setActiveImageIndex((i) => (i + 1) % images.length);
+                  clearColorImageThen((i) => (i + 1) % images.length);
                 }}
                 aria-label="Próxima imagem"
                 className="absolute right-3 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 sm:right-6"
@@ -863,34 +857,12 @@ function ProductPage() {
             <Button
               className="h-12 shrink-0 rounded-xl bg-graphite px-5 text-graphite-foreground hover:bg-brand hover:text-brand-foreground"
               disabled={
-                !canSell(p) || purchaseQty < 1 || (p.stock != null && purchaseQty > p.stock)
+                !canSell(p) ||
+                purchaseQty < 1 ||
+                (p.stock != null && purchaseQty > p.stock) ||
+                (needsColor && !colorChoice)
               }
-              onClick={() => {
-                if (
-                  cart.add({
-                    slug: p.slug,
-                    name: p.name,
-                    image: p.images[0] ?? null,
-                    maxQty: p.stock,
-                    qty: purchaseQty,
-                  })
-                ) {
-                  toast.success(
-                    `${purchaseQty} ${purchaseQty === 1 ? "unidade adicionada" : "unidades adicionadas"} ao carrinho`,
-                  );
-                  trackAddToCart(
-                    {
-                      id: p.slug,
-                      name: p.name,
-                      price: p.customerPrice,
-                      quantity: purchaseQty,
-                      category: p.category,
-                      brand: p.brand,
-                    },
-                    p.currency ?? "BRL",
-                  );
-                } else toast.error("A quantidade solicitada ultrapassa o estoque disponível.");
-              }}
+              onClick={addToCart}
             >
               Adicionar ao carrinho
             </Button>

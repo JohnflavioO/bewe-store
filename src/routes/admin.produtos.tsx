@@ -16,8 +16,10 @@ import {
   X,
 } from "lucide-react";
 import { saveProductWithGallery } from "@/lib/productSave";
+import { validateColors } from "@/lib/productColors";
+import { ProductColorsEditor } from "@/components/portal/ProductColorsEditor";
 import { createSupabaseCatalog, type SupabaseCatalogProduct } from "@/services/supabaseCatalog";
-import { categoriesOf, filterCatalog, formatPrice } from "@/services/catalog";
+import { categoriesOf, filterCatalog, formatPrice, type ProductColor } from "@/services/catalog";
 import { EmptyState, ErrorState, LoadingState } from "@/components/shop/states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,6 +54,10 @@ type ProductForm = {
   lengthCm: string;
   stockConfirmed: boolean;
   status: "draft" | "published";
+  colorsEnabled: boolean;
+  colors: ProductColor[];
+  /** O produto já tinha cores salvas: ao desligar tudo, grava a remoção. */
+  hadColors?: boolean;
 };
 
 const emptyForm: ProductForm = {
@@ -70,6 +76,8 @@ const emptyForm: ProductForm = {
   lengthCm: "",
   stockConfirmed: false,
   status: "draft",
+  colorsEnabled: false,
+  colors: [],
 };
 
 const priceNumber = (v: string): number | null => {
@@ -116,6 +124,7 @@ function ProductsPage() {
         if (file.size > 8 * 1024 * 1024)
           throw new Error(`A imagem "${file.name}" ultrapassa o limite de 8 MB.`);
       }
+      const colorOptions = validateColors(f.colorsEnabled, f.colors);
       const stock = f.stock.trim() === "" ? null : Number(f.stock);
       if (stock !== null && (!Number.isInteger(stock) || stock < 0))
         throw new Error("Estoque disponível deve ser um número inteiro maior ou igual a zero.");
@@ -155,6 +164,10 @@ function ProductsPage() {
         imageFiles: f.imageFiles,
         stock,
         stockConfirmed: f.stockConfirmed,
+        // Só grava cores quando o lojista usou o recurso (não exige a migration de cores antes).
+        ...(f.colorsEnabled || colorOptions.length > 0 || f.hadColors
+          ? { colors: { enabled: f.colorsEnabled, options: colorOptions } }
+          : {}),
       });
     },
     onSuccess: async () => {
@@ -197,6 +210,9 @@ function ProductsPage() {
       lengthCm: p.lengthCm == null ? "" : String(p.lengthCm),
       stockConfirmed: p.stockConfirmed,
       status: p.status,
+      colorsEnabled: p.colorsEnabled,
+      colors: p.colors.map((c) => ({ ...c })),
+      hadColors: p.colorsEnabled || p.colors.length > 0,
     });
 
   const field = (key: Exclude<keyof ProductForm, "id" | "status">, value: string) =>
@@ -664,6 +680,14 @@ function ProductsPage() {
                 </p>
               )}
             </div>
+            <ProductColorsEditor
+              enabled={form.colorsEnabled}
+              colors={form.colors}
+              galleryImages={form.images}
+              onChange={({ enabled, colors }) =>
+                setForm((old) => (old ? { ...old, colorsEnabled: enabled, colors } : old))
+              }
+            />
             <div className="space-y-1.5 md:col-span-2">
               <Label htmlFor="product-description">Descrição</Label>
               <textarea

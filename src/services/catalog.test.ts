@@ -14,6 +14,8 @@ const product = (over: Partial<CatalogProduct>): CatalogProduct => ({
   stock: null,
   customerPrice: 129.9,
   currency: "BRL",
+  colorsEnabled: false,
+  colors: [],
   ...over,
 });
 

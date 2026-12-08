@@ -15,7 +15,8 @@ import { EmptyState, ErrorState } from "@/components/shop/states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useCart } from "@/lib/cart";
+import { cartKey, useCart } from "@/lib/cart";
+import { sumByProduct } from "@/lib/quoteItems";
 import { orderService } from "@/services";
 import { getSupabase } from "@/lib/supabase";
 import { useCartPricing } from "@/lib/useCartPricing";
@@ -142,7 +143,10 @@ function Checkout() {
         },
         body: JSON.stringify({
           cep: delivery.cep,
-          items: items.map((i) => ({ product_id: i.slug, qty: i.qty })),
+          items: sumByProduct(items.map((i) => ({ id: i.slug, qty: i.qty }))).map((i) => ({
+            product_id: i.id,
+            qty: i.qty,
+          })),
         }),
       });
       const result = (await response.json().catch(() => ({}))) as {
@@ -414,7 +418,7 @@ function Checkout() {
                     {items.map((item) => {
                       const line = pricing.lineFor(item);
                       return (
-                        <li key={item.slug} className="flex items-center gap-3 py-3">
+                        <li key={cartKey(item)} className="flex items-center gap-3 py-3">
                           <div className="size-14 shrink-0 overflow-hidden rounded-lg border bg-white">
                             <ProductImage
                               src={pricing.imageFor(item)}
@@ -426,6 +430,9 @@ function Checkout() {
                             <p className="line-clamp-2 text-sm font-semibold leading-5">
                               {item.name}
                             </p>
+                            {item.color && (
+                              <p className="text-xs text-muted-foreground">Cor: {item.color}</p>
+                            )}
                             <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                               {item.qty} × {line ? formatPrice(line.unitPrice, line.currency) : "—"}
                             </p>

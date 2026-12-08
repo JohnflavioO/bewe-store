@@ -242,7 +242,7 @@ export const Route = createFileRoute("/api/shipping")({
               delivery_days: null,
               description:
                 [config.pickup.address, config.pickup.instructions].filter(Boolean).join(" · ") ||
-                "Armazém Sanco",
+                config.pickup.name,
               quote_token: "",
             });
           const quoteSecret = process.env["SHIPPING_QUOTE_SECRET"] || serviceRoleKey;

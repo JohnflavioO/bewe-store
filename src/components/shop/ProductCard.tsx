@@ -199,9 +199,9 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
         disabled={favoriteMutation.isPending}
         aria-label={favorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
         title={favorite ? "Remover dos favoritos" : "Salvar nos favoritos"}
-        className="absolute left-3.5 top-3.5 z-20 grid size-8 place-items-center sm:left-5 sm:top-5 sm:size-9 rounded-full border border-slate-200 bg-white/95 text-slate-600 shadow-sm transition hover:scale-105 hover:text-[#ff681f] disabled:opacity-50"
+        className="absolute left-3.5 top-3.5 z-20 grid size-8 place-items-center sm:left-5 sm:top-5 sm:size-9 rounded-full border border-slate-200 bg-white/95 text-slate-600 shadow-sm transition hover:scale-105 hover:text-brand disabled:opacity-50"
       >
-        <Heart className={favorite ? "size-4 fill-[#ff681f] text-[#ff681f]" : "size-4"} />
+        <Heart className={favorite ? "size-4 fill-brand text-brand" : "size-4"} />
       </button>
       <button
         type="button"

@@ -36,7 +36,7 @@ type FeedItem = {
   demo: boolean;
 };
 
-const VISITOR_KEY_STORAGE = "mci-storefront-notification-visitor-v1";
+const VISITOR_KEY_STORAGE = "bewe-storefront-notification-visitor-v1";
 function getVisitorKey() {
   try {
     const existing = window.localStorage.getItem(VISITOR_KEY_STORAGE);
@@ -185,7 +185,7 @@ export function StorefrontNotifications() {
         (item) =>
           !dismissed.includes(item.id) &&
           !campaignDismissedIds.includes(item.id) &&
-          !getSessionFlag(`mci-notification-clicked-${item.id}`) &&
+          !getSessionFlag(`bewe-notification-clicked-${item.id}`) &&
           (item.source === "sale" || approvedIds.includes(item.id)),
       ),
     [feed, dismissed, approvedIds, campaignDismissedIds],
@@ -234,7 +234,7 @@ export function StorefrontNotifications() {
 
   useEffect(() => {
     if (!current) return;
-    const impressionKey = `mci-notification-impression-${current.id}`;
+    const impressionKey = `bewe-notification-impression-${current.id}`;
     if (!getSessionFlag(impressionKey)) setSessionFlag(impressionKey);
     const delay = Math.max(15, Math.min(180, current.interval_seconds)) * 1000;
     const timer = window.setTimeout(
@@ -275,7 +275,7 @@ export function StorefrontNotifications() {
     setIndex((value) => (visibleFeed.length > 1 ? (value + 1) % (visibleFeed.length - 1) : 0));
   };
   const click = () => {
-    setSessionFlag(`mci-notification-clicked-${current.id}`);
+    setSessionFlag(`bewe-notification-clicked-${current.id}`);
     setDismissed((previous) =>
       previous.includes(current.id) ? previous : [...previous, current.id],
     );
@@ -345,7 +345,7 @@ export function StorefrontNotifications() {
                   ? "Pedido com pagamento confirmado"
                   : current.demo
                     ? "Conteúdo ilustrativo"
-                    : "Cinee"}
+                    : "Bewê"}
               </p>
             )}
           </div>

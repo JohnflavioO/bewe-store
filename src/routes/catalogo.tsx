@@ -21,15 +21,15 @@ export const Route = createFileRoute("/catalogo")({
   }),
   head: () => ({
     meta: [
-      { title: "Catálogo | Cinee" },
+      { title: "Catálogo | Bewê" },
       {
         name: "description",
-        content: "Pesquise e filtre os produtos da MCI por categoria e disponibilidade.",
+        content: "Pesquise e filtre os produtos da Bewê por categoria e disponibilidade.",
       },
-      { property: "og:title", content: "Catálogo | Cinee" },
+      { property: "og:title", content: "Catálogo | Bewê" },
       {
         property: "og:description",
-        content: "Pesquise e filtre os produtos da MCI por categoria e disponibilidade.",
+        content: "Pesquise e filtre os produtos da Bewê por categoria e disponibilidade.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

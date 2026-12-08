@@ -11,10 +11,10 @@ import { formatPrice } from "@/services/catalog";
 export const Route = createFileRoute("/carrinho")({
   head: () => ({
     meta: [
-      { title: "Carrinho | Cinee" },
-      { name: "description", content: "Revise os itens do seu carrinho na Cinee." },
-      { property: "og:title", content: "Carrinho | Cinee" },
-      { property: "og:description", content: "Revise os itens do seu carrinho na Cinee." },
+      { title: "Carrinho | Bewê" },
+      { name: "description", content: "Revise os itens do seu carrinho na Bewê." },
+      { property: "og:title", content: "Carrinho | Bewê" },
+      { property: "og:description", content: "Revise os itens do seu carrinho na Bewê." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -35,7 +35,7 @@ function CartPage() {
             <ShoppingBag className="size-6" aria-hidden />
           </span>
           <div>
-            <p className="text-xs font-bold uppercase tracking-[.16em] text-brand">Cinee</p>
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-brand">Bewê</p>
             <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Seu carrinho</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {count} {count === 1 ? "unidade selecionada" : "unidades selecionadas"}

@@ -33,15 +33,15 @@ import {
 export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
-      { title: "Checkout | Cinee" },
+      { title: "Checkout | Bewê" },
       {
         name: "description",
-        content: "Informe entrega e pagamento para finalizar seu pedido MCI.",
+        content: "Informe entrega e pagamento para finalizar seu pedido na Bewê.",
       },
-      { property: "og:title", content: "Checkout | Cinee" },
+      { property: "og:title", content: "Checkout | Bewê" },
       {
         property: "og:description",
-        content: "Informe entrega e pagamento para finalizar seu pedido MCI.",
+        content: "Informe entrega e pagamento para finalizar seu pedido na Bewê.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -232,7 +232,7 @@ function Checkout() {
           !/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$|^[A-Z]{3}-?[0-9]{4}$/.test(pickupData.plate))
       )
         throw new Error(
-          "Para retirar no Armazém Sanco, informe nome completo, CPF válido e placa do veículo.",
+          "Para retirar o pedido, informe nome completo, CPF válido e placa do veículo.",
         );
       if (!data.session?.user)
         throw new Error(
@@ -288,14 +288,14 @@ function Checkout() {
   }, [profile.data]);
   return (
     <SiteShell>
-      <div className="min-h-screen bg-[#f5f6f8]">
+      <div className="min-h-screen bg-secondary">
         <Dialog
           open={authDialogOpen && profile.data?.authenticated === false}
           onOpenChange={setAuthDialogOpen}
         >
           <DialogContent className="max-w-md overflow-hidden rounded-2xl border-0 p-0 shadow-2xl">
-            <div className="bg-gradient-to-br from-[#171a1f] via-[#252a31] to-[#353b44] px-6 py-7 text-white">
-              <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-[#ff681f] shadow-lg shadow-orange-950/30">
+            <div className="bg-gradient-to-br from-graphite via-graphite-soft to-graphite-soft px-6 py-7 text-white">
+              <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-brand shadow-lg shadow-orange-950/30">
                 <LockKeyhole className="size-6" />
               </div>
               <DialogHeader>
@@ -310,7 +310,7 @@ function Checkout() {
             </div>
             <div className="space-y-3 px-6 py-5">
               <div className="flex items-start gap-3 rounded-xl bg-orange-50 p-3 text-sm text-slate-700">
-                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-[#e95712]" />
+                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-brand-strong" />
                 <span>
                   Seu carrinho será mantido. Depois de entrar, você poderá continuar o checkout sem
                   adicionar os produtos novamente.
@@ -319,7 +319,7 @@ function Checkout() {
               <Link
                 to="/entrar"
                 search={{ redirect: "/checkout" }}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#ff681f] px-4 py-3 text-sm font-bold text-white shadow-md shadow-orange-200 transition hover:bg-[#e95712]"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 py-3 text-sm font-bold text-white shadow-md shadow-orange-200 transition hover:bg-brand-strong"
               >
                 Entrar na minha conta <ArrowRight className="size-4" />
               </Link>
@@ -337,10 +337,10 @@ function Checkout() {
           </DialogContent>
         </Dialog>
         <div className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
-          <div className="mb-7 rounded-2xl bg-gradient-to-r from-[#171a1f] to-[#30343b] px-6 py-6 text-white shadow-lg sm:flex sm:items-center sm:justify-between">
+          <div className="mb-7 rounded-2xl bg-gradient-to-r from-graphite to-graphite-soft px-6 py-6 text-white shadow-lg sm:flex sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#ff8a50]">
-                Cinee · Compra segura
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-light">
+                Bewê · Compra segura
               </p>
               <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
                 Finalizar sua compra
@@ -548,7 +548,7 @@ function Checkout() {
                     <Button
                       type="button"
                       variant="default"
-                      className="min-w-52 bg-[#ff681f] text-white shadow-md shadow-orange-200 transition hover:bg-[#e95712]"
+                      className="min-w-52 bg-brand text-white shadow-md shadow-orange-200 transition hover:bg-brand-strong"
                       disabled={
                         !profile.data?.authenticated ||
                         shippingMutation.isPending ||
@@ -578,7 +578,7 @@ function Checkout() {
                           className={
                             "flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors " +
                             (selected
-                              ? "border-[#ff681f] bg-orange-50 ring-2 ring-[#ff681f]/25 shadow-sm"
+                              ? "border-brand bg-orange-50 ring-2 ring-brand/25 shadow-sm"
                               : "border-slate-200 bg-white hover:border-orange-300 hover:bg-orange-50/40")
                           }
                         >
@@ -605,9 +605,7 @@ function Checkout() {
                           <span
                             className={
                               "grid size-11 shrink-0 place-items-center rounded-xl " +
-                              (selected
-                                ? "bg-[#ff681f] text-white"
-                                : "bg-orange-100 text-[#e95712]")
+                              (selected ? "bg-brand text-white" : "bg-orange-100 text-brand-strong")
                             }
                           >
                             {isPickup ? "⌂" : "↗"}
@@ -624,7 +622,7 @@ function Checkout() {
                             </span>
                             <span className="mt-0.5 block text-xs text-muted-foreground">
                               {option.provider === "pickup"
-                                ? "Armazém Sanco"
+                                ? "Retirada no local"
                                 : "Transportadora Jadlog"}
                             </span>
                             {option.delivery_days ? (
@@ -710,7 +708,7 @@ function Checkout() {
                                 <span className="font-semibold">
                                   {chosen ? "Total estimado" : "Total parcial"}
                                 </span>
-                                <span className="text-2xl font-extrabold tabular-nums text-[#e95712]">
+                                <span className="text-2xl font-extrabold tabular-nums text-brand-strong">
                                   {total === null
                                     ? money(summarySubtotal - loyaltyDiscount)
                                     : money(total)}
@@ -728,7 +726,7 @@ function Checkout() {
                     })()}
                   {selectedShipping?.provider === "pickup" && (
                     <div className="mt-4 rounded-xl border border-amber-300/70 bg-amber-50/60 p-4 dark:bg-amber-950/20">
-                      <h3 className="font-semibold">Autorização de entrada — Armazém Sanco</h3>
+                      <h3 className="font-semibold">Autorização de retirada</h3>
                       <p className="mt-1 text-sm text-muted-foreground">
                         O acesso ao local exige identificação prévia. Informe os dados da pessoa que
                         fará a retirada e do veículo.
@@ -787,7 +785,7 @@ function Checkout() {
                         </div>
                       </div>
                       <p className="mt-3 text-xs text-muted-foreground">
-                        Esses dados serão enviados à equipe do Armazém Sanco para autorização de
+                        Esses dados serão enviados à equipe do local de retirada para autorização de
                         acesso e conferência da retirada.
                       </p>
                     </div>
@@ -892,7 +890,7 @@ function Checkout() {
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Você concluirá o pagamento no ambiente oficial da InfinitePay, com Pix ou
-                    cartão. Os dados do pedido ficam registrados na Cinee.
+                    cartão. Os dados do pedido ficam registrados na Bewê.
                   </p>
                 </section>
                 <div className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-3 border-t border-slate-200 bg-white/95 px-4 py-4 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:rounded-2xl sm:border sm:px-5">
@@ -924,7 +922,7 @@ function Checkout() {
                     type="submit"
                     size="lg"
                     disabled={!profile.data?.authenticated || m.isPending || !selectedShipping}
-                    className="min-h-12 min-w-64 bg-[#ff681f] text-white shadow-lg shadow-orange-200 hover:bg-[#e95712]"
+                    className="min-h-12 min-w-64 bg-brand text-white shadow-lg shadow-orange-200 hover:bg-brand-strong"
                   >
                     {m.isPending ? "Preparando seu pagamento…" : "Continuar para pagamento"}
                   </Button>

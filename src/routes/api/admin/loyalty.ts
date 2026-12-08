@@ -140,7 +140,7 @@ export const Route = createFileRoute("/api/admin/loyalty")({
           return Response.json(
             {
               error:
-                "Não foi possível carregar o Cinee Pontos. Confira se o SQL do programa foi aplicado.",
+                "Não foi possível carregar o Bewê Pontos. Confira se o SQL do programa foi aplicado.",
             },
             { status: 503 },
           );

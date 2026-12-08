@@ -11,7 +11,7 @@ import { authService } from "@/services";
 export const Route = createFileRoute("/admin-login")({
   head: () => ({
     meta: [
-      { title: "Acesso administrativo | Cinee" },
+      { title: "Acesso administrativo | Bewê" },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
@@ -33,7 +33,7 @@ function AdminLogin() {
   });
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#101216] px-4 py-10 text-white">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-graphite px-4 py-10 text-white">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(255,102,0,0.16),transparent_45%)]"
@@ -45,26 +45,24 @@ function AdminLogin() {
         >
           <ArrowLeft className="size-4" /> Voltar para a loja pública
         </Link>
-        <section className="rounded-2xl border border-white/10 bg-[#191c21] p-7 shadow-2xl sm:p-9">
+        <section className="rounded-2xl border border-white/10 bg-graphite p-7 shadow-2xl sm:p-9">
           <div className="mb-8 flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-lg bg-[#ff6900] text-lg font-black text-black">
-              M
-            </span>
+            <img src="/bewe-icone.svg" alt="" className="size-11 rounded-lg" />
             <div>
               <p className="font-display text-lg font-bold">
-                MCI <span className="text-[#ff6900]">Xpress</span>
+                Bewê <span className="text-brand">Acessórios</span>
               </p>
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">
                 Central administrativa
               </p>
             </div>
           </div>
-          <div className="mb-6 grid size-12 place-items-center rounded-xl border border-[#ff6900]/25 bg-[#ff6900]/10 text-[#ff6900]">
+          <div className="mb-6 grid size-12 place-items-center rounded-xl border border-brand/25 bg-brand/10 text-brand">
             <ShieldCheck className="size-6" />
           </div>
           <h1 className="font-display text-2xl font-bold tracking-tight">Acesso Super Admin</h1>
           <p className="mt-2 text-sm leading-6 text-white/60">
-            Área restrita à equipe administrativa MCI. Entre com suas credenciais autorizadas.
+            Área restrita à equipe administrativa da Bewê. Entre com suas credenciais autorizadas.
           </p>
           <form
             className="mt-8 space-y-5"
@@ -85,7 +83,7 @@ function AdminLogin() {
                 disabled={mutation.isPending}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="h-11 border-white/15 bg-black/20 text-white placeholder:text-white/35 focus-visible:ring-[#ff6900]/40"
+                className="h-11 border-white/15 bg-black/20 text-white placeholder:text-white/35 focus-visible:ring-brand/40"
                 placeholder="admin@empresa.com.br"
               />
             </div>
@@ -98,7 +96,7 @@ function AdminLogin() {
                 disabled={mutation.isPending}
                 value={password}
                 onChange={setPassword}
-                className="border-white/15 bg-black/20 text-white focus-visible:ring-[#ff6900]/40"
+                className="border-white/15 bg-black/20 text-white focus-visible:ring-brand/40"
                 placeholder="Sua senha"
                 showGenerator={false}
                 showStrength={false}
@@ -107,7 +105,7 @@ function AdminLogin() {
             <div className="-mt-2 text-right">
               <Link
                 to="/recuperar-senha"
-                className="text-sm font-medium text-[#ff8129] underline-offset-4 hover:underline"
+                className="text-sm font-medium text-brand-light underline-offset-4 hover:underline"
               >
                 Esqueci minha senha
               </Link>
@@ -123,7 +121,7 @@ function AdminLogin() {
             )}
             <Button
               type="submit"
-              className="h-11 w-full bg-[#ff6900] font-semibold text-black hover:bg-[#ff8129]"
+              className="h-11 w-full bg-brand font-semibold text-black hover:bg-brand-light"
               disabled={mutation.isPending}
             >
               {mutation.isPending ? (

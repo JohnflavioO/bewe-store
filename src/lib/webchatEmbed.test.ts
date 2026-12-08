@@ -47,7 +47,7 @@ describe("installWebchat", () => {
     const parsed = parseWebchatEmbed(SNIPPET);
     expect(installWebchat(parsed)).toBe(true);
     expect(installWebchat(parsed)).toBe(false);
-    const scripts = document.body.querySelectorAll("script[data-mci-webchat]");
+    const scripts = document.body.querySelectorAll("script[data-bewe-webchat]");
     expect(scripts).toHaveLength(2);
     expect((scripts[1] as HTMLScriptElement).src).toBe("https://cdn.tendidesk.com/widget.js");
     expect(scripts[1]?.getAttribute("data-token")).toBe("abc123");

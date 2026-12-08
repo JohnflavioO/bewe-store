@@ -11,7 +11,7 @@ export const Route = createFileRoute("/meus-pontos")({
       { title: `Meus pontos | ${LOYALTY_NAME}` },
       {
         name: "description",
-        content: "Acompanhe seu saldo do Cinee Pontos e use como desconto nas próximas compras.",
+        content: "Acompanhe seu saldo do Bewê Pontos e use como desconto nas próximas compras.",
       },
     ],
   }),
@@ -32,7 +32,7 @@ function MyPoints() {
   return (
     <SiteShell>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
-        <section className="relative isolate overflow-hidden rounded-3xl bg-[#15181d] px-6 py-10 text-white sm:px-12 sm:py-16">
+        <section className="relative isolate overflow-hidden rounded-3xl bg-graphite px-6 py-10 text-white sm:px-12 sm:py-16">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-orange-500"
@@ -43,7 +43,7 @@ function MyPoints() {
                 Clube de fidelidade
               </p>
               <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
-                Cinee <span className="text-orange-400">Pontos</span>
+                Bewê <span className="text-orange-400">Pontos</span>
               </h1>
               <p className="mt-4 max-w-xl text-base leading-7 text-white/80">
                 Compre, acumule pontos e aproveite os benefícios do nosso programa de fidelidade.
@@ -56,7 +56,7 @@ function MyPoints() {
                 Explorar produtos <ArrowRight className="size-4" />
               </Link>
             </div>
-            <div className="rounded-2xl border border-white/15 bg-[#20242a] p-6">
+            <div className="rounded-2xl border border-white/15 bg-graphite p-6">
               <Coins className="size-10 text-orange-400" />
               <p className="mt-5 text-xs font-semibold uppercase tracking-widest text-white/60">
                 Benefício do clube
@@ -207,7 +207,7 @@ function MyPoints() {
         ) : !d.eligible ? (
           <div className="mt-8 rounded-xl border bg-card p-8 text-sm text-muted-foreground">
             {s?.enabled === false
-              ? "O Cinee Pontos está pausado no momento. Seu saldo continua guardado."
+              ? "O Bewê Pontos está pausado no momento. Seu saldo continua guardado."
               : "Sua conta ainda não participa do programa de pontos."}
           </div>
         ) : (

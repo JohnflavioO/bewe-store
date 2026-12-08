@@ -132,8 +132,8 @@ export function AdminLoyaltySection() {
   ];
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-[#171a1f] p-6 text-white sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[.18em] text-[#ff8a50]">
+      <section className="rounded-2xl bg-graphite p-6 text-white sm:p-8">
+        <p className="text-xs font-semibold uppercase tracking-[.18em] text-brand-light">
           Fidelidade do cliente final
         </p>
         <h2 className="mt-2 text-2xl font-semibold tracking-tight">{LOYALTY_NAME}</h2>
@@ -148,7 +148,7 @@ export function AdminLoyaltySection() {
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors ${tab === id ? "bg-[#171a1f] text-white" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+            className={`inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors ${tab === id ? "bg-graphite text-white" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
           >
             <Icon className="size-4" />
             {label}
@@ -644,7 +644,7 @@ function CustomerDetail({
         <button
           type="submit"
           disabled={adjust.isPending || !amount || !reason.trim()}
-          className="h-10 rounded-md bg-[#171a1f] px-4 text-sm font-semibold text-white disabled:opacity-50"
+          className="h-10 rounded-md bg-graphite px-4 text-sm font-semibold text-white disabled:opacity-50"
         >
           {adjust.isPending ? "Salvando…" : "Registrar ajuste"}
         </button>
@@ -744,7 +744,7 @@ function TransactionsTab({ settings }: { settings: LoyaltySettings }) {
           type="button"
           onClick={exportCsv}
           disabled={!rows.length}
-          className="inline-flex h-10 items-center gap-2 rounded-md bg-[#171a1f] px-3 text-sm font-semibold text-white disabled:opacity-50"
+          className="inline-flex h-10 items-center gap-2 rounded-md bg-graphite px-3 text-sm font-semibold text-white disabled:opacity-50"
         >
           <Download className="size-4" />
           Exportar CSV
@@ -997,7 +997,7 @@ function RulesTab({ settings }: { settings: LoyaltySettings }) {
         <button
           type="submit"
           disabled={save.isPending || !valid}
-          className="h-10 rounded-md bg-[#171a1f] px-4 text-sm font-semibold text-white disabled:opacity-50"
+          className="h-10 rounded-md bg-graphite px-4 text-sm font-semibold text-white disabled:opacity-50"
         >
           {save.isPending ? "Salvando…" : "Salvar regras"}
         </button>

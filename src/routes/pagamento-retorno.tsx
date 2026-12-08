@@ -42,7 +42,7 @@ async function trackConfirmedPurchase(orderId: string) {
 }
 
 export const Route = createFileRoute("/pagamento-retorno")({
-  head: () => ({ meta: [{ title: "Confirmação do pagamento | Cinee" }] }),
+  head: () => ({ meta: [{ title: "Confirmação do pagamento | Bewê" }] }),
   component: PaymentReturn,
 });
 
@@ -103,7 +103,7 @@ function PaymentReturn() {
           <>
             <h1 className="text-2xl font-bold">Pagamento confirmado!</h1>
             <p className="mt-3 text-muted-foreground">
-              Seu pedido foi aprovado e já está registrado na Cinee.
+              Seu pedido foi aprovado e já está registrado na Bewê.
             </p>
             <a
               className="mt-6 inline-flex rounded-md bg-foreground px-5 py-3 text-background"

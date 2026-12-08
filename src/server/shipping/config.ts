@@ -40,7 +40,7 @@ export function storeShippingConfig(env: NodeJS.ProcessEnv = process.env): Store
     senderCnpj: digits(env["SHIPPING_SENDER_CNPJ"] ?? "05502390000200"),
     pickup: {
       enabled: env["PICKUP_ENABLED"] !== "false",
-      name: env["PICKUP_NAME"] ?? "Armazém Sanco",
+      name: env["PICKUP_NAME"] ?? "Retirada na loja",
       address: env["PICKUP_ADDRESS"] ?? "",
       instructions: env["PICKUP_INSTRUCTIONS"] ?? "",
     },

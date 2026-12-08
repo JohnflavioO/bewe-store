@@ -20,7 +20,7 @@ export type LoyaltyData = {
   }>;
 };
 
-/** Cinee Pontos: regras públicas, saldo e (com subtotal) quanto dá para usar no checkout. */
+/** Bewê Pontos: regras públicas, saldo e (com subtotal) quanto dá para usar no checkout. */
 export function useLoyalty(subtotal?: number | null) {
   const amount =
     subtotal != null && Number.isFinite(subtotal) && subtotal > 0
@@ -39,7 +39,7 @@ export function useLoyalty(subtotal?: number | null) {
         token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
       );
       const body = (await response.json().catch(() => ({}))) as LoyaltyData & { error?: string };
-      if (!response.ok) throw new Error(body.error || "Não foi possível carregar o Cinee Pontos.");
+      if (!response.ok) throw new Error(body.error || "Não foi possível carregar o Bewê Pontos.");
       return body;
     },
   });

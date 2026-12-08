@@ -6,12 +6,12 @@ import { AdminGate } from "@/components/portal/AdminGate";
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Central Administrativa | Cinee" },
-      { name: "description", content: "Central Administrativa da plataforma comercial MCI." },
-      { property: "og:title", content: "Central Administrativa | Cinee" },
+      { title: "Central Administrativa | Bewê" },
+      { name: "description", content: "Central Administrativa da Bewê Acessórios." },
+      { property: "og:title", content: "Central Administrativa | Bewê" },
       {
         property: "og:description",
-        content: "Central Administrativa da plataforma comercial MCI.",
+        content: "Central Administrativa da Bewê Acessórios.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

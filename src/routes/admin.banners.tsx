@@ -10,7 +10,7 @@ import { AdminGate } from "@/components/portal/AdminGate";
 import { BannerImageField, type BannerImageKind } from "@/components/portal/BannerImageField";
 
 export const Route = createFileRoute("/admin/banners")({
-  head: () => ({ meta: [{ title: "Banners da home | Cinee" }] }),
+  head: () => ({ meta: [{ title: "Banners da home | Bewê" }] }),
   component: () => (
     <AdminGate>
       <HomepageBannersPage />
@@ -35,7 +35,7 @@ type Slide = {
 };
 type SlideDraft = Omit<Slide, "id">;
 const emptySlide = (): SlideDraft => ({
-  eyebrow: "Cinee",
+  eyebrow: "Bewê",
   title: "",
   description: "",
   image_url: "",
@@ -247,7 +247,7 @@ function HomepageBannersPage() {
         </p>
         <h2 className="mt-1 text-2xl font-bold">Banners da página inicial</h2>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Gerencie a vitrine principal da Cinee. O banner desktop ocupa toda a largura da área
+          Gerencie a vitrine principal da Bewê. O banner desktop ocupa toda a largura da área
           comercial; cadastre também uma arte mobile para controlar o enquadramento em celulares.
           Use imagens de produtos, marcas e campanhas autorizadas. As imagens devem usar HTTPS.
         </p>
@@ -382,8 +382,8 @@ function HomepageBannersPage() {
           </label>
           {draft.is_mini_banner && (
             <p className="text-xs text-muted-foreground sm:col-span-2">
-              Este banner será exibido ao lado de Iluminação e Acessórios. Não será exibido no
-              carrossel principal. Mantenha apenas um banner marcado com esta opção.
+              Este banner será exibido ao lado do banner principal. Não será exibido no carrossel
+              principal. Mantenha apenas um banner marcado com esta opção.
             </p>
           )}
         </div>

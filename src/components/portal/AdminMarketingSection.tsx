@@ -468,7 +468,7 @@ export function AdminMarketingSection({ kind }: { kind: MarketingKind }) {
                   maxLength={40}
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
-                  placeholder="EX.: MCI10"
+                  placeholder="EX.: BEWE10"
                   className="h-10 w-full rounded-md border bg-background px-3 uppercase outline-none focus:ring-2 focus:ring-ring"
                 />
               </label>

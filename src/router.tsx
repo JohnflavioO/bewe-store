@@ -7,7 +7,7 @@ import { routeTree } from "./routeTree.gen";
 if (typeof window !== "undefined") {
   window.addEventListener("vite:preloadError", (event) => {
     event.preventDefault();
-    const recoveryKey = "mci-xpress:chunk-recovery";
+    const recoveryKey = "bewe:chunk-recovery";
     if (window.sessionStorage.getItem(recoveryKey) !== "1") {
       window.sessionStorage.setItem(recoveryKey, "1");
       window.location.reload();

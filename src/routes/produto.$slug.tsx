@@ -49,7 +49,7 @@ async function fetchProduct(slug: string) {
   return match ? catalogService.get(match.slug) : { product: null };
 }
 
-const SITE_NAME = "Cinee";
+const SITE_NAME = "Bewê";
 const plainText = (value: string | null | undefined) => (value ?? "").replace(/\s+/g, " ").trim();
 /** Corta no limite sem quebrar palavra ao meio. */
 const clip = (value: string, max: number) => {

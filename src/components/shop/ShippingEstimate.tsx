@@ -13,7 +13,7 @@ type ShippingOption = {
   description: string;
 };
 
-const CEP_KEY = "mci-shipping-cep";
+const CEP_KEY = "bewe-shipping-cep";
 const onlyDigits = (value: string) => value.replace(/[^0-9]/g, "");
 const formatCep = (value: string) => {
   const digits = onlyDigits(value).slice(0, 8);

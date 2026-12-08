@@ -254,7 +254,7 @@ export function ProductComparison({ product }: Props) {
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Cinee</p>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Bewê</p>
                 <h2 id="comparison-title" className="mt-1 text-xl font-bold sm:text-2xl">
                   Comparar produtos
                 </h2>

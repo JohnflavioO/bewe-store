@@ -30,7 +30,7 @@ const base: ProductSaveInput = {
   name: "Amaran Ray 360c",
   brand: "Amaran",
   sku: "5542",
-  category: "Iluminação",
+  category: "Colares",
   description: "",
   status: "published",
   customerPrice: 4210,

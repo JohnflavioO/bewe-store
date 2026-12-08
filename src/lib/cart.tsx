@@ -33,7 +33,7 @@ type Cart = {
 };
 
 const Ctx = createContext<Cart | null>(null);
-const KEY = "mci-cart";
+const KEY = "bewe-cart";
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);

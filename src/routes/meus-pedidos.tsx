@@ -14,12 +14,12 @@ import { ORDER_STATUS_LABEL, orderService } from "@/services";
 export const Route = createFileRoute("/meus-pedidos")({
   head: () => ({
     meta: [
-      { title: "Minha conta | Cinee" },
+      { title: "Minha conta | Bewê" },
       {
         name: "description",
         content: "Consulte seus pedidos e mantenha seus dados de contato atualizados.",
       },
-      { property: "og:title", content: "Minha conta | Cinee" },
+      { property: "og:title", content: "Minha conta | Bewê" },
       {
         property: "og:description",
         content: "Consulte seus pedidos e mantenha seus dados de contato atualizados.",
@@ -310,7 +310,7 @@ function CustomerAccount() {
                                     <Button
                                       asChild
                                       size="sm"
-                                      className="bg-[#ff681f] text-white hover:bg-[#e95712]"
+                                      className="bg-brand text-white hover:bg-brand-strong"
                                     >
                                       <a href={o.provider_checkout_url}>
                                         Pagar agora <ArrowRight className="ml-1.5 size-4" />

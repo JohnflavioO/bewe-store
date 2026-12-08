@@ -2,13 +2,30 @@ import { describe, expect, it, vi } from "vitest";
 import { lookupCep } from "./cep";
 import { formatCep, formatCnpj, formatCpf, formatPhone, isValidCpf } from "./br-docs";
 
-const reply = (body: unknown, ok = true) => vi.fn().mockResolvedValue({ ok, status: ok ? 200 : 500, json: async () => body }) as unknown as typeof fetch;
+const reply = (body: unknown, ok = true) =>
+  vi.fn().mockResolvedValue({
+    ok,
+    status: ok ? 200 : 500,
+    json: async () => body,
+  }) as unknown as typeof fetch;
 
 describe("lookupCep", () => {
   it("devolve o endereço do ViaCEP", async () => {
-    const fetcher = reply({ logradouro: "Avenida Paulista", bairro: "Bela Vista", localidade: "São Paulo", uf: "sp" });
-    await expect(lookupCep("01310-100", fetcher)).resolves.toEqual({ street: "Avenida Paulista", district: "Bela Vista", city: "São Paulo", state: "SP" });
-    expect((fetcher as unknown as ReturnType<typeof vi.fn>).mock.calls[0]![0]).toBe("https://viacep.com.br/ws/01310100/json/");
+    const fetcher = reply({
+      logradouro: "Avenida Paulista",
+      bairro: "Bela Vista",
+      localidade: "São Paulo",
+      uf: "sp",
+    });
+    await expect(lookupCep("01310-100", fetcher)).resolves.toEqual({
+      street: "Avenida Paulista",
+      district: "Bela Vista",
+      city: "São Paulo",
+      state: "SP",
+    });
+    expect((fetcher as unknown as ReturnType<typeof vi.fn>).mock.calls[0]![0]).toBe(
+      "https://viacep.com.br/ws/01310100/json/",
+    );
   });
   it("CEP inexistente devolve null; falha do serviço lança erro", async () => {
     await expect(lookupCep("99999999", reply({ erro: true }))).resolves.toBeNull();

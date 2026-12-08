@@ -3,7 +3,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function DemoBadge({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center rounded-sm border border-accent bg-accent/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-accent-foreground ${className}`}>
+    <span
+      className={`inline-flex items-center rounded-sm border border-accent bg-accent/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-accent-foreground ${className}`}
+    >
       Demonstração
     </span>
   );
@@ -42,5 +44,9 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 }
 
 export function SuccessState({ message }: { message: string }) {
-  return <div className="rounded-md border border-success/40 bg-success/10 p-4 text-sm font-medium">{message}</div>;
+  return (
+    <div className="rounded-md border border-success/40 bg-success/10 p-4 text-sm font-medium">
+      {message}
+    </div>
+  );
 }

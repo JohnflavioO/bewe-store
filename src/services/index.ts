@@ -9,14 +9,18 @@ export function validateReseller(d: Record<string, string>): string | null {
   if ((d["Razão social"]?.trim().length ?? 0) < 2) return "Informe a razão social.";
   if (!isValidCnpj(d["CNPJ"] ?? "")) return "CNPJ inválido.";
   if (!(UFS as readonly string[]).includes(uf)) return "Selecione a UF.";
-  if (!isValidIe(d["Inscrição Estadual"] ?? "", uf)) return `Inscrição Estadual inválida para ${uf}.`;
+  if (!isValidIe(d["Inscrição Estadual"] ?? "", uf))
+    return `Inscrição Estadual inválida para ${uf}.`;
   if ((d["Responsável"]?.trim().length ?? 0) < 2) return "Informe o responsável.";
   const phone = onlyDigits(d["Telefone"] ?? "");
   if (phone.length < 10 || phone.length > 11) return "Telefone inválido (DDD + número).";
   return null;
 }
 
-const validPhone = (v: string | undefined) => { const p = onlyDigits(v ?? ""); return p.length >= 10 && p.length <= 11; };
+const validPhone = (v: string | undefined) => {
+  const p = onlyDigits(v ?? "");
+  return p.length >= 10 && p.length <= 11;
+};
 const filled = (v: string | undefined, min = 2) => (v?.trim().length ?? 0) >= min;
 
 /** Pessoa física ou jurídica no cadastro de cliente final. */
@@ -64,8 +68,7 @@ export function addressMetadata(d: Record<string, string>): Record<string, strin
 export const roleNeedsAddress = (role: Role) => role !== "afiliado";
 
 export const healthService = {
-  get: () =>
-    apiFetch<{ status: string; db: { status: string } }>("/health"),
+  get: () => apiFetch<{ status: string; db: { status: string } }>("/health"),
 };
 
 export { catalogService } from "./catalog";
@@ -79,13 +82,19 @@ export const authService = {
     const { error } = await getSupabase().auth.resetPasswordForEmail(cleanEmail, {
       redirectTo: `${window.location.origin}/redefinir-senha`,
     });
-    if (error) throw new ApiError("Não foi possível solicitar a recuperação. Tente novamente em instantes.", 400);
+    if (error)
+      throw new ApiError(
+        "Não foi possível solicitar a recuperação. Tente novamente em instantes.",
+        400,
+      );
   },
 
   updatePassword: async (password: string) => {
-    if (password.length < 8) throw new ApiError("A nova senha precisa ter pelo menos 8 caracteres.", 400);
+    if (password.length < 8)
+      throw new ApiError("A nova senha precisa ter pelo menos 8 caracteres.", 400);
     const { error } = await getSupabase().auth.updateUser({ password });
-    if (error) throw new ApiError("O link pode ter expirado. Solicite uma nova recuperação de senha.", 400);
+    if (error)
+      throw new ApiError("O link pode ter expirado. Solicite uma nova recuperação de senha.", 400);
   },
 
   login: async (email: string, password: string, admin = false) => {
@@ -115,7 +124,10 @@ export const authService = {
     if (!email || !password) {
       throw new ApiError("Informe um e-mail e uma senha válidos.", 400);
     }
-    if (data["Confirmar e-mail"] !== undefined && data["Confirmar e-mail"].trim().toLowerCase() !== email) {
+    if (
+      data["Confirmar e-mail"] !== undefined &&
+      data["Confirmar e-mail"].trim().toLowerCase() !== email
+    ) {
       throw new ApiError("Os e-mails não coincidem. Confira os dois campos.", 400);
     }
     if (roleNeedsAddress(role)) {
@@ -156,7 +168,8 @@ export const authService = {
     } else {
       if (!filled(data["Nome completo"], 3)) throw new ApiError("Informe seu nome completo.", 400);
       if (!isValidCpf(data["CPF"] ?? "")) throw new ApiError("CPF inválido.", 400);
-      if (!validPhone(data["Telefone"])) throw new ApiError("Telefone inválido (DDD + número).", 400);
+      if (!validPhone(data["Telefone"]))
+        throw new ApiError("Telefone inválido (DDD + número).", 400);
       metadata["full_name"] = data["Nome completo"]?.trim() ?? "";
       metadata["cpf"] = onlyDigits(data["CPF"] ?? "");
       metadata["phone"] = onlyDigits(data["Telefone"] ?? "");
@@ -185,7 +198,11 @@ export const authService = {
     // Supabase may return an obfuscated success response for an existing email
     // when email confirmation is enabled. An empty identities array indicates
     // that no new identity was created; do not show the registration success screen.
-    if (signUpData.user && Array.isArray(signUpData.user.identities) && signUpData.user.identities.length === 0) {
+    if (
+      signUpData.user &&
+      Array.isArray(signUpData.user.identities) &&
+      signUpData.user.identities.length === 0
+    ) {
       throw new ApiError(
         role === "revendedor"
           ? "Este e-mail já possui uma conta. Entre ou recupere sua senha; depois será possível concluir o cadastro de revendedor."
@@ -197,8 +214,11 @@ export const authService = {
 };
 
 export type MyOrder = {
-  id: string; status: "pending_payment" | "paid" | "rejected" | "cancelled" | "refund_required" | "refunded";
-  total: number; currency: string; created_at: string;
+  id: string;
+  status: "pending_payment" | "paid" | "rejected" | "cancelled" | "refund_required" | "refunded";
+  total: number;
+  currency: string;
+  created_at: string;
   shipping_amount: number | null;
   /** Link hospedado de pagamento; só é útil enquanto o pedido aguarda pagamento. */
   provider_checkout_url: string | null;
@@ -207,14 +227,30 @@ export type MyOrder = {
 };
 
 export const ORDER_STATUS_LABEL: Record<MyOrder["status"], string> = {
-  pending_payment: "Aguardando pagamento", paid: "Pago", rejected: "Pagamento recusado",
-  cancelled: "Cancelado", refund_required: "Reembolso em processamento", refunded: "Reembolsado",
+  pending_payment: "Aguardando pagamento",
+  paid: "Pago",
+  rejected: "Pagamento recusado",
+  cancelled: "Cancelado",
+  refund_required: "Reembolso em processamento",
+  refunded: "Reembolsado",
 };
 
 export const orderService = {
   create: async (
     items: { slug: string; qty: number }[],
-    delivery: { name: string; document: string; phone: string; email: string; cep: string; street: string; number: string; complement: string; district: string; city: string; state: string },
+    delivery: {
+      name: string;
+      document: string;
+      phone: string;
+      email: string;
+      cep: string;
+      street: string;
+      number: string;
+      complement: string;
+      district: string;
+      city: string;
+      state: string;
+    },
     idempotencyKey: string,
     shipping: { provider: string; service: string; quote_token: string },
     pickupAuthorization: { name: string; cpf: string; plate: string } | null,
@@ -223,49 +259,91 @@ export const orderService = {
   ): Promise<{ order_id: string; checkout_url: string; total: number }> => {
     const sb = getSupabase();
     const { data, error } = await sb.auth.getSession();
-    if (error || !data.session) throw new ApiError("Entre na sua conta antes de finalizar a compra.", 401);
+    if (error || !data.session)
+      throw new ApiError("Entre na sua conta antes de finalizar a compra.", 401);
     const response = await fetch("/api/orders", {
       method: "POST",
-      headers: { Authorization: `Bearer ${data.session.access_token}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${data.session.access_token}`,
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({
         idempotency_key: idempotencyKey,
         items: items.map((item) => ({ product_id: item.slug, qty: item.qty })),
-        customer: { name: delivery.name, document: delivery.document, email: delivery.email, phone: delivery.phone },
-        address: { cep: delivery.cep, street: delivery.street, number: delivery.number, complement: delivery.complement, district: delivery.district, city: delivery.city, state: delivery.state },
+        customer: {
+          name: delivery.name,
+          document: delivery.document,
+          email: delivery.email,
+          phone: delivery.phone,
+        },
+        address: {
+          cep: delivery.cep,
+          street: delivery.street,
+          number: delivery.number,
+          complement: delivery.complement,
+          district: delivery.district,
+          city: delivery.city,
+          state: delivery.state,
+        },
         shipping,
         pickup_authorization: pickupAuthorization,
         loyalty_points: loyaltyPoints > 0 ? Math.floor(loyaltyPoints) : 0,
       }),
     });
-    const body = await response.json().catch(() => ({})) as { order_id?: string; checkout_url?: string; total?: number; error?: string };
-    if (!response.ok || !body.order_id || !body.checkout_url) throw new ApiError(body.error || "Não foi possível iniciar o pagamento.", response.status);
-    return { order_id: body.order_id, checkout_url: body.checkout_url, total: Number(body.total ?? 0) };
+    const body = (await response.json().catch(() => ({}))) as {
+      order_id?: string;
+      checkout_url?: string;
+      total?: number;
+      error?: string;
+    };
+    if (!response.ok || !body.order_id || !body.checkout_url)
+      throw new ApiError(body.error || "Não foi possível iniciar o pagamento.", response.status);
+    return {
+      order_id: body.order_id,
+      checkout_url: body.checkout_url,
+      total: Number(body.total ?? 0),
+    };
   },
   /** Pedidos do próprio usuário (RLS da 0005). Antes da 0005, a tabela não existe => 501. */
   list: async (): Promise<MyOrder[]> => {
     const sb = getSupabase();
     const { data: s } = await sb.auth.getSession();
     if (!s.session) throw new ApiError("Entre na sua conta para ver seus pedidos.", 401);
-    const { data, error } = await sb.from("orders")
-      .select("id,status,total,currency,created_at,shipping_amount,provider_checkout_url,payment_link_created_at,order_items(name_snapshot,qty,unit_price)")
-      .neq("status", "cancelled").order("created_at", { ascending: false }).limit(50);
-    if (error) throw new ApiError(error.code === "PGRST205" ? "Os pedidos ainda não foram ativados no banco." : "Não foi possível carregar seus pedidos.", error.code === "PGRST205" ? 501 : 500);
+    const { data, error } = await sb
+      .from("orders")
+      .select(
+        "id,status,total,currency,created_at,shipping_amount,provider_checkout_url,payment_link_created_at,order_items(name_snapshot,qty,unit_price)",
+      )
+      .neq("status", "cancelled")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error)
+      throw new ApiError(
+        error.code === "PGRST205"
+          ? "Os pedidos ainda não foram ativados no banco."
+          : "Não foi possível carregar seus pedidos.",
+        error.code === "PGRST205" ? 501 : 500,
+      );
     return (data ?? []) as MyOrder[];
   },
   deleteUnpaid: async (orderId: string): Promise<void> => {
     const sb = getSupabase();
     const { data: sessionData, error: sessionError } = await sb.auth.getSession();
-    if (sessionError || !sessionData.session) throw new ApiError("Entre na sua conta para excluir o pedido.", 401);
+    if (sessionError || !sessionData.session)
+      throw new ApiError("Entre na sua conta para excluir o pedido.", 401);
     const response = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
     });
-    const body = await response.json().catch(() => ({})) as { error?: string };
-    if (!response.ok) throw new ApiError(body.error || "Não foi possível excluir o pedido.", response.status);
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok)
+      throw new ApiError(body.error || "Não foi possível excluir o pedido.", response.status);
   },
 };
 
 export const portalService = {
   section: (area: string, section: string) =>
-    Promise.reject(new ApiError(`A seção “${section}” de ${area} ainda não está disponível na API.`, 501)),
+    Promise.reject(
+      new ApiError(`A seção “${section}” de ${area} ainda não está disponível na API.`, 501),
+    ),
 };

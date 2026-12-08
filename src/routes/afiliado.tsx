@@ -16,7 +16,11 @@ export const Route = createFileRoute("/afiliado")({
   }),
   component: () => (
     <RoleGate role="afiliado">
-      <PortalLayout title={portals.afiliado.title} base="/afiliado" sections={portals.afiliado.sections} />
+      <PortalLayout
+        title={portals.afiliado.title}
+        base="/afiliado"
+        sections={portals.afiliado.sections}
+      />
     </RoleGate>
   ),
 });

@@ -9,14 +9,19 @@ export const BANNER_AUDIENCE_LABEL: Record<BannerAudience, string> = {
 };
 
 /** 42703/PGRST204 = coluna inexistente: a migração 20261202100000 ainda não foi aplicada. */
-export const isMissingAudienceColumn = (error: { code?: string; message?: string } | null | undefined) =>
-  !!error && (error.code === "42703" || error.code === "PGRST204" || /audience/.test(error.message ?? ""));
+export const isMissingAudienceColumn = (
+  error: { code?: string; message?: string } | null | undefined,
+) =>
+  !!error &&
+  (error.code === "42703" || error.code === "PGRST204" || /audience/.test(error.message ?? ""));
 
 /**
  * Ordem de exibição na home: banners de revenda primeiro, depois os gerais, cada grupo pela
  * ordem definida no admin. Quem vê cada banner é decidido pelo banco (RLS); aqui só se ordena.
  */
-export function orderBannersForViewer<T extends { audience?: BannerAudience | null | undefined; sort_order: number }>(slides: T[]): T[] {
+export function orderBannersForViewer<
+  T extends { audience?: BannerAudience | null | undefined; sort_order: number },
+>(slides: T[]): T[] {
   const rank = (slide: T) => (slide.audience === "revendedor" ? 0 : 1);
   return [...slides].sort((a, b) => rank(a) - rank(b) || a.sort_order - b.sort_order);
 }
@@ -30,9 +35,19 @@ const HOME_BANNER_COLUMNS =
  */
 export async function fetchHomeBanners(client: SupabaseClient = getSupabase()) {
   const run = (columns: string) =>
-    client.from("homepage_hero_slides").select(columns).eq("is_active", true).order("sort_order").order("created_at");
+    client
+      .from("homepage_hero_slides")
+      .select(columns)
+      .eq("is_active", true)
+      .order("sort_order")
+      .order("created_at");
   let result = await run(`${HOME_BANNER_COLUMNS},audience`);
   if (isMissingAudienceColumn(result.error)) result = await run(HOME_BANNER_COLUMNS);
   if (result.error) throw result.error;
-  return orderBannersForViewer((result.data ?? []) as unknown as { audience?: BannerAudience | null | undefined; sort_order: number }[]);
+  return orderBannersForViewer(
+    (result.data ?? []) as unknown as {
+      audience?: BannerAudience | null | undefined;
+      sort_order: number;
+    }[],
+  );
 }

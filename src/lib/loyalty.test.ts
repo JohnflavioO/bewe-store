@@ -15,9 +15,20 @@ describe("cálculos de exibição (iguais ao banco)", () => {
 });
 
 describe("parseLoyaltySettings", () => {
-  const base = { enabled: true, points_per_real: 1, real_per_100_points: 1, max_redeem_pct: 20, min_redeem_points: 100, grace_days: 7, expiry_months: 12 };
+  const base = {
+    enabled: true,
+    points_per_real: 1,
+    real_per_100_points: 1,
+    max_redeem_pct: 20,
+    min_redeem_points: 100,
+    grace_days: 7,
+    expiry_months: 12,
+  };
   it("aceita as regras padrão e vírgula decimal", () => {
-    expect(parseLoyaltySettings({ ...base, real_per_100_points: "1,5" })).toEqual({ ok: true, settings: { ...base, real_per_100_points: 1.5 } });
+    expect(parseLoyaltySettings({ ...base, real_per_100_points: "1,5" })).toEqual({
+      ok: true,
+      settings: { ...base, real_per_100_points: 1.5 },
+    });
   });
   it("recusa limite acima de 50%, validade fora do intervalo e mínimo fracionado", () => {
     expect(parseLoyaltySettings({ ...base, max_redeem_pct: 60 }).ok).toBe(false);

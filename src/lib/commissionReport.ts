@@ -1,6 +1,13 @@
 /** Relatório de comissões de afiliados: situação legível de cada comissão e exportação CSV. */
 
-export type CommissionStage = "pending" | "available" | "in_payout" | "paid" | "reversed" | "reversed_after_payout" | "cancelled";
+export type CommissionStage =
+  | "pending"
+  | "available"
+  | "in_payout"
+  | "paid"
+  | "reversed"
+  | "reversed_after_payout"
+  | "cancelled";
 
 export const STAGE_LABEL: Record<CommissionStage, [string, string]> = {
   pending: ["Em liberação", "bg-amber-50 text-amber-800"],
@@ -29,7 +36,8 @@ export function commissionStage(row: CommissionRow): CommissionStage {
   if (row.status === "reversed") return "reversed";
   if (row.reversed_at) return "reversed_after_payout";
   if (row.status === "paid") return "paid";
-  if (row.status === "available" && row.payout_id && row.payout_status === "requested") return "in_payout";
+  if (row.status === "available" && row.payout_id && row.payout_status === "requested")
+    return "in_payout";
   if (row.status === "available") return "available";
   return "pending";
 }

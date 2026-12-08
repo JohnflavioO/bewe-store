@@ -21,11 +21,23 @@ export async function ensureAdminSession(client: SupabaseClient, now: () => numb
 }
 
 /** Traduz recusas de permissão do banco/storage para uma mensagem que o admin entende. */
-export function friendlyAdminError(error: unknown, fallback = "Não foi possível concluir a operação.") {
-  const raw = error && typeof error === "object" ? (error as { message?: unknown; code?: unknown; statusCode?: unknown }) : {};
-  const message = typeof raw.message === "string" ? raw.message : error instanceof Error ? error.message : "";
+export function friendlyAdminError(
+  error: unknown,
+  fallback = "Não foi possível concluir a operação.",
+) {
+  const raw =
+    error && typeof error === "object"
+      ? (error as { message?: unknown; code?: unknown; statusCode?: unknown })
+      : {};
+  const message =
+    typeof raw.message === "string" ? raw.message : error instanceof Error ? error.message : "";
   const code = String(raw.code ?? raw.statusCode ?? "");
-  if (/row-level security/i.test(message) || code === "42501" || code === "AccessDenied" || code === "403") {
+  if (
+    /row-level security/i.test(message) ||
+    code === "42501" ||
+    code === "AccessDenied" ||
+    code === "403"
+  ) {
     return "Sem permissão para salvar: sua sessão de administrador expirou ou esta conta não é admin. Saia e entre novamente.";
   }
   return message || fallback;

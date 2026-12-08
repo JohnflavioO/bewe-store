@@ -7,7 +7,9 @@ const SNIPPET = `<!-- Tendidesk -->
 <script>window.TDESK = { token: "abc123" };</script>
 <script src="https://cdn.tendidesk.com/widget.js" async data-token="abc123"></script>`;
 
-beforeEach(() => { document.body.innerHTML = ""; });
+beforeEach(() => {
+  document.body.innerHTML = "";
+});
 
 describe("parseWebchatEmbed", () => {
   it("aceita o código típico de um webchat (contêiner, configuração e script https)", () => {
@@ -20,11 +22,18 @@ describe("parseWebchatEmbed", () => {
   });
 
   it("recusa script sem https, tags estranhas, texto solto e atributos de evento", () => {
-    expect(parseWebchatEmbed(`<script src="http://x.com/a.js"></script>`).errors[0]).toMatch(/https/);
+    expect(parseWebchatEmbed(`<script src="http://x.com/a.js"></script>`).errors[0]).toMatch(
+      /https/,
+    );
     expect(parseWebchatEmbed(`<script src="//x.com/a.js"></script>`).errors).toEqual([]);
     expect(parseWebchatEmbed(`<iframe src="https://x.com"></iframe>`).errors[0]).toMatch(/iframe/);
-    expect(parseWebchatEmbed(`cole aqui <script src="https://x.com/a.js"></script>`).errors[0]).toMatch(/texto solto/);
-    expect(parseWebchatEmbed(`<div onclick="alert(1)"></div><script src="https://x.com/a.js"></script>`).errors[0]).toMatch(/onclick/);
+    expect(
+      parseWebchatEmbed(`cole aqui <script src="https://x.com/a.js"></script>`).errors[0],
+    ).toMatch(/texto solto/);
+    expect(
+      parseWebchatEmbed(`<div onclick="alert(1)"></div><script src="https://x.com/a.js"></script>`)
+        .errors[0],
+    ).toMatch(/onclick/);
   });
 
   it("pede um script quando o código não tem nenhum", () => {

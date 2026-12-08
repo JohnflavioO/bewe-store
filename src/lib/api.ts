@@ -1,4 +1,5 @@
-const baseUrl = (import.meta.env["VITE_API_BASE_URL"] as string | undefined)?.replace(/\/$/, "") ?? "";
+const baseUrl =
+  (import.meta.env["VITE_API_BASE_URL"] as string | undefined)?.replace(/\/$/, "") ?? "";
 
 export class ApiError extends Error {
   constructor(
@@ -13,11 +14,14 @@ export const isApiConfigured = () => baseUrl !== "";
 
 export type CatalogSource = "oracle" | "supabase";
 /** Origem de leitura do catálogo. Só "supabase" explícito ativa o Supabase; qualquer outro valor = Oracle. */
-export const parseCatalogSource = (v: unknown): CatalogSource => (v === "supabase" ? "supabase" : "oracle");
-export const catalogSource = (): CatalogSource => parseCatalogSource(import.meta.env["VITE_CATALOG_SOURCE"]);
+export const parseCatalogSource = (v: unknown): CatalogSource =>
+  v === "supabase" ? "supabase" : "oracle";
+export const catalogSource = (): CatalogSource =>
+  parseCatalogSource(import.meta.env["VITE_CATALOG_SOURCE"]);
 
 /** IDs públicos de medição. Vazios = medição desligada (nenhum script nem aviso de cookies). */
-const publicId = (value: unknown, pattern: RegExp) => (typeof value === "string" && pattern.test(value.trim()) ? value.trim() : null);
+const publicId = (value: unknown, pattern: RegExp) =>
+  typeof value === "string" && pattern.test(value.trim()) ? value.trim() : null;
 export const analyticsConfig = () => ({
   ga4MeasurementId: publicId(import.meta.env["VITE_GA4_MEASUREMENT_ID"], /^G-[A-Z0-9]{4,20}$/),
   metaPixelId: publicId(import.meta.env["VITE_META_PIXEL_ID"], /^[0-9]{6,20}$/),

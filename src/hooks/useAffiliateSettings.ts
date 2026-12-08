@@ -30,9 +30,15 @@ async function token() {
 
 export async function fetchAffiliateSettings(): Promise<AffiliateSettings> {
   const accessToken = await token();
-  const response = await fetch("/api/affiliate/settings", { headers: { Authorization: `Bearer ${accessToken}` } });
-  const body = await response.json().catch(() => ({})) as { settings?: AffiliateSettings; error?: string };
-  if (!response.ok || !body.settings) throw new Error(body.error || "Não foi possível carregar as regras de afiliados.");
+  const response = await fetch("/api/affiliate/settings", {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const body = (await response.json().catch(() => ({}))) as {
+    settings?: AffiliateSettings;
+    error?: string;
+  };
+  if (!response.ok || !body.settings)
+    throw new Error(body.error || "Não foi possível carregar as regras de afiliados.");
   return body.settings;
 }
 
@@ -43,7 +49,7 @@ export async function saveAffiliateSettings(settings: Partial<AffiliateSettings>
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
     body: JSON.stringify(settings),
   });
-  const body = await response.json().catch(() => ({})) as { error?: string };
+  const body = (await response.json().catch(() => ({}))) as { error?: string };
   if (!response.ok) throw new Error(body.error || "Não foi possível salvar as regras.");
 }
 

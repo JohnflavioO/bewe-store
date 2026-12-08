@@ -7,17 +7,33 @@ export type CepAddress = { street: string; district: string; city: string; state
  * Devolve null quando o CEP não existe; lança erro quando o serviço não responde,
  * para a tela pedir o preenchimento manual.
  */
-export async function lookupCep(cep: string, fetcher: typeof fetch = fetch): Promise<CepAddress | null> {
+export async function lookupCep(
+  cep: string,
+  fetcher: typeof fetch = fetch,
+): Promise<CepAddress | null> {
   const digits = onlyDigits(cep);
   if (digits.length !== 8) return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);
   try {
-    const response = await fetcher(`https://viacep.com.br/ws/${digits}/json/`, { signal: controller.signal });
+    const response = await fetcher(`https://viacep.com.br/ws/${digits}/json/`, {
+      signal: controller.signal,
+    });
     if (!response.ok) throw new Error(`ViaCEP ${response.status}`);
-    const data = (await response.json()) as { erro?: boolean | string; logradouro?: string; bairro?: string; localidade?: string; uf?: string };
+    const data = (await response.json()) as {
+      erro?: boolean | string;
+      logradouro?: string;
+      bairro?: string;
+      localidade?: string;
+      uf?: string;
+    };
     if (data.erro) return null;
-    return { street: data.logradouro ?? "", district: data.bairro ?? "", city: data.localidade ?? "", state: (data.uf ?? "").toUpperCase() };
+    return {
+      street: data.logradouro ?? "",
+      district: data.bairro ?? "",
+      city: data.localidade ?? "",
+      state: (data.uf ?? "").toUpperCase(),
+    };
   } finally {
     clearTimeout(timer);
   }

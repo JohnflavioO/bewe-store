@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase";
 
 type Kind = "promotion" | "announcement" | "product" | "demo_purchase";
-type Audience = "all" | "visitors" | "customers" | "resellers";
+type Audience = "all" | "visitors" | "customers";
 type Notification = {
   id: string;
   kind: Kind;

@@ -201,7 +201,7 @@ export const Route = createFileRoute("/api/admin/users")({
           return Response.json(
             {
               error:
-                "A auditoria ainda não está preparada. Aplique a migração supabase/migrations/20261025130000_admin_user_access_audit.sql antes de habilitar ações de acesso.",
+                "A auditoria ainda não está preparada. Aplique a migration base (supabase/migrations) antes de habilitar ações de acesso.",
             },
             { status: 503 },
           );

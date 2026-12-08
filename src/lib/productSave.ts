@@ -7,7 +7,6 @@ type SaveAdminInput = {
   description: string;
   status: "draft" | "published";
   customerPrice: number | null;
-  resellerPrice: number | null;
   imageUrl: string;
   weightKg: number | null;
   heightCm: number | null;

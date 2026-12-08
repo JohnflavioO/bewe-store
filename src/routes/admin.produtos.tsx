@@ -150,7 +150,6 @@ function ProductsPage() {
         status: f.status,
         customerPrice: customer,
         // A loja não tem revenda; a coluna sai do banco no PR das migrations.
-        resellerPrice: null,
         ...dimensions,
         images: f.images,
         imageFiles: f.imageFiles,

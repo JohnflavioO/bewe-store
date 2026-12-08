@@ -6,10 +6,14 @@ describe("shippingOptionLabel", () => {
     expect(shippingOptionLabel({ provider: "Jadlog", service: ".Package" })).toBe("Jadlog Package");
   });
   it("não repete a transportadora quando ela já está no serviço", () => {
-    expect(shippingOptionLabel({ provider: "Correios", service: "Correios SEDEX" })).toBe("Correios SEDEX");
+    expect(shippingOptionLabel({ provider: "Correios", service: "Correios SEDEX" })).toBe(
+      "Correios SEDEX",
+    );
   });
   it("nomeia a retirada no local", () => {
-    expect(shippingOptionLabel({ provider: "pickup", service: "Retirada no local" })).toBe("Retirada no local");
+    expect(shippingOptionLabel({ provider: "pickup", service: "Retirada no local" })).toBe(
+      "Retirada no local",
+    );
   });
 });
 

@@ -15,7 +15,11 @@ export const IMPORT_ENDPOINTS = {
 export function isMciProductUrl(raw: string): boolean {
   try {
     const u = new URL(raw.trim());
-    return u.protocol === "https:" && (u.hostname === "www.mci.tv" || u.hostname === "mci.tv") && u.pathname.length > 1;
+    return (
+      u.protocol === "https:" &&
+      (u.hostname === "www.mci.tv" || u.hostname === "mci.tv") &&
+      u.pathname.length > 1
+    );
   } catch {
     return false;
   }
@@ -79,7 +83,9 @@ export function toSavePayload(i: ImportSaveInput): ImportSavePayload {
     sku: opt(i.sku),
     description: opt(i.description),
     category: opt(i.targetCategory),
-    specs: i.specs.filter((s) => s.label.trim() && s.value.trim()).map((s) => ({ label: s.label.trim(), value: s.value.trim() })),
+    specs: i.specs
+      .filter((s) => s.label.trim() && s.value.trim())
+      .map((s) => ({ label: s.label.trim(), value: s.value.trim() })),
     images: i.images.map((url, position) => ({ url, position })),
     pricing: { currency: "BRL", resellerPrice: i.resellerPrice, customerPrice: i.customerPrice },
   };
@@ -114,7 +120,11 @@ const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null
 const safeHttpsUrl = (v: unknown): string | null => {
   const value = str(v);
   if (!value) return null;
-  try { return new URL(value).protocol === "https:" ? value : null; } catch { return null; }
+  try {
+    return new URL(value).protocol === "https:" ? value : null;
+  } catch {
+    return null;
+  }
 };
 const normalizeImages = (raw: BackendPreview): string[] => {
   const values = Array.isArray(raw.images) ? raw.images : raw.imageUrl ? [raw.imageUrl] : [];
@@ -122,12 +132,14 @@ const normalizeImages = (raw: BackendPreview): string[] => {
 };
 const normalizeSpecs = (raw: unknown): { label: string; value: string }[] => {
   if (!Array.isArray(raw)) return [];
-  return raw.flatMap((item) => {
-    if (!item || typeof item !== "object") return [];
-    const label = str((item as Record<string, unknown>).label);
-    const value = str((item as Record<string, unknown>).value);
-    return label && value ? [{ label, value }] : [];
-  }).slice(0, 100);
+  return raw
+    .flatMap((item) => {
+      if (!item || typeof item !== "object") return [];
+      const label = str((item as Record<string, unknown>)["label"]);
+      const value = str((item as Record<string, unknown>)["value"]);
+      return label && value ? [{ label, value }] : [];
+    })
+    .slice(0, 100);
 };
 const normalizePrice = (v: unknown): number | null => {
   const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
@@ -135,7 +147,10 @@ const normalizePrice = (v: unknown): number | null => {
 };
 
 /** Converte a resposta sem inventar dados; agora preserva marca, specs, categoria, preço e várias imagens. */
-export function normalizePreview(raw: BackendPreview, requestedUrl: string): ImportPreview & { previewOnly: boolean; savedToDatabase: boolean } {
+export function normalizePreview(
+  raw: BackendPreview,
+  requestedUrl: string,
+): ImportPreview & { previewOnly: boolean; savedToDatabase: boolean } {
   const name = str(raw.name);
   const brand = str(raw.brand);
   const sku = str(raw.sku);
@@ -154,10 +169,20 @@ export function normalizePreview(raw: BackendPreview, requestedUrl: string): Imp
   if (!sourceCategory) missing.push("categoria de origem");
   if (referencePrice == null) missing.push("preço de referência");
   const warnings: string[] = [];
-  if (raw.savedToDatabase === true) warnings.push("Atenção: o servidor informou que a prévia foi gravada. A prévia não deveria salvar dados.");
+  if (raw.savedToDatabase === true)
+    warnings.push(
+      "Atenção: o servidor informou que a prévia foi gravada. A prévia não deveria salvar dados.",
+    );
   return {
     sourceUrl: str(raw.sourceUrl) ?? requestedUrl,
-    name, brand, sku, description, specs, images, referencePrice, sourceCategory,
+    name,
+    brand,
+    sku,
+    description,
+    specs,
+    images,
+    referencePrice,
+    sourceCategory,
     missingFields: missing,
     warnings,
     duplicates: [],
@@ -182,8 +207,10 @@ async function previewRequest(url: string): Promise<BackendPreview> {
     throw new ApiError("Não foi possível conectar ao servidor", null);
   }
   const body = (await res.json().catch(() => null)) as (BackendPreview & { error?: string }) | null;
-  if (res.status === 401) throw new ApiError("Sua sessão expirou. Entre novamente como administrador.", 401);
-  if (res.status === 403) throw new ApiError("Sua conta não tem autorização para importar produtos.", 403);
+  if (res.status === 401)
+    throw new ApiError("Sua sessão expirou. Entre novamente como administrador.", 401);
+  if (res.status === 403)
+    throw new ApiError("Sua conta não tem autorização para importar produtos.", 403);
   if (!res.ok || !body) throw new ApiError(body?.error ?? `Erro ${res.status}`, res.status);
   return body;
 }
@@ -211,22 +238,39 @@ export const productImportService = {
       },
     });
     if (error) {
-      const status = error.code === "23505" ? 409
-        : error.code === "42501" ? 403
-        : error.code === "23514" ? 422
-        : error.code === "PGRST202" ? 404
-        : error.code === "40001" ? 409
-        : 400;
-      const message = error.code === "23505" ? "SKU, posição de imagem ou especificação duplicada."
-        : error.code === "42501" ? "Sua conta não tem permissão de administrador."
-        : error.code === "23514" ? error.message
-        : error.code === "PGRST202" ? "A função save_product não está disponível na API do Supabase."
-        : error.code === "40001" ? "Conflito de versão. Recarregue os dados e tente novamente."
-        : error.message;
+      const status =
+        error.code === "23505"
+          ? 409
+          : error.code === "42501"
+            ? 403
+            : error.code === "23514"
+              ? 422
+              : error.code === "PGRST202"
+                ? 404
+                : error.code === "40001"
+                  ? 409
+                  : 400;
+      const message =
+        error.code === "23505"
+          ? "SKU, posição de imagem ou especificação duplicada."
+          : error.code === "42501"
+            ? "Sua conta não tem permissão de administrador."
+            : error.code === "23514"
+              ? error.message
+              : error.code === "PGRST202"
+                ? "A função save_product não está disponível na API do Supabase."
+                : error.code === "40001"
+                  ? "Conflito de versão. Recarregue os dados e tente novamente."
+                  : error.message;
       throw new ApiError(message, status);
     }
     const result = data as { id?: unknown; rowVersion?: unknown } | null;
-    if (!result || typeof result.id !== "string") throw new ApiError("O banco não retornou o ID do produto salvo.", 500);
-    return { productId: result.id, status: p.status, rowVersion: typeof result.rowVersion === "number" ? result.rowVersion : null };
+    if (!result || typeof result.id !== "string")
+      throw new ApiError("O banco não retornou o ID do produto salvo.", 500);
+    return {
+      productId: result.id,
+      status: p.status,
+      rowVersion: typeof result.rowVersion === "number" ? result.rowVersion : null,
+    };
   },
 };

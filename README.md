@@ -14,10 +14,7 @@ npm run dev        # http://localhost:8080
 ## Verificações (antes de abrir PR)
 
 ```sh
-npm run lint
-npm run typecheck
-npm test
-npm run build
+npm run check     # lint, typecheck, testes e build (o mesmo que o CI roda)
 ```
 
 ## Produção

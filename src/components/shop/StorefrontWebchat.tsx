@@ -15,7 +15,11 @@ export function StorefrontWebchat() {
   const webchat = useQuery({
     queryKey: ["storefront-webchat"],
     queryFn: async () => {
-      const { data, error } = await getSupabase().from("storefront_webchat").select("embed_code").eq("id", 1).maybeSingle();
+      const { data, error } = await getSupabase()
+        .from("storefront_webchat")
+        .select("embed_code")
+        .eq("id", 1)
+        .maybeSingle();
       if (error) return null; // tabela ainda não criada ou sem permissão: segue sem chat
       return (data?.embed_code as string | undefined) ?? null;
     },
@@ -27,7 +31,10 @@ export function StorefrontWebchat() {
   useEffect(() => {
     if (hidden || !webchat.data) return;
     const parsed = parseWebchatEmbed(webchat.data);
-    if (parsed.errors.length) { console.warn("[webchat] código ignorado:", parsed.errors); return; }
+    if (parsed.errors.length) {
+      console.warn("[webchat] código ignorado:", parsed.errors);
+      return;
+    }
     installWebchat(parsed);
   }, [hidden, webchat.data]);
 

@@ -7,9 +7,18 @@
  * para que um texto colado por engano não vire HTML solto na loja.
  */
 
-export type WebchatScript = { src: string | null; inline: string | null; attributes: [string, string][] };
+export type WebchatScript = {
+  src: string | null;
+  inline: string | null;
+  attributes: [string, string][];
+};
 export type WebchatContainer = { tag: "div" | "span"; attributes: [string, string][] };
-export type ParsedWebchat = { scripts: WebchatScript[]; containers: WebchatContainer[]; hosts: string[]; errors: string[] };
+export type ParsedWebchat = {
+  scripts: WebchatScript[];
+  containers: WebchatContainer[];
+  hosts: string[];
+  errors: string[];
+};
 
 const SAFE_CONTAINER = new Set(["DIV", "SPAN"]);
 const MARKER = "data-mci-webchat";
@@ -17,7 +26,10 @@ const MARKER = "data-mci-webchat";
 function attributesOf(el: Element, errors: string[]) {
   const attrs: [string, string][] = [];
   for (const { name, value } of Array.from(el.attributes)) {
-    if (/^on/i.test(name)) { errors.push(`Atributo de evento "${name}" não é permitido.`); continue; }
+    if (/^on/i.test(name)) {
+      errors.push(`Atributo de evento "${name}" não é permitido.`);
+      continue;
+    }
     if (name === "src") continue;
     attrs.push([name, value]);
   }
@@ -33,7 +45,8 @@ export function parseWebchatEmbed(code: string, doc: Document = document): Parse
   for (const node of Array.from(template.content.childNodes)) {
     if (node.nodeType === Node.COMMENT_NODE) continue;
     if (node.nodeType === Node.TEXT_NODE) {
-      if (node.textContent?.trim()) result.errors.push("Há texto solto fora das tags. Cole apenas o código do webchat.");
+      if (node.textContent?.trim())
+        result.errors.push("Há texto solto fora das tags. Cole apenas o código do webchat.");
       continue;
     }
     if (node.nodeType !== Node.ELEMENT_NODE) continue;
@@ -58,13 +71,22 @@ export function parseWebchatEmbed(code: string, doc: Document = document): Parse
     } else if (el.tagName === "NOSCRIPT") {
       continue;
     } else if (SAFE_CONTAINER.has(el.tagName)) {
-      if (el.children.length || el.textContent?.trim()) result.errors.push(`A tag <${el.tagName.toLowerCase()}> deve vir vazia (só o contêiner do chat).`);
-      result.containers.push({ tag: el.tagName.toLowerCase() as "div" | "span", attributes: attributesOf(el, result.errors) });
+      if (el.children.length || el.textContent?.trim())
+        result.errors.push(
+          `A tag <${el.tagName.toLowerCase()}> deve vir vazia (só o contêiner do chat).`,
+        );
+      result.containers.push({
+        tag: el.tagName.toLowerCase() as "div" | "span",
+        attributes: attributesOf(el, result.errors),
+      });
     } else {
-      result.errors.push(`A tag <${el.tagName.toLowerCase()}> não é aceita. Cole apenas o código do webchat.`);
+      result.errors.push(
+        `A tag <${el.tagName.toLowerCase()}> não é aceita. Cole apenas o código do webchat.`,
+      );
     }
   }
-  if (!result.scripts.length && !result.errors.length) result.errors.push("Nenhum <script> encontrado no código colado.");
+  if (!result.scripts.length && !result.errors.length)
+    result.errors.push("Nenhum <script> encontrado no código colado.");
   return result;
 }
 
@@ -82,7 +104,10 @@ export function installWebchat(parsed: ParsedWebchat, doc: Document = document) 
     // Scripts criados via createElement executam; os inseridos por innerHTML não.
     const el = doc.createElement("script");
     for (const [name, value] of script.attributes) el.setAttribute(name, value);
-    if (script.src) { el.src = script.src; if (!el.hasAttribute("defer")) el.async = true; }
+    if (script.src) {
+      el.src = script.src;
+      if (!el.hasAttribute("defer")) el.async = true;
+    }
     if (script.inline) el.text = script.inline;
     el.setAttribute(MARKER, "script");
     doc.body.appendChild(el);
@@ -91,4 +116,5 @@ export function installWebchat(parsed: ParsedWebchat, doc: Document = document) 
 }
 
 /** Áreas onde o chat não aparece: o painel administrativo. */
-export const isWebchatHiddenPath = (pathname: string) => pathname === "/admin" || pathname.startsWith("/admin/") || pathname.startsWith("/admin-");
+export const isWebchatHiddenPath = (pathname: string) =>
+  pathname === "/admin" || pathname.startsWith("/admin/") || pathname.startsWith("/admin-");

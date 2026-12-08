@@ -5,7 +5,10 @@ import { publishProduct, ADMIN_PRODUCT_ENDPOINTS } from "./adminProducts";
 const reply = (status: number, body: unknown) =>
   vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(body), { status }));
 
-afterEach(() => { vi.restoreAllMocks(); setAuthToken(null); });
+afterEach(() => {
+  vi.restoreAllMocks();
+  setAuthToken(null);
+});
 
 describe("publishProduct", () => {
   it("não chama a API sem sessão administrativa", async () => {

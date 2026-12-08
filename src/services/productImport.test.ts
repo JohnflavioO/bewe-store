@@ -16,7 +16,16 @@ describe("isMciProductUrl", () => {
 
 describe("normalizePreview", () => {
   it("não inventa marca, preço nem categoria", () => {
-    const p = normalizePreview({ name: "Câmera", sku: "X1", imageUrl: "https://www.mci.tv/a.jpg", previewOnly: true, savedToDatabase: false }, "https://www.mci.tv/p");
+    const p = normalizePreview(
+      {
+        name: "Câmera",
+        sku: "X1",
+        imageUrl: "https://www.mci.tv/a.jpg",
+        previewOnly: true,
+        savedToDatabase: false,
+      },
+      "https://www.mci.tv/p",
+    );
     expect(p.brand).toBeNull();
     expect(p.referencePrice).toBeNull();
     expect(p.sourceCategory).toBeNull();
@@ -32,7 +41,19 @@ describe("normalizePreview", () => {
 
 import { canPublishPrices, toSavePayload } from "./productImport";
 describe("toSavePayload", () => {
-  const base = { status: "draft" as const, sourceUrl: "https://www.mci.tv/p", name: "X", brand: "", sku: "", description: "", specs: [], images: ["https://www.mci.tv/a.jpg"], targetCategory: "", customerPrice: 200, resellerPrice: 150 };
+  const base = {
+    status: "draft" as const,
+    sourceUrl: "https://www.mci.tv/p",
+    name: "X",
+    brand: "",
+    sku: "",
+    description: "",
+    specs: [],
+    images: ["https://www.mci.tv/a.jpg"],
+    targetCategory: "",
+    customerPrice: 200,
+    resellerPrice: 150,
+  };
   it("mapeia preços sem calcular e não envia importedAt", () => {
     const p = toSavePayload(base);
     expect(p.pricing).toEqual({ currency: "BRL", resellerPrice: 150, customerPrice: 200 });
@@ -52,7 +73,14 @@ describe("toSavePayload", () => {
     }
   });
   it("preserva arrays e preços do payload observado, sem cálculos", () => {
-    const payload = toSavePayload({ ...base, brand: "Amaran", sku: "5542", targetCategory: "Iluminação", customerPrice: 4210, resellerPrice: 2500 });
+    const payload = toSavePayload({
+      ...base,
+      brand: "Amaran",
+      sku: "5542",
+      targetCategory: "Iluminação",
+      customerPrice: 4210,
+      resellerPrice: 2500,
+    });
     expect(payload.sku).toBe("5542");
     expect(payload.category).toBe("Iluminação");
     expect(payload.specs).toEqual([]);
@@ -65,12 +93,46 @@ describe("importação grava pelo Supabase", () => {
   afterEach(() => vi.doUnmock("@/lib/supabase"));
   it("envia produto, preços, imagens e specs para save_product e traduz duplicidade em 409", async () => {
     vi.resetModules();
-    const rpc = vi.fn().mockResolvedValueOnce({ data: { id: "id-1", rowVersion: 1 }, error: null }).mockResolvedValueOnce({ data: null, error: { code: "23505", message: "dup" } });
+    const rpc = vi
+      .fn()
+      .mockResolvedValueOnce({ data: { id: "id-1", rowVersion: 1 }, error: null })
+      .mockResolvedValueOnce({ data: null, error: { code: "23505", message: "dup" } });
     vi.doMock("@/lib/supabase", () => ({ getSupabase: () => ({ rpc }) }));
     const { productImportService } = await import("./productImport");
-    const input = { status: "draft" as const, sourceUrl: "https://www.mci.tv/p", name: "Produto", brand: "Amaran", sku: "5542", description: "", targetCategory: "Iluminação", specs: [{ label: "Potência", value: "200W" }], images: ["https://www.mci.tv/a.jpg", "https://www.mci.tv/b.jpg"], customerPrice: 4210, resellerPrice: 2500 };
-    await expect(productImportService.save(input)).resolves.toEqual({ productId: "id-1", status: "draft", rowVersion: 1 });
-    expect(rpc).toHaveBeenCalledWith("save_product", expect.objectContaining({ p_id: null, p_expected_row_version: null, p_data: expect.objectContaining({ sku: "5542", category: "Iluminação", images: [{ url: "https://www.mci.tv/a.jpg", position: 0 }, { url: "https://www.mci.tv/b.jpg", position: 1 }], specs: [{ label: "Potência", value: "200W" }] }) }));
+    const input = {
+      status: "draft" as const,
+      sourceUrl: "https://www.mci.tv/p",
+      name: "Produto",
+      brand: "Amaran",
+      sku: "5542",
+      description: "",
+      targetCategory: "Iluminação",
+      specs: [{ label: "Potência", value: "200W" }],
+      images: ["https://www.mci.tv/a.jpg", "https://www.mci.tv/b.jpg"],
+      customerPrice: 4210,
+      resellerPrice: 2500,
+    };
+    await expect(productImportService.save(input)).resolves.toEqual({
+      productId: "id-1",
+      status: "draft",
+      rowVersion: 1,
+    });
+    expect(rpc).toHaveBeenCalledWith(
+      "save_product",
+      expect.objectContaining({
+        p_id: null,
+        p_expected_row_version: null,
+        p_data: expect.objectContaining({
+          sku: "5542",
+          category: "Iluminação",
+          images: [
+            { url: "https://www.mci.tv/a.jpg", position: 0 },
+            { url: "https://www.mci.tv/b.jpg", position: 1 },
+          ],
+          specs: [{ label: "Potência", value: "200W" }],
+        }),
+      }),
+    );
     await expect(productImportService.save(input)).rejects.toMatchObject({ status: 409 });
   });
 });

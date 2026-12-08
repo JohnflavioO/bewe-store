@@ -16,7 +16,11 @@ export const Route = createFileRoute("/revendedor")({
   }),
   component: () => (
     <ResellerGate>
-      <PortalLayout title={portals.revendedor.title} base="/revendedor" sections={portals.revendedor.sections} />
+      <PortalLayout
+        title={portals.revendedor.title}
+        base="/revendedor"
+        sections={portals.revendedor.sections}
+      />
     </ResellerGate>
   ),
 });

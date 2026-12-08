@@ -156,12 +156,14 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
   }
-  h1, h2, h3, h4 {
+  h1,
+  h2,
+  h3,
+  h4 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
   }
 }
-
 
 /* Store House: animação de traçado do contorno durante navegação entre telas. */
 .store-house-route-loader {
@@ -190,20 +192,39 @@
   animation: store-house-outline-draw 1.15s ease-in-out infinite;
 }
 @keyframes store-house-outline-draw {
-  0% { stroke-dashoffset: 180; opacity: .55; }
-  65%, 100% { stroke-dashoffset: 0; opacity: 1; }
+  0% {
+    stroke-dashoffset: 180;
+    opacity: 0.55;
+  }
+  65%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
 }
 @keyframes store-house-loader-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .store-house-route-loader__trace { animation: none; stroke-dashoffset: 0; }
-  .store-house-route-loader { animation: none; }
+  .store-house-route-loader__trace {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .store-house-route-loader {
+    animation: none;
+  }
 }
 
-
 @keyframes notification-progress {
-  from { transform: scaleX(1); }
-  to { transform: scaleX(0); }
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }

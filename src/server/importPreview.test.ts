@@ -11,14 +11,25 @@ describe("importação: segurança da busca", () => {
     expect(allowedUrl("https://u:p@www.mci.tv/p")).toBeNull();
   });
   it("não segue redirect para fora do domínio", async () => {
-    const f = vi.fn(async () => new Response(null, { status: 302, headers: { location: "http://169.254.169.254/" } }));
-    await expect(fetchMciPage("https://www.mci.tv/p", f as unknown as typeof fetch)).rejects.toThrow("url_nao_permitida");
+    const f = vi.fn(
+      async () =>
+        new Response(null, { status: 302, headers: { location: "http://169.254.169.254/" } }),
+    );
+    await expect(
+      fetchMciPage("https://www.mci.tv/p", f as unknown as typeof fetch),
+    ).rejects.toThrow("url_nao_permitida");
     expect(f).toHaveBeenCalledTimes(1);
   });
   it("extrai sem inventar campos", () => {
     const html = `<meta property="og:title" content="Luz &amp; Cia"><script type="application/ld+json">{"@type":"Product","sku":"5541","image":["https://cdn.mci.tv/a.jpg"]}</script>`;
     const p = extractPreview(html, "https://www.mci.tv/p");
-    expect(p).toMatchObject({ name: "Luz & Cia", sku: "5541", imageUrl: "https://cdn.mci.tv/a.jpg", description: null, savedToDatabase: false });
+    expect(p).toMatchObject({
+      name: "Luz & Cia",
+      sku: "5541",
+      imageUrl: "https://cdn.mci.tv/a.jpg",
+      description: null,
+      savedToDatabase: false,
+    });
   });
   it("extrai marca, várias imagens, categoria, preço e especificações estruturadas", () => {
     const html = `<script type="application/ld+json">{"@type":"Product","name":"QuikBeam","brand":{"@type":"Brand","name":"Astera"},"category":"Iluminação","image":["https://cdn.mci.tv/a.jpg","https://cdn.mci.tv/b.jpg"],"offers":{"price":"1234.50"},"additionalProperty":[{"@type":"PropertyValue","name":"Potência","value":"100 W"}]}</script>`;

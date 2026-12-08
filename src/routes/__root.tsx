@@ -86,7 +86,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -116,12 +119,14 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-
 function OutlineLoadingIndicator() {
   return (
     <div className="store-house-route-loader" role="status" aria-label="Carregando página">
       <svg className="store-house-route-loader__icon" viewBox="0 0 64 64" aria-hidden="true">
-        <path className="store-house-route-loader__trace" d="M10 8.5 Q8 7 8 11 V53 Q8 57 12 55 L54 33 Q58 31 54 28 Z" />
+        <path
+          className="store-house-route-loader__trace"
+          d="M10 8.5 Q8 7 8 11 V53 Q8 57 12 55 L54 33 Q58 31 54 28 Z"
+        />
       </svg>
     </div>
   );

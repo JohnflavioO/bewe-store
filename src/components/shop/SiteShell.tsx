@@ -31,20 +31,20 @@ function useNavCategories() {
     .map((category) => ({ label: category, search: { categoria: category } }));
 }
 
-/** Logo horizontal. `onLight` usa a versão escura, para fundos claros. */
+/** Logo oficial. `onLight` usa a versão marrom, para fundos claros; sem ele, a branca. */
 export function Logo({ onLight = false }: { onLight?: boolean }) {
   return (
     <Link
       to="/"
-      className="group inline-flex w-[140px] min-w-[140px] shrink-0 items-center justify-start rounded-md py-1 pr-1 md:w-[185px] md:min-w-[185px] md:py-2 md:pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      className="group inline-flex shrink-0 items-center justify-start rounded-md py-1 pr-1 md:pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       aria-label="Bewê Acessórios — início"
     >
       <img
-        src={onLight ? "/bewe-logo-horizontal.svg" : "/bewe-logo-horizontal-claro.svg"}
+        src={onLight ? "/bewe-logo-oficial.png" : "/bewe-logo-oficial-branca.png"}
         alt="Bewê Acessórios"
-        width={236}
-        height={48}
-        className="block h-auto max-h-12 w-full max-w-none object-contain"
+        width={900}
+        height={522}
+        className="block h-12 w-auto object-contain md:h-14"
         loading="eager"
       />
     </Link>

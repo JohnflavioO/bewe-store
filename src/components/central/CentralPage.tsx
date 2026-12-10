@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { slugify, validateSlug } from "@/lib/storeSlug";
+import { storeAddress } from "@/lib/platformHost";
 import { CentralPlans } from "@/components/central/CentralPlans";
 import { StoreSubscription } from "@/components/central/StoreSubscription";
 import { SUBSCRIPTION, type SubscriptionStatus } from "@/lib/plans";
@@ -373,6 +374,8 @@ function StoreItem({ store }: { store: CentralStore }) {
   const [busy, setBusy] = useState(false);
   const isBewe = store.id === BEWE_STORE_ID;
   const owners = store.members.filter((m) => m.role === "owner");
+  // Endereço principal cadastrado ou, sem ele, o automático <endereço>.shopconect.com.br.
+  const address = store.domains[0] ?? storeAddress(store.slug);
 
   const setStatus = async (status: StoreStatus) => {
     if (status === store.status) return;
@@ -444,16 +447,14 @@ function StoreItem({ store }: { store: CentralStore }) {
               </option>
             ))}
           </select>
-          {store.domains[0] && (
-            <a
-              href={`https://${store.domains[0]}/admin`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-secondary"
-            >
-              <ExternalLink className="size-4" /> Painel da loja
-            </a>
-          )}
+          <a
+            href={`https://${address}/admin`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-secondary"
+          >
+            <ExternalLink className="size-4" /> Painel da loja
+          </a>
           <Button
             variant="outline"
             size="sm"
@@ -553,11 +554,10 @@ function StoreTeam({ store }: { store: CentralStore }) {
             ))}
           </ul>
         )}
-        {store.domains.length > 0 && (
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Globe className="size-3.5" /> {store.domains.join(", ")}
-          </p>
-        )}
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Globe className="size-3.5" />{" "}
+          {[...new Set([...store.domains, storeAddress(store.slug)])].join(", ")}
+        </p>
       </div>
       <form onSubmit={add} className="space-y-2">
         <h3 className="text-sm font-semibold">Dar acesso ao painel</h3>

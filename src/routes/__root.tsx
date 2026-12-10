@@ -19,6 +19,8 @@ import { StorefrontWebchat } from "@/components/shop/StorefrontWebchat";
 import { AnalyticsConsent } from "@/components/shop/AnalyticsConsent";
 import { DEFAULT_THEME, themeCss } from "@/lib/storeTheme";
 import { fetchStoreTheme, STORE_THEME_KEY } from "@/services/storeTheme";
+import { fetchStoreContact, STORE_CONTACT_KEY } from "@/services/storeContact";
+import { WhatsAppBubble } from "@/components/shop/WhatsAppBubble";
 
 function NotFoundComponent() {
   return (
@@ -108,13 +110,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "manifest", href: "/site.webmanifest" },
     ],
   }),
-  // Cores da loja já no HTML do servidor, para a página não piscar com as cores padrão.
+  // Cores e contato da loja já no HTML do servidor: a página não pisca com as cores padrão
+  // e o rodapé chega com as redes sociais.
   loader: ({ context }) =>
-    context.queryClient.ensureQueryData({
-      queryKey: STORE_THEME_KEY,
-      queryFn: fetchStoreTheme,
-      staleTime: 5 * 60_000,
-    }),
+    Promise.all([
+      context.queryClient.ensureQueryData({
+        queryKey: STORE_THEME_KEY,
+        queryFn: fetchStoreTheme,
+        staleTime: 5 * 60_000,
+      }),
+      context.queryClient.ensureQueryData({
+        queryKey: STORE_CONTACT_KEY,
+        queryFn: fetchStoreContact,
+        staleTime: 5 * 60_000,
+      }),
+    ]),
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -172,6 +182,7 @@ function RootComponent() {
         <Outlet />
         <StorefrontNotifications />
         <StorefrontWebchat />
+        <WhatsAppBubble />
         <AnalyticsConsent />
         <Toaster />
       </CartProvider>

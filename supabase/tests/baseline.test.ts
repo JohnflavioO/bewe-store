@@ -263,6 +263,32 @@ describe("migration base da Bewe", () => {
       as("anon", "update public.storefront_theme set colors = colors"),
     ).rejects.toThrow(/permission denied/);
   });
+  it("redes e WhatsApp: todos leem, só admin grava e os valores são validados", async () => {
+    const save = (who: string, whatsapp: string, social: unknown) =>
+      as(
+        who,
+        `insert into public.storefront_contact (id, whatsapp, social) values (1, $1, $2::jsonb)
+           on conflict (id) do update set whatsapp = excluded.whatsapp, social = excluded.social
+           returning id`,
+        [whatsapp, JSON.stringify(social)],
+      );
+    const social = { instagram: "https://instagram.com/bewe" };
+    await expect(save(CUSTOMER, "5511987654321", social)).rejects.toThrow(/row-level security/);
+    await expect(save(ADMIN, "98765-4321", social)).rejects.toThrow(/storefront_contact_whatsapp/);
+    await expect(save(ADMIN, "5511987654321", { instagram: "javascript:alert(1)" })).rejects.toThrow(
+      /storefront_contact_social/,
+    );
+    await expect(save(ADMIN, "5511987654321", { orkut: "https://orkut.com/x" })).rejects.toThrow(
+      /storefront_contact_social/,
+    );
+    expect(await save(ADMIN, "5511987654321", social)).toEqual([{ id: 1 }]);
+    expect(
+      await as("anon", "select whatsapp, whatsapp_position, social from public.storefront_contact"),
+    ).toEqual([{ whatsapp: "5511987654321", whatsapp_position: "right", social }]);
+    await expect(
+      as("anon", "update public.storefront_contact set whatsapp = ''"),
+    ).rejects.toThrow(/permission denied/);
+  });
   it("SKU automático e cadastro de categorias", async () => {
     const save = (id: string | null, name: string, sku: string | null, category: string | null) =>
       as<{ id: string }>(

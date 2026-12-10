@@ -102,7 +102,7 @@ function Index() {
                   fetchPriority="high"
                   // Exibe na proporção exata do envio (ver lib/bannerSizes): sem cortes nem faixas.
                   // Sem arte de celular, o celular mostra a arte do computador inteira.
-                  className={`block w-full object-cover sm:aspect-[8/3] ${activeSlide.mobile_image_url ? "aspect-[4/5]" : "aspect-[8/3]"}`}
+                  className={`block w-full object-cover sm:aspect-[16/5] ${activeSlide.mobile_image_url ? "aspect-[4/5]" : "aspect-[16/5]"}`}
                 />
               </picture>
               <div
@@ -187,7 +187,7 @@ function Index() {
             </>
           ) : (
             // Sem banner cadastrado: arte da marca, de ponta a ponta e na mesma proporção do banner.
-            <div className="relative flex min-h-[260px] w-full flex-col justify-center overflow-hidden sm:aspect-[8/3] sm:min-h-0">
+            <div className="relative flex min-h-[260px] w-full flex-col justify-center overflow-hidden sm:aspect-[16/5] sm:min-h-0">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute right-[-6%] top-1/2 hidden aspect-square h-[118%] -translate-y-1/2 place-items-center rounded-full bg-[#f3e8de] ring-1 ring-graphite/10 sm:grid"

@@ -1,3 +1,4 @@
+import { resolveColorImages } from "@/lib/productColors";
 import type { ProductColor } from "@/services/catalog";
 
 type SaveAdminInput = {
@@ -72,7 +73,12 @@ export async function saveProductWithGallery(
     savedImageUrls = await catalog.saveProductImages(id, savedImageUrls, []);
   }
 
-  if (colors && catalog.saveColors) await catalog.saveColors(id, colors.enabled, colors.options);
+  if (colors && catalog.saveColors)
+    await catalog.saveColors(
+      id,
+      colors.enabled,
+      resolveColorImages(colors.options, images, imageFiles, savedImageUrls),
+    );
 
   const persistedImageUrls = await catalog.getProductImages(id);
   if (persistedImageUrls.length !== savedImageUrls.length) {

@@ -4,6 +4,7 @@ import {
   type ProductSaveCatalog,
   type ProductSaveInput,
 } from "./productSave";
+import { newImageRef } from "./productColors";
 
 /** Banco falso que imita a RPC real: admin_save_product apaga a galeria e deixa só a imagem principal. */
 function fakeCatalog(initial: string[] = []) {
@@ -84,5 +85,40 @@ describe("saveProductWithGallery", () => {
       images: ["https://x.test/3.jpg", "https://x.test/1.jpg"],
     });
     expect(db.gallery()).toEqual(["https://x.test/3.jpg", "https://x.test/1.jpg"]);
+  });
+});
+
+describe("cores ligadas a fotos", () => {
+  it("liga a cor à foto nova escolhida antes de salvar e solta fotos removidas", async () => {
+    const { catalog } = fakeCatalog(["https://cdn.test/antiga.jpg"]);
+    let savedColors: unknown;
+    catalog.saveColors = async (_id, _enabled, colors) => {
+      savedColors = colors;
+    };
+    const azul = file("azul.jpg");
+    const verde = file("verde.jpg");
+    await saveProductWithGallery(catalog, {
+      ...base,
+      images: ["https://cdn.test/antiga.jpg"],
+      imageFiles: [azul, verde],
+      colors: {
+        enabled: true,
+        options: [
+          { name: "Preto", hex: "#111111", available: true, image: "https://cdn.test/antiga.jpg" },
+          { name: "Verde", hex: "#2f6b4f", available: true, image: newImageRef(verde) },
+          {
+            name: "Prata",
+            hex: "#b8bcc2",
+            available: true,
+            image: "https://cdn.test/removida.jpg",
+          },
+        ],
+      },
+    });
+    expect(savedColors).toEqual([
+      { name: "Preto", hex: "#111111", available: true, image: "https://cdn.test/antiga.jpg" },
+      { name: "Verde", hex: "#2f6b4f", available: true, image: "https://cdn.test/up-2.jpg" },
+      { name: "Prata", hex: "#b8bcc2", available: true, image: null },
+    ]);
   });
 });

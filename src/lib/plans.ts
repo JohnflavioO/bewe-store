@@ -1,0 +1,49 @@
+import { useQuery } from "@tanstack/react-query";
+import { getSupabase } from "@/lib/supabase";
+
+export type Plan = {
+  id: string;
+  name: string;
+  description: string;
+  price_monthly: number;
+  max_products: number | null;
+  trial_days: number;
+  is_active: boolean;
+  sort_order: number;
+};
+
+export const PLANS_KEY = ["central", "plans"] as const;
+const MIGRATION = "20261219120000_planos_e_cadastro";
+
+export const brl = (value: number) =>
+  new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+
+/** Todos os planos (ativos e inativos): o super admin enxerga todos pelas regras do banco. */
+export async function fetchPlans(): Promise<Plan[]> {
+  const { data, error } = await getSupabase()
+    .from("plans")
+    .select("id,name,description,price_monthly,max_products,trial_days,is_active,sort_order")
+    .order("sort_order")
+    .order("price_monthly");
+  if (error)
+    throw new Error(
+      error.code === "42P01" || error.code === "PGRST205"
+        ? `Rode a atualização ${MIGRATION} no Supabase antes.`
+        : error.message,
+    );
+  return ((data ?? []) as Plan[]).map((p) => ({ ...p, price_monthly: Number(p.price_monthly) }));
+}
+
+export function usePlans() {
+  return useQuery({ queryKey: PLANS_KEY, queryFn: fetchPlans, retry: false });
+}
+
+export type SubscriptionStatus = "trialing" | "active" | "past_due" | "canceled" | "courtesy";
+
+export const SUBSCRIPTION: Record<SubscriptionStatus, { label: string; tone: string }> = {
+  trialing: { label: "Em teste", tone: "bg-sky-50 text-sky-700 ring-sky-200" },
+  active: { label: "Em dia", tone: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
+  past_due: { label: "Pagamento atrasado", tone: "bg-amber-50 text-amber-800 ring-amber-200" },
+  canceled: { label: "Assinatura cancelada", tone: "bg-slate-100 text-slate-600 ring-slate-200" },
+  courtesy: { label: "Cortesia", tone: "bg-violet-50 text-violet-700 ring-violet-200" },
+};

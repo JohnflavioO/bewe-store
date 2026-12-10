@@ -20,6 +20,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { slugify, validateSlug } from "@/lib/storeSlug";
+import { CentralPlans } from "@/components/central/CentralPlans";
+import { StoreSubscription } from "@/components/central/StoreSubscription";
+import { SUBSCRIPTION, type SubscriptionStatus } from "@/lib/plans";
 
 type Member = { user_id: string; email: string; role: "owner" | "admin" };
 type StoreStatus = "active" | "suspended" | "canceled";
@@ -35,6 +38,11 @@ export type CentralStore = {
   paid_total: number;
   members: Member[];
   domains: string[];
+  plan_id: string | null;
+  plan_name: string | null;
+  subscription_status: SubscriptionStatus | null;
+  trial_ends_at: string | null;
+  current_period_end: string | null;
 };
 
 const MIGRATION = "20261218120000_central_da_plataforma";
@@ -217,6 +225,8 @@ function CentralDashboard() {
           />
         </section>
 
+        <CentralPlans />
+
         <section className="rounded-xl border bg-card shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
             <div>
@@ -395,9 +405,19 @@ function StoreItem({ store }: { store: CentralStore }) {
             >
               {STATUS[store.status].label}
             </span>
+            {store.subscription_status && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${SUBSCRIPTION[store.subscription_status].tone}`}
+              >
+                {SUBSCRIPTION[store.subscription_status].label}
+                {store.subscription_status === "trialing" &&
+                  store.trial_ends_at &&
+                  ` até ${date(store.trial_ends_at)}`}
+              </span>
+            )}
           </div>
           <p className="text-xs text-muted-foreground">
-            {store.slug} · desde {date(store.created_at)}
+            {store.slug} · {store.plan_name ?? "sem plano"} · desde {date(store.created_at)}
             {owners.length > 0 && ` · dono: ${owners.map((o) => o.email).join(", ")}`}
           </p>
         </div>
@@ -441,11 +461,23 @@ function StoreItem({ store }: { store: CentralStore }) {
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
           >
-            <Users className="size-4" /> Equipe ({store.members.length})
+            <Users className="size-4" /> Plano e equipe ({store.members.length})
             <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} />
           </Button>
         </div>
       </div>
+      {open && (
+        <div className="mt-4 rounded-lg border bg-secondary/40 p-4">
+          <StoreSubscription
+            key={`${store.plan_id}-${store.subscription_status}-${store.trial_ends_at}-${store.current_period_end}`}
+            storeId={store.id}
+            planId={store.plan_id}
+            status={store.subscription_status}
+            trialEndsAt={store.trial_ends_at}
+            periodEnd={store.current_period_end}
+          />
+        </div>
+      )}
       {open && <StoreTeam store={store} />}
     </li>
   );

@@ -17,6 +17,7 @@ import { Route as CarrinhoRouteImport } from './routes/carrinho'
 import { Route as CatalogoRouteImport } from './routes/catalogo'
 import { Route as CentralRouteImport } from './routes/central'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as CriarLojaRouteImport } from './routes/criar-loja'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as FavoritosRouteImport } from './routes/favoritos'
 import { Route as MeusPedidosRouteImport } from './routes/meus-pedidos'
@@ -88,6 +89,11 @@ const CentralRoute = CentralRouteImport.update({
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CriarLojaRoute = CriarLojaRouteImport.update({
+  id: '/criar-loja',
+  path: '/criar-loja',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EntrarRoute = EntrarRouteImport.update({
@@ -266,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/catalogo': typeof CatalogoRoute
   '/central': typeof CentralRouteWithChildren
   '/checkout': typeof CheckoutRoute
+  '/criar-loja': typeof CriarLojaRoute
   '/entrar': typeof EntrarRoute
   '/favoritos': typeof FavoritosRoute
   '/meus-pedidos': typeof MeusPedidosRoute
@@ -306,6 +313,7 @@ export interface FileRoutesByTo {
   '/carrinho': typeof CarrinhoRoute
   '/catalogo': typeof CatalogoRoute
   '/checkout': typeof CheckoutRoute
+  '/criar-loja': typeof CriarLojaRoute
   '/entrar': typeof EntrarRoute
   '/favoritos': typeof FavoritosRoute
   '/meus-pedidos': typeof MeusPedidosRoute
@@ -349,6 +357,7 @@ export interface FileRoutesById {
   '/catalogo': typeof CatalogoRoute
   '/central': typeof CentralRouteWithChildren
   '/checkout': typeof CheckoutRoute
+  '/criar-loja': typeof CriarLojaRoute
   '/entrar': typeof EntrarRoute
   '/favoritos': typeof FavoritosRoute
   '/meus-pedidos': typeof MeusPedidosRoute
@@ -393,6 +402,7 @@ export interface FileRouteTypes {
     | '/catalogo'
     | '/central'
     | '/checkout'
+    | '/criar-loja'
     | '/entrar'
     | '/favoritos'
     | '/meus-pedidos'
@@ -433,6 +443,7 @@ export interface FileRouteTypes {
     | '/carrinho'
     | '/catalogo'
     | '/checkout'
+    | '/criar-loja'
     | '/entrar'
     | '/favoritos'
     | '/meus-pedidos'
@@ -475,6 +486,7 @@ export interface FileRouteTypes {
     | '/catalogo'
     | '/central'
     | '/checkout'
+    | '/criar-loja'
     | '/entrar'
     | '/favoritos'
     | '/meus-pedidos'
@@ -518,6 +530,7 @@ export interface RootRouteChildren {
   CatalogoRoute: typeof CatalogoRoute
   CentralRoute: typeof CentralRouteWithChildren
   CheckoutRoute: typeof CheckoutRoute
+  CriarLojaRoute: typeof CriarLojaRoute
   EntrarRoute: typeof EntrarRoute
   FavoritosRoute: typeof FavoritosRoute
   MeusPedidosRoute: typeof MeusPedidosRoute
@@ -596,6 +609,13 @@ declare module '@tanstack/react-router' {
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/criar-loja': {
+      id: '/criar-loja'
+      path: '/criar-loja'
+      fullPath: '/criar-loja'
+      preLoaderRoute: typeof CriarLojaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/entrar': {
@@ -895,6 +915,7 @@ const rootRouteChildren: RootRouteChildren = {
   CatalogoRoute: CatalogoRoute,
   CentralRoute: CentralRouteWithChildren,
   CheckoutRoute: CheckoutRoute,
+  CriarLojaRoute: CriarLojaRoute,
   EntrarRoute: EntrarRoute,
   FavoritosRoute: FavoritosRoute,
   MeusPedidosRoute: MeusPedidosRoute,

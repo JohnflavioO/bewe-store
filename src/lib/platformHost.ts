@@ -9,6 +9,11 @@ const DEFAULT_PLATFORM_HOSTS = ["shopconect.com.br", "www.shopconect.com.br"];
 
 export const PLATFORM_NAME = "Shopconect";
 
+/** Domínio dos endereços automáticos das lojas: <endereço>.shopconect.com.br */
+export const STORE_BASE_DOMAIN = "shopconect.com.br";
+
+export const storeAddress = (slug: string) => `${slug}.${STORE_BASE_DOMAIN}`;
+
 export function platformHosts(): string[] {
   const extra = String(import.meta.env["VITE_PLATFORM_HOSTS"] ?? "")
     .split(",")
@@ -35,6 +40,7 @@ export function allowedOnPlatform(pathname: string): boolean {
     pathname === "/central" ||
     pathname.startsWith("/central/") ||
     pathname.startsWith("/api/") ||
+    pathname === "/criar-loja" ||
     pathname === "/recuperar-senha" ||
     pathname === "/redefinir-senha"
   );

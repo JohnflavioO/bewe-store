@@ -48,6 +48,7 @@ import { createSupabaseCatalog } from "@/services/supabaseCatalog";
 import { getSupabase } from "@/lib/supabase";
 import { EFFECTIVE_ORDERS_FILTER } from "@/lib/orders";
 import { ErrorState, LoadingState } from "@/components/shop/states";
+import { MyPlanCard } from "@/components/portal/MyPlanCard";
 import type { PortalSection } from "./PortalLayout";
 
 export const portals = {
@@ -319,6 +320,7 @@ export function PortalOverview({ portal }: { portal: PortalKey }) {
   if (portal === "admin") {
     return (
       <div className="space-y-8">
+        <MyPlanCard />
         <section>
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>

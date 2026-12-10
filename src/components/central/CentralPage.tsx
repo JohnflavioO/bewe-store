@@ -3,8 +3,15 @@ import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  Building2,
+  AlertTriangle,
+  CheckCircle2,
   ChevronDown,
+  Clock,
+  CreditCard,
+  LayoutDashboard,
+  Search,
+  TrendingUp,
+  type LucideIcon,
   Globe,
   ExternalLink,
   LogOut,
@@ -23,7 +30,7 @@ import { slugify, validateSlug } from "@/lib/storeSlug";
 import { storeAddress } from "@/lib/platformHost";
 import { CentralPlans } from "@/components/central/CentralPlans";
 import { StoreSubscription } from "@/components/central/StoreSubscription";
-import { SUBSCRIPTION, type SubscriptionStatus } from "@/lib/plans";
+import { SUBSCRIPTION, usePlans, type SubscriptionStatus } from "@/lib/plans";
 
 type Member = { user_id: string; email: string; role: "owner" | "admin" };
 type StoreStatus = "active" | "suspended" | "canceled";
@@ -153,21 +160,31 @@ function Notice({
   );
 }
 
+type Section = "visao" | "lojas" | "planos";
+const SECTIONS: { id: Section; label: string; icon: LucideIcon }[] = [
+  { id: "visao", label: "Visão geral", icon: LayoutDashboard },
+  { id: "lojas", label: "Lojas", icon: Store },
+  { id: "planos", label: "Planos", icon: CreditCard },
+];
+const DAY = 86_400_000;
+
+/** Dias até a data (negativo = já passou). */
+const daysUntil = (iso: string | null) =>
+  iso ? Math.ceil((new Date(iso).getTime() - Date.now()) / DAY) : null;
+
 function CentralDashboard() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const stores = useQuery({ queryKey: CENTRAL_STORES_KEY, queryFn: fetchStores, retry: false });
-  const [creating, setCreating] = useState(false);
-  const rows = useMemo(() => stores.data ?? [], [stores.data]);
-  const totals = useMemo(
-    () => ({
-      stores: rows.length,
-      active: rows.filter((s) => s.status === "active").length,
-      suspended: rows.filter((s) => s.status === "suspended").length,
-      revenue: rows.reduce((sum, s) => sum + s.paid_total, 0),
-    }),
-    [rows],
-  );
+  const [section, setSection] = useState<Section>("visao");
+  const [email, setEmail] = useState("");
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    void getSupabase()
+      .auth.getUser()
+      .then(({ data }) => setEmail(data.user?.email ?? ""));
+  }, []);
+
   const signOut = async () => {
     qc.clear();
     await getSupabase().auth.signOut();
@@ -175,97 +192,358 @@ function CentralDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-secondary">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-5">
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-sidebar-primary text-white">
-              <Building2 className="size-5" />
-            </span>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
-                Shopconect
-              </p>
-              <h1 className="text-[22px] font-bold tracking-tight">Central de lojas</h1>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <a
-              href="/"
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-slate-700 shadow-xs hover:bg-secondary"
-            >
-              <Globe className="size-4" /> Site da Shopconect
-            </a>
-            <button
-              onClick={() => void signOut()}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-graphite px-3 text-sm font-semibold text-graphite-foreground hover:bg-sidebar-primary"
-            >
-              <LogOut className="size-4" /> Sair
-            </button>
-          </div>
+    <div className="min-h-screen bg-secondary lg:flex">
+      <aside className="flex flex-col bg-[#0b1220] text-slate-300 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0">
+        <div className="flex items-center justify-between gap-3 px-5 py-5 lg:block">
+          <a href="/" aria-label="Site da Shopconect">
+            <img
+              src="/shopconect/logo-shopconect.png"
+              alt="Shopconect"
+              width={1058}
+              height={236}
+              className="h-7 w-auto"
+            />
+          </a>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 lg:mt-3">
+            Central da plataforma
+          </p>
         </div>
-      </header>
+        <nav
+          aria-label="Central"
+          className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:pb-0"
+        >
+          {SECTIONS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => setSection(id)}
+              aria-current={section === id ? "page" : undefined}
+              className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                section === id
+                  ? "bg-[#1fcf96]/15 text-[#1fcf96]"
+                  : "hover:bg-white/5 hover:text-white"
+              }`}
+            >
+              <Icon className="size-[18px]" /> {label}
+            </button>
+          ))}
+        </nav>
+        <div className="hidden border-t border-white/10 p-4 lg:block">
+          <a
+            href="/"
+            className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-white/5 hover:text-white"
+          >
+            <Globe className="size-4" /> Site da Shopconect
+          </a>
+          <p className="mt-3 truncate px-2 text-xs text-slate-500" title={email}>
+            {email}
+          </p>
+          <button
+            onClick={() => void signOut()}
+            className="mt-1 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-white/5 hover:text-white"
+          >
+            <LogOut className="size-4" /> Sair
+          </button>
+        </div>
+      </aside>
 
-      <main className="mx-auto max-w-[1200px] space-y-6 p-6">
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Metric label="Lojas" value={String(totals.stores)} tone="text-sky-700 bg-sky-50" />
-          <Metric
-            label="Ativas"
-            value={String(totals.active)}
-            tone="text-emerald-700 bg-emerald-50"
-          />
-          <Metric
-            label="Suspensas"
-            value={String(totals.suspended)}
-            tone="text-amber-800 bg-amber-50"
-          />
-          <Metric
-            label="Vendas pagas"
-            value={brl(totals.revenue)}
-            tone="text-violet-700 bg-violet-50"
-          />
-        </section>
-
-        <CentralPlans />
-
-        <section className="rounded-xl border bg-card shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
-            <div>
-              <h2 className="text-base font-bold">Lojas da plataforma</h2>
-              <p className="text-sm text-muted-foreground">
-                Crie lojas, defina quem administra cada uma e suspenda quando precisar.
-              </p>
-            </div>
-            <Button onClick={() => setCreating((v) => !v)} className="gap-2">
-              <Plus className="size-4" /> Nova loja
-            </Button>
+      <div className="min-w-0 flex-1">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-6 py-5">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Central · Shopconect</p>
+            <h1 className="text-[22px] font-bold tracking-tight">
+              {SECTIONS.find((s) => s.id === section)?.label}
+            </h1>
           </div>
-          {creating && <NewStoreForm onDone={() => setCreating(false)} />}
-          {stores.isLoading && (
-            <p className="px-5 py-8 text-sm text-muted-foreground">Carregando lojas…</p>
-          )}
+          <button
+            onClick={() => void signOut()}
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold lg:hidden"
+          >
+            <LogOut className="size-4" /> Sair
+          </button>
+        </header>
+        <main className="mx-auto max-w-[1200px] space-y-6 p-6">
+          {stores.isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
           {stores.error && (
-            <p className="px-5 py-8 text-sm text-destructive">{(stores.error as Error).message}</p>
+            <p className="rounded-xl border bg-card p-5 text-sm text-destructive">
+              {(stores.error as Error).message}
+            </p>
           )}
-          <ul className="divide-y">
-            {rows.map((store) => (
-              <StoreItem key={store.id} store={store} />
-            ))}
-          </ul>
-        </section>
-      </main>
+          {stores.data && section === "visao" && (
+            <Overview rows={stores.data} onOpen={setSection} />
+          )}
+          {stores.data && section === "lojas" && <StoresSection rows={stores.data} />}
+          {section === "planos" && <CentralPlans />}
+        </main>
+      </div>
     </div>
   );
 }
 
-function Metric({ label, value, tone }: { label: string; value: string; tone: string }) {
+/** Indicadores da plataforma e lojas que pedem atenção. */
+function Overview({ rows, onOpen }: { rows: CentralStore[]; onOpen: (s: Section) => void }) {
+  const plans = usePlans();
+  const price = useMemo(
+    () => new Map((plans.data ?? []).map((p) => [p.id, p.price_monthly])),
+    [plans.data],
+  );
+  const live = rows.filter((s) => s.status === "active");
+  const paying = live.filter((s) => s.subscription_status === "active");
+  const trialing = live.filter((s) => s.subscription_status === "trialing");
+  const pastDue = live.filter((s) => s.subscription_status === "past_due");
+  const mrr = paying.reduce((sum, s) => sum + (s.plan_id ? (price.get(s.plan_id) ?? 0) : 0), 0);
+
+  const attention = rows
+    .filter((s) => s.status !== "canceled")
+    .map((s) => {
+      if (s.subscription_status === "past_due")
+        return { store: s, tone: "text-amber-800 bg-amber-50", text: "Pagamento atrasado" };
+      const trial = daysUntil(s.trial_ends_at);
+      if (s.subscription_status === "trialing" && trial !== null && trial <= 7)
+        return {
+          store: s,
+          tone: trial < 0 ? "text-red-700 bg-red-50" : "text-sky-700 bg-sky-50",
+          text:
+            trial < 0
+              ? `Teste vencido há ${-trial} dia${trial === -1 ? "" : "s"}`
+              : trial === 0
+                ? "Teste vence hoje"
+                : `Teste vence em ${trial} dia${trial === 1 ? "" : "s"}`,
+        };
+      const paid = daysUntil(s.current_period_end);
+      if (s.subscription_status === "active" && paid !== null && paid <= 5)
+        return {
+          store: s,
+          tone: paid < 0 ? "text-red-700 bg-red-50" : "text-sky-700 bg-sky-50",
+          text:
+            paid < 0 ? "Período pago terminou" : `Renova em ${paid} dia${paid === 1 ? "" : "s"}`,
+        };
+      return null;
+    })
+    .filter((a): a is NonNullable<typeof a> => a !== null);
+
+  const recent = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5);
+
   return (
-    <div className="rounded-xl border bg-card p-4 shadow-sm">
-      <p className="text-sm font-medium text-muted-foreground">{label}</p>
-      <p className={`mt-2 inline-block rounded-lg px-2 py-0.5 text-2xl font-bold ${tone}`}>
-        {value}
+    <>
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi
+          icon={Store}
+          label="Lojas no ar"
+          value={String(live.length)}
+          hint={`${rows.length} no total`}
+        />
+        <Kpi
+          icon={Clock}
+          label="Em teste grátis"
+          value={String(trialing.length)}
+          hint="ainda não pagam"
+        />
+        <Kpi
+          icon={AlertTriangle}
+          label="Pagamento atrasado"
+          value={String(pastDue.length)}
+          hint="precisam de contato"
+          warn={pastDue.length > 0}
+        />
+        <Kpi
+          icon={TrendingUp}
+          label="Receita mensal"
+          value={brl(mrr)}
+          hint={`${paying.length} loja${paying.length === 1 ? "" : "s"} em dia`}
+          highlight
+        />
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-xl border bg-card shadow-sm">
+          <div className="border-b px-5 py-4">
+            <h2 className="text-base font-bold">Pede atenção</h2>
+            <p className="text-sm text-muted-foreground">
+              Testes acabando, renovações próximas e pagamentos atrasados.
+            </p>
+          </div>
+          {attention.length === 0 ? (
+            <p className="flex items-center gap-2 px-5 py-6 text-sm text-muted-foreground">
+              <CheckCircle2 className="size-4 text-[#1fcf96]" /> Nada pendente agora.
+            </p>
+          ) : (
+            <ul className="divide-y">
+              {attention.map(({ store, tone, text }) => (
+                <li key={store.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{store.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {store.plan_name ?? "sem plano"}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}
+                  >
+                    {text}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="rounded-xl border bg-card shadow-sm">
+          <div className="flex items-center justify-between border-b px-5 py-4">
+            <div>
+              <h2 className="text-base font-bold">Lojas mais recentes</h2>
+              <p className="text-sm text-muted-foreground">Últimas lojas criadas.</p>
+            </div>
+            <button
+              onClick={() => onOpen("lojas")}
+              className="text-sm font-semibold text-emerald-700 hover:underline"
+            >
+              Ver todas
+            </button>
+          </div>
+          <ul className="divide-y">
+            {recent.map((s) => (
+              <li key={s.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{s.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {storeAddress(s.slug)} · desde {date(s.created_at)}
+                  </p>
+                </div>
+                {s.subscription_status && (
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${SUBSCRIPTION[s.subscription_status].tone}`}
+                  >
+                    {SUBSCRIPTION[s.subscription_status].label}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </>
+  );
+}
+
+function Kpi({
+  icon: Icon,
+  label,
+  value,
+  hint,
+  warn,
+  highlight,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  hint: string;
+  warn?: boolean;
+  highlight?: boolean;
+}) {
+  return (
+    <div
+      className={`rounded-xl border p-5 shadow-sm ${highlight ? "border-transparent bg-[#0b1220] text-white" : "bg-card"}`}
+    >
+      <div className="flex items-center justify-between">
+        <p
+          className={`text-sm font-medium ${highlight ? "text-slate-300" : "text-muted-foreground"}`}
+        >
+          {label}
+        </p>
+        <span
+          className={`flex size-8 items-center justify-center rounded-lg ${
+            warn
+              ? "bg-amber-50 text-amber-700"
+              : highlight
+                ? "bg-[#1fcf96]/15 text-[#1fcf96]"
+                : "bg-emerald-50 text-emerald-700"
+          }`}
+        >
+          <Icon className="size-4" />
+        </span>
+      </div>
+      <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums">{value}</p>
+      <p className={`mt-1 text-xs ${highlight ? "text-slate-400" : "text-muted-foreground"}`}>
+        {hint}
       </p>
     </div>
+  );
+}
+
+const FILTERS: { id: "todas" | SubscriptionStatus | "suspended"; label: string }[] = [
+  { id: "todas", label: "Todas" },
+  { id: "trialing", label: "Em teste" },
+  { id: "active", label: "Em dia" },
+  { id: "past_due", label: "Atrasadas" },
+  { id: "courtesy", label: "Cortesia" },
+  { id: "suspended", label: "Suspensas" },
+];
+
+function StoresSection({ rows }: { rows: CentralStore[] }) {
+  const [creating, setCreating] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("todas");
+  const term = query.trim().toLowerCase();
+  const shown = rows.filter(
+    (s) =>
+      (filter === "todas" ||
+        (filter === "suspended" ? s.status === "suspended" : s.subscription_status === filter)) &&
+      (!term ||
+        s.name.toLowerCase().includes(term) ||
+        s.slug.includes(term) ||
+        s.members.some((m) => m.email.toLowerCase().includes(term))),
+  );
+
+  return (
+    <section className="rounded-xl border bg-card shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+        <div>
+          <h2 className="text-base font-bold">Lojas da plataforma</h2>
+          <p className="text-sm text-muted-foreground">
+            Crie lojas, defina quem administra cada uma e suspenda quando precisar.
+          </p>
+        </div>
+        <Button onClick={() => setCreating((v) => !v)} className="gap-2">
+          <Plus className="size-4" /> Nova loja
+        </Button>
+      </div>
+      {creating && <NewStoreForm onDone={() => setCreating(false)} />}
+      <div className="flex flex-wrap items-center gap-3 border-b px-5 py-3">
+        <div className="relative min-w-[220px] flex-1">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar por nome, endereço ou e-mail"
+            className="pl-9"
+            aria-label="Buscar lojas"
+          />
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => setFilter(f.id)}
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                filter === f.id
+                  ? "bg-[#0b1220] text-white"
+                  : "bg-secondary text-slate-600 hover:bg-slate-200"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {shown.length === 0 && (
+        <p className="px-5 py-8 text-sm text-muted-foreground">Nenhuma loja encontrada.</p>
+      )}
+      <ul className="divide-y">
+        {shown.map((store) => (
+          <StoreItem key={store.id} store={store} />
+        ))}
+      </ul>
+    </section>
   );
 }
 

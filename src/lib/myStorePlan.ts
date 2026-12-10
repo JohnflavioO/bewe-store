@@ -1,0 +1,80 @@
+import { useQuery } from "@tanstack/react-query";
+import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import type { SubscriptionStatus } from "@/lib/plans";
+
+export type MyStorePlan = {
+  store_id: string;
+  store_name: string;
+  store_slug: string;
+  plan_name: string | null;
+  price_monthly: number | null;
+  max_products: number | null;
+  products: number;
+  subscription_status: SubscriptionStatus | null;
+  trial_ends_at: string | null;
+  current_period_end: string | null;
+};
+
+/** Loja e plano de quem está no painel. Sem a atualização do banco, devolve null (painel segue normal). */
+export function useMyStorePlan() {
+  return useQuery({
+    queryKey: ["admin", "my-store-plan"],
+    enabled: isSupabaseConfigured(),
+    queryFn: async (): Promise<MyStorePlan | null> => {
+      const { data, error } = await getSupabase().rpc("my_store_plan");
+      if (error) return null;
+      const row = (data as MyStorePlan[] | null)?.[0];
+      return row
+        ? { ...row, price_monthly: row.price_monthly === null ? null : Number(row.price_monthly) }
+        : null;
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
+const DAY = 86_400_000;
+
+/** Dias inteiros até a data (negativo = já passou). */
+export const daysUntil = (iso: string | null, now = Date.now()) =>
+  iso ? Math.ceil((new Date(iso).getTime() - now) / DAY) : null;
+
+export type PlanAlert = { tone: "info" | "warn" | "danger"; text: string };
+
+/** Aviso do topo do painel: teste acabando ou vencido, pagamento atrasado, assinatura cancelada. */
+export function planAlert(
+  plan: MyStorePlan | null | undefined,
+  now = Date.now(),
+): PlanAlert | null {
+  if (!plan) return null;
+  switch (plan.subscription_status) {
+    case "past_due":
+      return {
+        tone: "danger",
+        text: "O pagamento do seu plano está atrasado. Regularize para manter a loja no ar.",
+      };
+    case "canceled":
+      return {
+        tone: "danger",
+        text: "A assinatura da sua loja foi cancelada. Fale com a equipe Shopconect para reativar.",
+      };
+    case "trialing": {
+      const days = daysUntil(plan.trial_ends_at, now);
+      if (days === null || days > 7) return null;
+      if (days < 0)
+        return {
+          tone: "danger",
+          text: "Seu teste grátis terminou. Fale com a equipe Shopconect para ativar o plano.",
+        };
+      return {
+        tone: "warn",
+        text:
+          days === 0
+            ? "Seu teste grátis termina hoje."
+            : `Seu teste grátis termina em ${days} dia${days === 1 ? "" : "s"}.`,
+      };
+    }
+    default:
+      return null;
+  }
+}

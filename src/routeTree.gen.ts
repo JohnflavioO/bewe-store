@@ -21,7 +21,6 @@ import { Route as FavoritosRouteImport } from './routes/favoritos'
 import { Route as MeusPedidosRouteImport } from './routes/meus-pedidos'
 import { Route as MeusPontosRouteImport } from './routes/meus-pontos'
 import { Route as PagamentoRetornoRouteImport } from './routes/pagamento-retorno'
-import { Route as PreviewCoresRouteImport } from './routes/preview-cores'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
@@ -106,11 +105,6 @@ const MeusPontosRoute = MeusPontosRouteImport.update({
 const PagamentoRetornoRoute = PagamentoRetornoRouteImport.update({
   id: '/pagamento-retorno',
   path: '/pagamento-retorno',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PreviewCoresRoute = PreviewCoresRouteImport.update({
-  id: '/preview-cores',
-  path: '/preview-cores',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RecuperarSenhaRoute = RecuperarSenhaRouteImport.update({
@@ -258,7 +252,6 @@ export interface FileRoutesByFullPath {
   '/meus-pedidos': typeof MeusPedidosRoute
   '/meus-pontos': typeof MeusPontosRoute
   '/pagamento-retorno': typeof PagamentoRetornoRoute
-  '/preview-cores': typeof PreviewCoresRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/admin/$secao': typeof AdminSecaoRoute
@@ -297,7 +290,6 @@ export interface FileRoutesByTo {
   '/meus-pedidos': typeof MeusPedidosRoute
   '/meus-pontos': typeof MeusPontosRoute
   '/pagamento-retorno': typeof PagamentoRetornoRoute
-  '/preview-cores': typeof PreviewCoresRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/admin/$secao': typeof AdminSecaoRoute
@@ -338,7 +330,6 @@ export interface FileRoutesById {
   '/meus-pedidos': typeof MeusPedidosRoute
   '/meus-pontos': typeof MeusPontosRoute
   '/pagamento-retorno': typeof PagamentoRetornoRoute
-  '/preview-cores': typeof PreviewCoresRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/admin/$secao': typeof AdminSecaoRoute
@@ -380,7 +371,6 @@ export interface FileRouteTypes {
     | '/meus-pedidos'
     | '/meus-pontos'
     | '/pagamento-retorno'
-    | '/preview-cores'
     | '/recuperar-senha'
     | '/redefinir-senha'
     | '/admin/$secao'
@@ -419,7 +409,6 @@ export interface FileRouteTypes {
     | '/meus-pedidos'
     | '/meus-pontos'
     | '/pagamento-retorno'
-    | '/preview-cores'
     | '/recuperar-senha'
     | '/redefinir-senha'
     | '/admin/$secao'
@@ -459,7 +448,6 @@ export interface FileRouteTypes {
     | '/meus-pedidos'
     | '/meus-pontos'
     | '/pagamento-retorno'
-    | '/preview-cores'
     | '/recuperar-senha'
     | '/redefinir-senha'
     | '/admin/$secao'
@@ -500,7 +488,6 @@ export interface RootRouteChildren {
   MeusPedidosRoute: typeof MeusPedidosRoute
   MeusPontosRoute: typeof MeusPontosRoute
   PagamentoRetornoRoute: typeof PagamentoRetornoRoute
-  PreviewCoresRoute: typeof PreviewCoresRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   ApiLoyaltyRoute: typeof ApiLoyaltyRoute
@@ -602,13 +589,6 @@ declare module '@tanstack/react-router' {
       path: '/pagamento-retorno'
       fullPath: '/pagamento-retorno'
       preLoaderRoute: typeof PagamentoRetornoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/preview-cores': {
-      id: '/preview-cores'
-      path: '/preview-cores'
-      fullPath: '/preview-cores'
-      preLoaderRoute: typeof PreviewCoresRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recuperar-senha': {
@@ -850,7 +830,6 @@ const rootRouteChildren: RootRouteChildren = {
   MeusPedidosRoute: MeusPedidosRoute,
   MeusPontosRoute: MeusPontosRoute,
   PagamentoRetornoRoute: PagamentoRetornoRoute,
-  PreviewCoresRoute: PreviewCoresRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   ApiLoyaltyRoute: ApiLoyaltyRoute,

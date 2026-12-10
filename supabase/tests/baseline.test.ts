@@ -444,7 +444,7 @@ describe("base de lojas (fase 1.1)", () => {
     await as(
       OTHER,
       `insert into public.store_members (store_id, user_id, role) values
-        ('${BEWE}', '${ADMIN}', 'owner'), ('${loja2!.id}', '${CUSTOMER}', 'owner')`,
+        ('${loja2!.id}', '${CUSTOMER}', 'owner')`,
     );
     const admin = (who: string, store: string) =>
       as<{ ok: boolean }>(who, "select public.is_store_admin($1) as ok", [store]);
@@ -492,5 +492,149 @@ describe("base de lojas (fase 1.1)", () => {
       await expect(
         as(OTHER, "insert into public.stores (slug, name) values ($1, 'Teste')", [slug]),
       ).rejects.toThrow(/stores_slug/);
+  });
+});
+
+describe("regras por loja (fase 1.2)", () => {
+  const BEWE = "00000000-0000-4000-8000-000000000001";
+  const LOJISTA = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  let loja: string;
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${LOJISTA}', 'lojista@loja4.test')`);
+    loja = (
+      await one<{ id: string }>(
+        "insert into public.stores (slug, name) values ('loja-quatro', 'Loja Quatro') returning id",
+      )
+    )!.id;
+    await db.exec(
+      `insert into public.store_members (store_id, user_id, role) values ('${loja}', '${LOJISTA}', 'owner')`,
+    );
+  });
+
+  it("produto do lojista nasce na loja dele e a Bewê não mexe nele (nem ele na Bewê)", async () => {
+    const id = await saveProduct(LOJISTA, "Óculos da loja quatro", 150);
+    expect(await one("select store_id from public.products where id = $1", [id])).toEqual({
+      store_id: loja,
+    });
+    await expect(
+      as(ADMIN, "select public.set_product_stock($1, 5, false)", [id]),
+    ).rejects.toThrow(/Apenas administradores/);
+    await expect(
+      as(
+        ADMIN,
+        `select public.admin_save_product($1, 'Invadido', 'X', null, 'Óculos', null, 'draft', 1, null, 0.2, 5, 15, 5)`,
+        [id],
+      ),
+    ).rejects.toThrow(/Acesso administrativo/);
+    const bewe = await saveProduct(ADMIN, "Óculos só da Bewê", 300);
+    expect(
+      await as(LOJISTA, "update public.products set name = 'Invadido' where id = $1 returning id", [bewe]),
+    ).toEqual([]);
+    await expect(as(LOJISTA, "select public.set_product_stock($1, 1, false)", [bewe])).rejects.toThrow(
+      /Apenas administradores/,
+    );
+    // Cada lojista vê no painel só os produtos (inclusive rascunhos) da própria loja.
+    const seen = await as<{ store_id: string }>(LOJISTA, "select distinct store_id from public.products");
+    expect(seen.every((row) => row.store_id === loja || row.store_id === BEWE)).toBe(true);
+    await as(ADMIN, "update public.products set status = 'draft' where id = $1", [bewe]);
+    expect(await as(LOJISTA, "select id from public.products where id = $1", [bewe])).toEqual([]);
+  });
+
+  it("SKU, categoria e cupom podem se repetir entre lojas, nunca na mesma loja", async () => {
+    const sku = (who: string, name: string) =>
+      as(
+        who,
+        `select public.admin_save_product(null, $1, 'X', 'MESMO-1', 'Acessórios', null, 'draft', 10, null, 0.2, 5, 15, 5)`,
+        [name],
+      );
+    await sku(ADMIN, "Bewê A");
+    await sku(LOJISTA, "Loja quatro A");
+    await expect(sku(LOJISTA, "Loja quatro B")).rejects.toThrow(/products_sku_ci_uq/);
+    expect(
+      await one<{ n: number }>(
+        "select count(*)::int as n from public.product_categories where lower(name) = 'acessórios'",
+      ),
+    ).toEqual({ n: 2 });
+    const coupon = (who: string) =>
+      as(
+        who,
+        `insert into public.marketing_coupons (code, discount_type, discount_value)
+           values ('BEMVINDO', 'percentage', 10) returning store_id`,
+      );
+    expect(await coupon(ADMIN)).toEqual([{ store_id: BEWE }]);
+    expect(await coupon(LOJISTA)).toEqual([{ store_id: loja }]);
+    await expect(coupon(LOJISTA)).rejects.toThrow(/marketing_coupons_code_upper_idx/);
+    // O lojista não grava dados em nome de outra loja.
+    await expect(
+      as(
+        LOJISTA,
+        `insert into public.homepage_hero_slides (store_id, title, image_url, button_label, button_url)
+           values ('${BEWE}', 'Invasão', 'https://x.test/a.jpg', 'Ver', '/catalogo')`,
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it("pedido é da loja dos produtos; carrinho de duas lojas é recusado", async () => {
+    const mine = await saveProduct(LOJISTA, "Produto pedido loja 4", 80);
+    await as(LOJISTA, "select public.set_product_stock($1, 10, true)", [mine]);
+    const bewe = await saveProduct(ADMIN, "Produto pedido Bewê", 90);
+    await as(ADMIN, "select public.set_product_stock($1, 10, true)", [bewe]);
+    const order = await one<{ id: string }>(
+      "select public.create_order($1, gen_random_uuid(), $2::jsonb) as id",
+      [CUSTOMER, JSON.stringify([{ product_id: mine, qty: 1 }])],
+    );
+    expect(await one("select store_id from public.orders where id = $1", [order!.id])).toEqual({
+      store_id: loja,
+    });
+    await expect(
+      one("select public.create_order($1, gen_random_uuid(), $2::jsonb)", [
+        CUSTOMER,
+        JSON.stringify([
+          { product_id: mine, qty: 1 },
+          { product_id: bewe, qty: 1 },
+        ]),
+      ]),
+    ).rejects.toThrow(/lojas diferentes/);
+    expect(await as(LOJISTA, "select id from public.orders where id = $1", [order!.id])).toEqual([
+      { id: order!.id },
+    ]);
+    expect(await as(ADMIN, "select id from public.orders where id = $1", [order!.id])).toEqual([]);
+    expect(await as(CUSTOMER, "select id from public.orders where id = $1", [order!.id])).toEqual([
+      { id: order!.id },
+    ]);
+  });
+
+  it("loja suspensa some da vitrine", async () => {
+    const id = await saveProduct(LOJISTA, "Produto que some", 50);
+    expect(await as("anon", "select id from public.products where id = $1", [id])).toEqual([{ id }]);
+    await db.exec(`update public.stores set status = 'suspended' where id = '${loja}'`);
+    expect(await as("anon", "select id from public.products where id = $1", [id])).toEqual([]);
+    await db.exec(`update public.stores set status = 'active' where id = '${loja}'`);
+  });
+
+  it("foto de produto só entra na pasta de produto da própria loja", async () => {
+    // No Supabase o usuário logado pode tentar gravar arquivos; quem decide são as regras.
+    await db.exec("grant select, insert on storage.objects to authenticated");
+    const mine = await saveProduct(LOJISTA, "Produto com foto", 70);
+    const bewe = await saveProduct(ADMIN, "Produto Bewê com foto", 70);
+    const upload = (who: string, product: string) =>
+      as(who, "insert into storage.objects (bucket_id, name) values ('product-images', $1) returning name", [
+        `${product}/foto.jpg`,
+      ]);
+    expect(await upload(LOJISTA, mine)).toHaveLength(1);
+    await expect(upload(LOJISTA, bewe)).rejects.toThrow(/row-level security/);
+    await expect(
+      as(LOJISTA, "insert into storage.objects (bucket_id, name) values ('product-images', 'solta.jpg')"),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it("admin novo da Bewê (pelo painel atual) passa a administrar a loja nº 1", async () => {
+    const novo = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+    await db.exec(`insert into auth.users (id, email) values ('${novo}', 'novo@bewe.test')`);
+    await db.exec(`insert into public.user_roles (user_id, role) values ('${novo}', 'admin')`);
+    expect(await as(novo, "select public.is_store_admin($1) as ok", [BEWE])).toEqual([{ ok: true }]);
+    await db.exec(`delete from public.user_roles where user_id = '${novo}'`);
+    expect(await as(novo, "select public.is_store_admin($1) as ok", [BEWE])).toEqual([{ ok: false }]);
   });
 });

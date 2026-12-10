@@ -326,6 +326,10 @@ describe("migration base da Bewe", () => {
     );
     expect(slide).toHaveLength(1);
     expect(await as("anon", "select id from public.homepage_hero_slides")).toHaveLength(1);
+    // Texto sobre a arte desligado por padrão (a arte já traz o texto).
+    expect(await as("anon", "select show_text from public.homepage_hero_slides")).toEqual([
+      { show_text: false },
+    ]);
     await expect(
       as(CUSTOMER, "update public.homepage_hero_slides set title = 'x'").then(() =>
         one<{ title: string }>("select title from public.homepage_hero_slides"),

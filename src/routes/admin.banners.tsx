@@ -41,6 +41,8 @@ type Slide = {
   sort_order: number;
   is_active: boolean;
   is_mini_banner: boolean;
+  /** Título e botão por cima da arte (migração 20261213120000). */
+  show_text?: boolean;
   /** Ausente enquanto a migração 20261202100000 não for aplicada. */
 };
 type SlideDraft = Omit<Slide, "id">;
@@ -56,6 +58,7 @@ const emptySlide = (): SlideDraft => ({
   sort_order: 0,
   is_active: false,
   is_mini_banner: false,
+  show_text: false,
 });
 
 const urlField = (kind: BannerImageKind) => (kind === "desktop" ? "image_url" : "mobile_image_url");
@@ -179,7 +182,18 @@ function HomepageBannersPage() {
       const request = editingId
         ? getSupabase().from("homepage_hero_slides").update(payload).eq("id", editingId)
         : getSupabase().from("homepage_hero_slides").insert(payload);
-      const { error } = await request;
+      let { error } = await request;
+      // Sem a migração 20261213120000 a coluna show_text não existe.
+      if (error && /show_text/.test(error.message)) {
+        if (draft.show_text)
+          throw new Error(
+            "Para mostrar o texto sobre a arte, rode antes o SQL 20261213120000_texto_sobre_banner no Supabase.",
+          );
+        const { show_text: _ignored, ...withoutText } = payload;
+        ({ error } = editingId
+          ? await getSupabase().from("homepage_hero_slides").update(withoutText).eq("id", editingId)
+          : await getSupabase().from("homepage_hero_slides").insert(withoutText));
+      }
       if (error) throw error;
     },
     onSuccess: async () => {
@@ -290,7 +304,7 @@ function HomepageBannersPage() {
             />
             <span className="mt-1 block text-xs font-normal text-muted-foreground">
               Nome da campanha. Mesmo que a arte já tenha texto, ele descreve o banner para leitores
-              de tela e buscadores, e aparece sobre a arte de celular.
+              de tela e buscadores. Só aparece na loja se marcar "Mostrar título e botão" abaixo.
             </span>
           </label>
           <label className="text-sm font-medium">
@@ -397,6 +411,21 @@ function HomepageBannersPage() {
             />{" "}
             Usar como mini banner na seção de categorias
           </label>
+          <div className="sm:col-span-2">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={!!draft.show_text}
+                onChange={(e) => setDraft({ ...draft, show_text: e.target.checked })}
+              />{" "}
+              Mostrar título e botão por cima da arte
+            </label>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Deixe desmarcado quando a arte já tem o texto: aparece só a imagem, e o clique nela
+              leva ao destino escolhido. Marcado, o título, o texto de apoio e o botão ficam no
+              canto inferior esquerdo, com uma sombra suave para leitura.
+            </p>
+          </div>
           {draft.is_mini_banner && (
             <p className="text-xs text-muted-foreground sm:col-span-2">
               Este banner será exibido ao lado do banner principal. Não será exibido no carrossel

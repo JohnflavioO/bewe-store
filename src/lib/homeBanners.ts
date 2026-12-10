@@ -6,12 +6,17 @@ const HOME_BANNER_COLUMNS =
 
 /** Banners ativos da home, na ordem definida no admin. O período de exibição é filtrado pelo banco (RLS). */
 export async function fetchHomeBanners(client: SupabaseClient = getSupabase()) {
-  const { data, error } = await client
-    .from("homepage_hero_slides")
-    .select(HOME_BANNER_COLUMNS)
-    .eq("is_active", true)
-    .order("sort_order")
-    .order("created_at");
+  const query = (columns: string) =>
+    client
+      .from("homepage_hero_slides")
+      .select(columns)
+      .eq("is_active", true)
+      .order("sort_order")
+      .order("created_at");
+  let { data, error } = await query(`${HOME_BANNER_COLUMNS},show_text`);
+  // Sem a migração 20261213120000 a coluna show_text não existe: busca sem ela (texto escondido).
+  if (error && /show_text/.test(error.message))
+    ({ data, error } = await query(HOME_BANNER_COLUMNS));
   if (error) throw error;
   return data ?? [];
 }

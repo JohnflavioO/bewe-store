@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ChevronLeft, ChevronRight, Package } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { fetchHomeBanners } from "@/lib/homeBanners";
 import { SiteShell } from "@/components/shop/SiteShell";
 import { ProductCard } from "@/components/shop/ProductCard";
@@ -44,7 +44,42 @@ type HeroSlide = {
   sort_order: number;
   is_mini_banner: boolean;
   is_active: boolean;
+  /** Título e botão por cima da arte. Ausente antes da migração 20261213120000. */
+  show_text?: boolean;
 };
+
+/** Link do banner: página da loja (com filtro de categoria) ou endereço externo. */
+function BannerLink({
+  slide,
+  className,
+  children,
+  "aria-label": ariaLabel,
+}: {
+  slide: HeroSlide;
+  className: string;
+  children: ReactNode;
+  "aria-label"?: string;
+}) {
+  const newTab = slide.open_in_new_tab ? { target: "_blank", rel: "noreferrer" } : {};
+  const internal = splitInternalUrl(slide.button_url);
+  if (!internal)
+    return (
+      <a href={slide.button_url} className={className} aria-label={ariaLabel} {...newTab}>
+        {children}
+      </a>
+    );
+  return (
+    <Link
+      to={internal.to as "/catalogo"}
+      search={internal.search}
+      className={className}
+      aria-label={ariaLabel}
+      {...newTab}
+    >
+      {children}
+    </Link>
+  );
+}
 
 function Index() {
   const [slideIndex, setSlideIndex] = useState(0);
@@ -94,69 +129,51 @@ function Index() {
         <div className="relative isolate overflow-hidden bg-sand">
           {activeSlide ? (
             <>
-              <picture>
-                {activeSlide.mobile_image_url && (
-                  <source media="(max-width: 639px)" srcSet={activeSlide.mobile_image_url} />
-                )}
-                <img
-                  src={activeSlide.image_url}
-                  alt={activeSlide.title}
-                  fetchPriority="high"
-                  // Exibe na proporção exata do envio (ver lib/bannerSizes): sem cortes nem faixas.
-                  // Sem arte de celular, o celular mostra a arte do computador inteira.
-                  className={`block w-full object-cover sm:aspect-[4/1] ${activeSlide.mobile_image_url ? "aspect-[4/5]" : "aspect-[4/1]"}`}
-                />
-              </picture>
-              <div
-                className={`pointer-events-none absolute inset-0 bg-gradient-to-r from-black/65 via-black/20 to-transparent sm:block sm:from-black/55 sm:via-black/10 ${activeSlide.mobile_image_url ? "" : "hidden"}`}
-              />
-              <div
-                className={`absolute inset-x-0 bottom-0 mx-auto max-w-7xl flex-col justify-end p-5 sm:inset-y-0 sm:flex sm:justify-center sm:px-10 lg:px-12 ${activeSlide.mobile_image_url ? "flex" : "hidden"}`}
-              >
-                <div className="max-w-[88%] sm:max-w-[48%]">
-                  {activeSlide.eyebrow && (
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-300 sm:text-xs">
-                      {activeSlide.eyebrow}
-                    </p>
+              {/* A arte inteira leva ao destino do banner. */}
+              <BannerLink slide={activeSlide} className="block" aria-label={activeSlide.title}>
+                <picture>
+                  {activeSlide.mobile_image_url && (
+                    <source media="(max-width: 639px)" srcSet={activeSlide.mobile_image_url} />
                   )}
-                  <h2 className="mt-1 text-xl font-semibold leading-tight tracking-tight text-white lg:text-3xl">
-                    {activeSlide.title}
-                  </h2>
-                  {activeSlide.description && (
-                    <p className="mt-2 max-w-md text-xs leading-5 text-white/85 sm:hidden lg:block lg:text-sm lg:leading-6">
-                      {activeSlide.description}
-                    </p>
-                  )}
-                  <div className="mt-3">
-                    {activeSlide.button_url.startsWith("https://") ? (
-                      <a
-                        href={activeSlide.button_url}
-                        target={activeSlide.open_in_new_tab ? "_blank" : undefined}
-                        rel={activeSlide.open_in_new_tab ? "noreferrer" : undefined}
-                        className="inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-strong sm:text-sm"
-                      >
-                        {activeSlide.button_label}
-                        <ArrowRight className="size-4" />
-                      </a>
-                    ) : (
-                      <Link
-                        to={
-                          (splitInternalUrl(activeSlide.button_url)?.to ??
-                            "/catalogo") as "/catalogo"
-                        }
-                        search={splitInternalUrl(activeSlide.button_url)?.search ?? {}}
-                        {...(activeSlide.open_in_new_tab
-                          ? { target: "_blank", rel: "noreferrer" }
-                          : {})}
-                        className="inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-strong sm:text-sm"
-                      >
-                        {activeSlide.button_label}
-                        <ArrowRight className="size-4" />
-                      </Link>
+                  <img
+                    src={activeSlide.image_url}
+                    alt={activeSlide.title}
+                    fetchPriority="high"
+                    // Exibe na proporção exata do envio (ver lib/bannerSizes): sem cortes nem faixas.
+                    // Sem arte de celular, o celular mostra a arte do computador inteira.
+                    className={`block w-full object-cover sm:aspect-[4/1] ${activeSlide.mobile_image_url ? "aspect-[4/5]" : "aspect-[4/1]"}`}
+                  />
+                </picture>
+              </BannerLink>
+              {activeSlide.show_text && (
+                // Texto opcional no canto inferior esquerdo, longe do centro da arte.
+                // No celular só aparece sobre a arte vertical (a horizontal fica pequena demais).
+                <div className={activeSlide.mobile_image_url ? "contents" : "hidden sm:contents"}>
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-black/60 via-black/5 to-transparent" />
+                  <div className="pointer-events-none absolute bottom-0 left-0 max-w-[88%] p-5 sm:max-w-[40%] sm:p-6 lg:p-8">
+                    {activeSlide.eyebrow && (
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/80 sm:text-[11px]">
+                        {activeSlide.eyebrow}
+                      </p>
                     )}
+                    <h2 className="mt-1 text-lg font-semibold leading-tight tracking-tight text-white lg:text-2xl">
+                      {activeSlide.title}
+                    </h2>
+                    {activeSlide.description && (
+                      <p className="mt-1.5 max-w-md text-xs leading-5 text-white/85 sm:hidden lg:block lg:text-sm">
+                        {activeSlide.description}
+                      </p>
+                    )}
+                    <BannerLink
+                      slide={activeSlide}
+                      className="pointer-events-auto mt-3 inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-strong sm:text-sm"
+                    >
+                      {activeSlide.button_label}
+                      <ArrowRight className="size-4" />
+                    </BannerLink>
                   </div>
                 </div>
-              </div>
+              )}
               {slides.length > 1 && (
                 <div className="absolute right-3 top-3 flex items-center gap-1.5 sm:right-4 sm:top-4">
                   <button

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { adminStoreId } from "@/lib/currentStore";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -164,7 +165,7 @@ function StockSettingsPage() {
       const { data, error } = await catalogClient
         .from("platform_company_profile")
         .select("*")
-        .eq("id", 1)
+        .eq("store_id", await adminStoreId())
         .single();
       if (error)
         throw new Error(
@@ -212,7 +213,7 @@ function StockSettingsPage() {
           store_support_phone: company.store_support_phone.trim(),
           store_footer_text: company.store_footer_text.trim(),
         })
-        .eq("id", 1);
+        .eq("store_id", await adminStoreId());
       if (error) throw new Error(error.message);
     },
     onSuccess: async () => {

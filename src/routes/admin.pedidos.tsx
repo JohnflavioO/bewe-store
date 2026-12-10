@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { adminStoreId } from "@/lib/currentStore";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -183,6 +184,7 @@ function OrdersPage() {
         .select(
           "id,user_id,status,currency,total,provider,provider_order_id,provider_charge_id,provider_checkout_url,payment_link_created_at,customer_name,customer_phone,created_at,updated_at,order_items(*)",
         )
+        .eq("store_id", await adminStoreId())
         .order("created_at", { ascending: false })
         .limit(250);
       if (error) throw error;

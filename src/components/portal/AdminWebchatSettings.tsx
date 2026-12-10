@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { adminStoreId } from "@/lib/currentStore";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, LoaderCircle, MessageCircle, Save } from "lucide-react";
 import { toast } from "sonner";
@@ -26,7 +27,7 @@ export function AdminWebchatSettings() {
       const { data, error } = await getSupabase()
         .from("storefront_webchat")
         .select("embed_code,is_active,updated_at")
-        .eq("id", 1)
+        .eq("store_id", await adminStoreId())
         .maybeSingle();
       if (isMissingTable(error)) return "missing" as const;
       if (error) throw error;
@@ -68,7 +69,7 @@ export function AdminWebchatSettings() {
           updated_at: new Date().toISOString(),
           updated_by: session.user.id,
         })
-        .eq("id", 1);
+        .eq("store_id", await adminStoreId());
       if (error) throw error;
       toast.success(
         active && hasCode ? "Webchat salvo e ativo na loja." : "Webchat salvo (desativado).",

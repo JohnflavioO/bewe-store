@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { currentStoreId } from "@/lib/currentStore";
 import { getSupabase } from "@/lib/supabase";
 
 const HOME_BANNER_COLUMNS =
@@ -6,10 +7,12 @@ const HOME_BANNER_COLUMNS =
 
 /** Banners ativos da home, na ordem definida no admin. O período de exibição é filtrado pelo banco (RLS). */
 export async function fetchHomeBanners(client: SupabaseClient = getSupabase()) {
+  const store = await currentStoreId();
   const query = (columns: string) =>
     client
       .from("homepage_hero_slides")
       .select(columns)
+      .eq("store_id", store)
       .eq("is_active", true)
       .order("sort_order")
       .order("created_at");

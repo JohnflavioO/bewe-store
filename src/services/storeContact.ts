@@ -1,4 +1,5 @@
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import { currentStoreId } from "@/lib/currentStore";
 import { EMPTY_CONTACT, parseContact, type StoreContact } from "@/lib/storeContact";
 
 export const STORE_CONTACT_KEY = ["store-contact"] as const;
@@ -10,7 +11,7 @@ export async function fetchStoreContact(): Promise<StoreContact> {
     const { data, error } = await getSupabase()
       .from("storefront_contact")
       .select("whatsapp,whatsapp_message,whatsapp_position,social")
-      .eq("id", 1)
+      .eq("store_id", await currentStoreId())
       .maybeSingle();
     if (error || !data) return EMPTY_CONTACT;
     return parseContact(data);

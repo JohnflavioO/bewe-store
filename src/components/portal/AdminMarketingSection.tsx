@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { adminStoreId } from "@/lib/currentStore";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BadgePercent,
@@ -110,6 +111,7 @@ export function AdminMarketingSection({ kind }: { kind: MarketingKind }) {
       const { data, error } = await getSupabase()
         .from("products")
         .select("id,name,brand,sku,category,status,product_images(url,position)")
+        .eq("store_id", await adminStoreId())
         .order("name", { ascending: true });
       if (error) throw error;
       return (data ?? []) as CatalogItem[];
@@ -155,6 +157,7 @@ export function AdminMarketingSection({ kind }: { kind: MarketingKind }) {
       const { data, error } = await getSupabase()
         .from(table)
         .select("*")
+        .eq("store_id", await adminStoreId())
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as RecordItem[];

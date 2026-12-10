@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { adminStoreId } from "@/lib/currentStore";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, LoaderCircle, Save, Share2 } from "lucide-react";
 import { toast } from "sonner";
@@ -43,7 +44,7 @@ export function AdminContactSettings() {
       const { data, error } = await getSupabase()
         .from("storefront_contact")
         .select("whatsapp,whatsapp_message,whatsapp_position,social")
-        .eq("id", 1)
+        .eq("store_id", await adminStoreId())
         .maybeSingle();
       if (isMissingTable(error)) return "missing" as const;
       if (error) throw error;
@@ -74,12 +75,15 @@ export function AdminContactSettings() {
       const session = await ensureAdminSession(getSupabase());
       const { error } = await getSupabase()
         .from("storefront_contact")
-        .upsert({
-          id: 1,
-          ...contactRow(draft),
-          updated_at: new Date().toISOString(),
-          updated_by: session.user.id,
-        });
+        .upsert(
+          {
+            store_id: await adminStoreId(),
+            ...contactRow(draft),
+            updated_at: new Date().toISOString(),
+            updated_by: session.user.id,
+          },
+          { onConflict: "store_id" },
+        );
       if (isMissingTable(error))
         throw new Error(`Rode a atualização ${MIGRATION} no Supabase antes de salvar.`);
       if (error) throw error;

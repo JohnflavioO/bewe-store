@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { adminStoreId } from "@/lib/currentStore";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
@@ -76,6 +77,7 @@ function HomepageBannersPage() {
       const { data, error } = await getSupabase()
         .from("homepage_hero_slides")
         .select("*")
+        .eq("store_id", await adminStoreId())
         .order("sort_order")
         .order("created_at");
       if (error) throw error;

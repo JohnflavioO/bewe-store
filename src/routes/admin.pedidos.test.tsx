@@ -50,9 +50,12 @@ const orders = [
   },
 ];
 
+vi.mock("@/lib/currentStore", () => ({ adminStoreId: async () => "loja-1" }));
+
 vi.mock("@/lib/supabase", () => {
   const query = {
     select: () => query,
+    eq: () => query,
     order: () => query,
     limit: async () => ({ data: orders, error: null }),
   };

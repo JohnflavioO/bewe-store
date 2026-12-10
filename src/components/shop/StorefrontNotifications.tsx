@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { currentStoreId } from "@/lib/currentStore";
 import { useQuery } from "@tanstack/react-query";
 import { BellRing, CheckCircle2, ShoppingBag, Tag, X } from "lucide-react";
 import { useRouterState } from "@tanstack/react-router";
@@ -111,6 +112,7 @@ export function StorefrontNotifications() {
         .select(
           "id,kind,title,message,product_name,image_url,cta_label,cta_url,audience,interval_seconds,sort_order",
         )
+        .eq("store_id", await currentStoreId())
         .eq("is_active", true)
         .order("sort_order")
         .order("created_at", { ascending: false });
@@ -127,8 +129,8 @@ export function StorefrontNotifications() {
       const { data, error } = await getSupabase()
         .from("storefront_notification_settings")
         .select("real_sales_enabled")
-        .eq("id", true)
-        .single();
+        .eq("store_id", await currentStoreId())
+        .maybeSingle();
       if (error) throw error;
       return Boolean(data?.real_sales_enabled);
     },
@@ -139,7 +141,9 @@ export function StorefrontNotifications() {
   const salesQuery = useQuery({
     queryKey: ["storefront-recent-paid-sales"],
     queryFn: async () => {
-      const { data, error } = await getSupabase().rpc("get_storefront_recent_sales");
+      const { data, error } = await getSupabase().rpc("get_storefront_recent_sales", {
+        p_store: await currentStoreId(),
+      });
       if (error) throw error;
       return (data ?? []) as RecentSale[];
     },

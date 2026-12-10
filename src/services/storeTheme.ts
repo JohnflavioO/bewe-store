@@ -1,4 +1,5 @@
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import { currentStoreId } from "@/lib/currentStore";
 import { DEFAULT_THEME, parseTheme, type StoreTheme } from "@/lib/storeTheme";
 
 export const STORE_THEME_KEY = ["store-theme"] as const;
@@ -13,7 +14,7 @@ export async function fetchStoreTheme(): Promise<StoreTheme> {
     const { data, error } = await getSupabase()
       .from("storefront_theme")
       .select("colors")
-      .eq("id", 1)
+      .eq("store_id", await currentStoreId())
       .maybeSingle();
     if (error || !data) return DEFAULT_THEME;
     return parseTheme((data as { colors: unknown }).colors);

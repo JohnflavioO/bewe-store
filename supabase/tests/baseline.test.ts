@@ -247,8 +247,8 @@ describe("migration base da Bewe", () => {
     const save = (who: string, value: unknown) =>
       as(
         who,
-        `insert into public.storefront_theme (id, colors) values (1, $1::jsonb)
-           on conflict (id) do update set colors = excluded.colors returning id`,
+        `insert into public.storefront_theme (store_id, colors) values ('00000000-0000-4000-8000-000000000001', $1::jsonb)
+           on conflict (store_id) do update set colors = excluded.colors returning id`,
         [JSON.stringify(value)],
       );
     await expect(save(CUSTOMER, colors)).rejects.toThrow(/row-level security/);
@@ -267,8 +267,8 @@ describe("migration base da Bewe", () => {
     const save = (who: string, whatsapp: string, social: unknown) =>
       as(
         who,
-        `insert into public.storefront_contact (id, whatsapp, social) values (1, $1, $2::jsonb)
-           on conflict (id) do update set whatsapp = excluded.whatsapp, social = excluded.social
+        `insert into public.storefront_contact (store_id, whatsapp, social) values ('00000000-0000-4000-8000-000000000001', $1, $2::jsonb)
+           on conflict (store_id) do update set whatsapp = excluded.whatsapp, social = excluded.social
            returning id`,
         [whatsapp, JSON.stringify(social)],
       );

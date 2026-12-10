@@ -12,16 +12,16 @@ describe("Supabase login (cliente e administrador)", () => {
   });
   afterEach(() => vi.doUnmock("@/lib/supabase"));
 
-  it("admin entra só quando has_role('admin') confirma", async () => {
+  it("admin entra só quando administra uma loja", async () => {
     auth.signInWithPassword.mockResolvedValue({ error: null });
-    rpc.mockResolvedValue({ data: true, error: null });
+    rpc.mockResolvedValue({ data: "00000000-0000-4000-8000-000000000001", error: null });
     const { loginAdmin } = await import("./adminAuth");
     await loginAdmin(" Admin@Example.test ", "pw");
     expect(auth.signInWithPassword).toHaveBeenCalledWith({
       email: "admin@example.test",
       password: "pw",
     });
-    expect(rpc).toHaveBeenCalledWith("has_role", { _role: "admin" });
+    expect(rpc).toHaveBeenCalledWith("my_admin_store_id");
     expect(auth.signOut).not.toHaveBeenCalled();
   });
 

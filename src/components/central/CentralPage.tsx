@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Building2,
   ChevronDown,
   Globe,
-  LayoutDashboard,
+  ExternalLink,
   LogOut,
   Plus,
   ShieldCheck,
@@ -107,26 +107,15 @@ export function CentralPage() {
   }, []);
 
   if (access === "checking") return <Notice title="Verificando acesso…" text="Só um instante." />;
-  if (access === "login")
-    return (
-      <Notice
-        title="Entre com a conta de administrador"
-        text="A Central da plataforma é só para o administrador geral."
-        action={
-          <Link to="/admin-login" className="font-semibold text-sidebar-primary underline">
-            Ir para o login
-          </Link>
-        }
-      />
-    );
+  if (access === "login") return <Navigate to="/central/entrar" replace />;
   if (access === "denied")
     return (
       <Notice
         title="Acesso restrito"
         text="Esta conta não é administradora da plataforma."
         action={
-          <Link to="/" className="font-semibold text-sidebar-primary underline">
-            Voltar para a loja
+          <Link to="/central/entrar" className="font-semibold text-sidebar-primary underline">
+            Entrar com outra conta
           </Link>
         }
       />
@@ -173,7 +162,7 @@ function CentralDashboard() {
   const signOut = async () => {
     qc.clear();
     await getSupabase().auth.signOut();
-    await navigate({ to: "/", replace: true });
+    await navigate({ to: "/central/entrar", replace: true });
   };
 
   return (
@@ -186,18 +175,18 @@ function CentralDashboard() {
             </span>
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
-                Plataforma
+                Shopconect
               </p>
               <h1 className="text-[22px] font-bold tracking-tight">Central de lojas</h1>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Link
-              to="/admin"
+            <a
+              href="/"
               className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-slate-700 shadow-xs hover:bg-secondary"
             >
-              <LayoutDashboard className="size-4" /> Painel da Bewê
-            </Link>
+              <Globe className="size-4" /> Site da Shopconect
+            </a>
             <button
               onClick={() => void signOut()}
               className="inline-flex h-9 items-center gap-2 rounded-lg bg-graphite px-3 text-sm font-semibold text-graphite-foreground hover:bg-sidebar-primary"
@@ -435,6 +424,16 @@ function StoreItem({ store }: { store: CentralStore }) {
               </option>
             ))}
           </select>
+          {store.domains[0] && (
+            <a
+              href={`https://${store.domains[0]}/admin`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-secondary"
+            >
+              <ExternalLink className="size-4" /> Painel da loja
+            </a>
+          )}
           <Button
             variant="outline"
             size="sm"

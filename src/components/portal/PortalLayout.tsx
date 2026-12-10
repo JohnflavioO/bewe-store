@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useEffect, useState } from "react";
 import {
-  Building2,
   ChevronRight,
   LayoutDashboard,
   LogOut,
@@ -54,14 +53,6 @@ export function PortalLayout({
       return { name, email, avatar: String(meta["avatar_url"] || meta["picture"] || "") };
     },
     staleTime: 60_000,
-    retry: false,
-  });
-  // Super admin vê o atalho para a Central de lojas.
-  const platformAdmin = useQuery({
-    queryKey: ["admin", "is-platform-admin"],
-    enabled: isSupabaseConfigured(),
-    queryFn: async () => (await getSupabase().rpc("is_platform_admin")).data === true,
-    staleTime: 5 * 60_000,
     retry: false,
   });
   const navigate = useNavigate();
@@ -232,14 +223,6 @@ export function PortalLayout({
               </p>
             </div>
             <div className="flex items-center gap-3">
-              {platformAdmin.data && (
-                <Link
-                  to="/central"
-                  className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-slate-700 shadow-xs hover:bg-secondary"
-                >
-                  <Building2 className="size-4" /> Central de lojas
-                </Link>
-              )}
               <Link
                 to="/"
                 className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-slate-700 shadow-xs hover:bg-secondary"

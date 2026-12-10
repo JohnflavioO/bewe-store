@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { onPlatformHost } from "@/lib/platformHost";
+import { PlatformLanding } from "@/components/platform/PlatformLanding";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ChevronLeft, ChevronRight, Package } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -10,26 +12,53 @@ import { categoriesOf } from "@/services/catalog";
 import { useCategoryOrder } from "@/lib/useCategoryOrder";
 import { splitInternalUrl } from "@/lib/bannerLink";
 
+const PLATFORM_META = [
+  { title: "Shopconect | Sua loja online, pronta para vender" },
+  {
+    name: "description",
+    content:
+      "Crie sua loja virtual com catálogo, Pix e cartão, frete calculado e painel completo. Shopconect, plataforma de lojas online.",
+  },
+  { property: "og:title", content: "Shopconect | Sua loja online, pronta para vender" },
+  {
+    property: "og:description",
+    content: "Catálogo, Pix e cartão, frete calculado e painel completo para a sua loja virtual.",
+  },
+  { property: "og:type", content: "website" },
+  { name: "twitter:card", content: "summary" },
+];
+
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Bewê Acessórios | Acessórios para compor o seu estilo" },
-      {
-        name: "description",
-        content: "Acessórios Bewê com compra segura e entrega para todo o Brasil.",
-      },
-      { property: "og:title", content: "Bewê Acessórios" },
-      {
-        property: "og:description",
-        content: "Acessórios para compor o seu estilo, com entrega para todo o Brasil.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:image", content: "/bewe-compartilhar.jpg" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  component: Index,
+  // No domínio da plataforma, a página inicial é a landing da Shopconect.
+  loader: () => ({ platform: onPlatformHost() }),
+  head: (ctx) => {
+    if ((ctx.loaderData as { platform?: boolean } | undefined)?.platform)
+      return { meta: PLATFORM_META };
+    return {
+      meta: [
+        { title: "Bewê Acessórios | Acessórios para compor o seu estilo" },
+        {
+          name: "description",
+          content: "Acessórios Bewê com compra segura e entrega para todo o Brasil.",
+        },
+        { property: "og:title", content: "Bewê Acessórios" },
+        {
+          property: "og:description",
+          content: "Acessórios para compor o seu estilo, com entrega para todo o Brasil.",
+        },
+        { property: "og:type", content: "website" },
+        { property: "og:image", content: "/bewe-compartilhar.jpg" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+    };
+  },
+  component: HomePage,
 });
+
+function HomePage() {
+  const platform = (Route.useLoaderData() as { platform?: boolean } | undefined)?.platform;
+  return platform ? <PlatformLanding /> : <Index />;
+}
 
 type HeroSlide = {
   id: string;

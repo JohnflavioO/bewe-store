@@ -1,12 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { CentralPage } from "@/components/central/CentralPage";
+import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
+import { onPlatformHost } from "@/lib/platformHost";
 
+/** A Central só existe no domínio da plataforma; no site das lojas, a página não existe. */
 export const Route = createFileRoute("/central")({
-  head: () => ({
-    meta: [
-      { title: "Central de lojas | Plataforma" },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
-  }),
-  component: CentralPage,
+  loader: () => {
+    if (!onPlatformHost()) throw notFound();
+  },
+  head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow" }] }),
+  component: Outlet,
 });

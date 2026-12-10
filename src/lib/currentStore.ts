@@ -6,7 +6,7 @@ import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 export const BEWE_STORE_ID = "00000000-0000-4000-8000-000000000001";
 
 /** Endereço que o visitante abriu: no servidor, o da requisição; no navegador, o da barra. */
-const currentHost = createIsomorphicFn()
+export const currentHost = createIsomorphicFn()
   .server(() => {
     try {
       return getRequestHost({ xForwardedHost: true }) ?? "";

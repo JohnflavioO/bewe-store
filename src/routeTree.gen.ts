@@ -33,6 +33,8 @@ import { Route as AdminProdutosRouteImport } from './routes/admin.produtos'
 import { Route as ApiLoyaltyRouteImport } from './routes/api/loyalty'
 import { Route as ApiOrdersRouteImport } from './routes/api/orders'
 import { Route as ApiShippingRouteImport } from './routes/api/shipping'
+import { Route as CentralIndexRouteImport } from './routes/central.index'
+import { Route as CentralEntrarRouteImport } from './routes/central.entrar'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
 import { Route as ApiAdminAdministratorsRouteImport } from './routes/api/admin/administrators'
 import { Route as ApiAdminLoyaltyRouteImport } from './routes/api/admin/loyalty'
@@ -168,6 +170,16 @@ const ApiShippingRoute = ApiShippingRouteImport.update({
   path: '/api/shipping',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CentralIndexRoute = CentralIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CentralRoute,
+} as any)
+const CentralEntrarRoute = CentralEntrarRouteImport.update({
+  id: '/entrar',
+  path: '/entrar',
+  getParentRoute: () => CentralRoute,
+} as any)
 const ProdutoSlugRoute = ProdutoSlugRouteImport.update({
   id: '/produto/$slug',
   path: '/produto/$slug',
@@ -252,7 +264,7 @@ export interface FileRoutesByFullPath {
   '/cadastro': typeof CadastroRoute
   '/carrinho': typeof CarrinhoRoute
   '/catalogo': typeof CatalogoRoute
-  '/central': typeof CentralRoute
+  '/central': typeof CentralRouteWithChildren
   '/checkout': typeof CheckoutRoute
   '/entrar': typeof EntrarRoute
   '/favoritos': typeof FavoritosRoute
@@ -269,8 +281,10 @@ export interface FileRoutesByFullPath {
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
   '/api/shipping': typeof ApiShippingRouteWithChildren
+  '/central/entrar': typeof CentralEntrarRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/central/': typeof CentralIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
@@ -291,7 +305,6 @@ export interface FileRoutesByTo {
   '/cadastro': typeof CadastroRoute
   '/carrinho': typeof CarrinhoRoute
   '/catalogo': typeof CatalogoRoute
-  '/central': typeof CentralRoute
   '/checkout': typeof CheckoutRoute
   '/entrar': typeof EntrarRoute
   '/favoritos': typeof FavoritosRoute
@@ -308,8 +321,10 @@ export interface FileRoutesByTo {
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
   '/api/shipping': typeof ApiShippingRouteWithChildren
+  '/central/entrar': typeof CentralEntrarRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/admin': typeof AdminIndexRoute
+  '/central': typeof CentralIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
@@ -332,7 +347,7 @@ export interface FileRoutesById {
   '/cadastro': typeof CadastroRoute
   '/carrinho': typeof CarrinhoRoute
   '/catalogo': typeof CatalogoRoute
-  '/central': typeof CentralRoute
+  '/central': typeof CentralRouteWithChildren
   '/checkout': typeof CheckoutRoute
   '/entrar': typeof EntrarRoute
   '/favoritos': typeof FavoritosRoute
@@ -349,8 +364,10 @@ export interface FileRoutesById {
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
   '/api/shipping': typeof ApiShippingRouteWithChildren
+  '/central/entrar': typeof CentralEntrarRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/central/': typeof CentralIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
@@ -391,8 +408,10 @@ export interface FileRouteTypes {
     | '/api/loyalty'
     | '/api/orders'
     | '/api/shipping'
+    | '/central/entrar'
     | '/produto/$slug'
     | '/admin/'
+    | '/central/'
     | '/api/admin/administrators'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
@@ -413,7 +432,6 @@ export interface FileRouteTypes {
     | '/cadastro'
     | '/carrinho'
     | '/catalogo'
-    | '/central'
     | '/checkout'
     | '/entrar'
     | '/favoritos'
@@ -430,8 +448,10 @@ export interface FileRouteTypes {
     | '/api/loyalty'
     | '/api/orders'
     | '/api/shipping'
+    | '/central/entrar'
     | '/produto/$slug'
     | '/admin'
+    | '/central'
     | '/api/admin/administrators'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
@@ -470,8 +490,10 @@ export interface FileRouteTypes {
     | '/api/loyalty'
     | '/api/orders'
     | '/api/shipping'
+    | '/central/entrar'
     | '/produto/$slug'
     | '/admin/'
+    | '/central/'
     | '/api/admin/administrators'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
@@ -494,7 +516,7 @@ export interface RootRouteChildren {
   CadastroRoute: typeof CadastroRoute
   CarrinhoRoute: typeof CarrinhoRoute
   CatalogoRoute: typeof CatalogoRoute
-  CentralRoute: typeof CentralRoute
+  CentralRoute: typeof CentralRouteWithChildren
   CheckoutRoute: typeof CheckoutRoute
   EntrarRoute: typeof EntrarRoute
   FavoritosRoute: typeof FavoritosRoute
@@ -688,6 +710,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiShippingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/central/': {
+      id: '/central/'
+      path: '/'
+      fullPath: '/central/'
+      preLoaderRoute: typeof CentralIndexRouteImport
+      parentRoute: typeof CentralRoute
+    }
+    '/central/entrar': {
+      id: '/central/entrar'
+      path: '/entrar'
+      fullPath: '/central/entrar'
+      preLoaderRoute: typeof CentralEntrarRouteImport
+      parentRoute: typeof CentralRoute
+    }
     '/produto/$slug': {
       id: '/produto/$slug'
       path: '/produto/$slug'
@@ -809,6 +845,19 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
+interface CentralRouteChildren {
+  CentralEntrarRoute: typeof CentralEntrarRoute
+  CentralIndexRoute: typeof CentralIndexRoute
+}
+
+const CentralRouteChildren: CentralRouteChildren = {
+  CentralEntrarRoute: CentralEntrarRoute,
+  CentralIndexRoute: CentralIndexRoute,
+}
+
+const CentralRouteWithChildren =
+  CentralRoute._addFileChildren(CentralRouteChildren)
+
 interface ApiOrdersRouteChildren {
   ApiOrdersOrderIdRoute: typeof ApiOrdersOrderIdRoute
 }
@@ -844,7 +893,7 @@ const rootRouteChildren: RootRouteChildren = {
   CadastroRoute: CadastroRoute,
   CarrinhoRoute: CarrinhoRoute,
   CatalogoRoute: CatalogoRoute,
-  CentralRoute: CentralRoute,
+  CentralRoute: CentralRouteWithChildren,
   CheckoutRoute: CheckoutRoute,
   EntrarRoute: EntrarRoute,
   FavoritosRoute: FavoritosRoute,

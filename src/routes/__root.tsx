@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { allowedOnPlatform, onPlatformHost } from "@/lib/platformHost";
 import {
   Outlet,
   Link,
@@ -7,6 +8,7 @@ import {
   useRouterState,
   HeadContent,
   Scripts,
+  redirect,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -80,40 +82,52 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Bewê Acessórios" },
-      {
-        name: "description",
-        content:
-          "Bewê Acessórios: acessórios com estilo, compra segura e entrega para todo o Brasil.",
-      },
-      { name: "theme-color", content: "#3b2a20" },
-    ],
-    links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Jost:wght@400;500;600;700&display=swap",
-      },
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      { rel: "icon", href: "/favicon.ico", sizes: "any" },
-      { rel: "icon", href: "/bewe-icone-32.png", type: "image/png", sizes: "32x32" },
-      { rel: "icon", href: "/bewe-icone-192.png", type: "image/png", sizes: "192x192" },
-      { rel: "apple-touch-icon", href: "/bewe-icone-180.png" },
-      { rel: "manifest", href: "/site.webmanifest" },
-    ],
-  }),
+  head: (ctx) => {
+    const platform = (ctx.loaderData as { platform?: boolean } | undefined)?.platform === true;
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { title: "Bewê Acessórios" },
+        {
+          name: "description",
+          content:
+            "Bewê Acessórios: acessórios com estilo, compra segura e entrega para todo o Brasil.",
+        },
+        { name: "theme-color", content: platform ? "#0b1220" : "#3b2a20" },
+      ],
+      links: [
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Jost:wght@400;500;600;700&display=swap",
+        },
+        {
+          rel: "stylesheet",
+          href: appCss,
+        },
+        ...(platform
+          ? [{ rel: "icon", href: "/shopconect-icone.svg", type: "image/svg+xml" }]
+          : [
+              { rel: "icon", href: "/favicon.ico", sizes: "any" },
+              { rel: "icon", href: "/bewe-icone-32.png", type: "image/png", sizes: "32x32" },
+              { rel: "icon", href: "/bewe-icone-192.png", type: "image/png", sizes: "192x192" },
+              { rel: "apple-touch-icon", href: "/bewe-icone-180.png" },
+              { rel: "manifest", href: "/site.webmanifest" },
+            ]),
+      ],
+    };
+  },
   // Cores e contato da loja já no HTML do servidor: a página não pisca com as cores padrão
   // e o rodapé chega com as redes sociais.
-  loader: ({ context }) =>
-    Promise.all([
+  // Domínio da plataforma (Shopconect): só a landing e a Central; o resto volta para o início.
+  loader: async ({ context, location }) => {
+    if (onPlatformHost()) {
+      if (!allowedOnPlatform(location.pathname)) throw redirect({ to: "/" });
+      return { platform: true };
+    }
+    await Promise.all([
       context.queryClient.ensureQueryData({
         queryKey: STORE_THEME_KEY,
         queryFn: fetchStoreTheme,
@@ -124,7 +138,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         queryFn: fetchStoreContact,
         staleTime: 5 * 60_000,
       }),
-    ]),
+    ]);
+    return { platform: false };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -170,22 +186,32 @@ function StoreThemeStyle() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const platform = (Route.useLoaderData() as { platform?: boolean } | undefined)?.platform === true;
   const navigationStatus = useRouterState({ select: (state) => state.status });
   const isNavigating = navigationStatus === "pending";
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <StoreThemeStyle />
-      <CartProvider>
-        {isNavigating && <RouteLoadingIndicator />}
-        <Outlet />
-        <StorefrontNotifications />
-        <StorefrontWebchat />
-        <WhatsAppBubble />
-        <AnalyticsConsent />
-        <Toaster />
-      </CartProvider>
+      {platform ? (
+        <>
+          <Outlet />
+          <Toaster />
+        </>
+      ) : (
+        <>
+          <StoreThemeStyle />
+          <CartProvider>
+            {isNavigating && <RouteLoadingIndicator />}
+            <Outlet />
+            <StorefrontNotifications />
+            <StorefrontWebchat />
+            <WhatsAppBubble />
+            <AnalyticsConsent />
+            <Toaster />
+          </CartProvider>
+        </>
+      )}
     </QueryClientProvider>
   );
 }

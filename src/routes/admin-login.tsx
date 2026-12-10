@@ -1,5 +1,4 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { isPlatformAdmin } from "@/lib/currentStore";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { PasswordField } from "@/components/auth/PasswordField";
@@ -27,8 +26,7 @@ function AdminLogin() {
     mutationFn: () => authService.login(email, password, true),
     onSuccess: async () => {
       setPassword("");
-      // Super admin vai para a Central de lojas; lojista, para o painel da loja dele.
-      await navigate({ to: (await isPlatformAdmin()) ? "/central" : "/admin", replace: true });
+      await navigate({ to: "/admin", replace: true });
     },
     onError: () => setPassword(""),
     gcTime: 0,

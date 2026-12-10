@@ -1,0 +1,41 @@
+import { currentHost } from "@/lib/currentStore";
+
+/**
+ * Endereços da plataforma (Shopconect): landing page e Central de lojas.
+ * Qualquer outro endereço é site de loja. Para testar localmente, defina
+ * VITE_PLATFORM_HOSTS (ex.: "localhost:8080") no .env.local.
+ */
+const DEFAULT_PLATFORM_HOSTS = ["shopconect.com.br", "www.shopconect.com.br"];
+
+export const PLATFORM_NAME = "Shopconect";
+
+export function platformHosts(): string[] {
+  const extra = String(import.meta.env["VITE_PLATFORM_HOSTS"] ?? "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  return [...DEFAULT_PLATFORM_HOSTS, ...extra];
+}
+
+export function isPlatformHost(host: string): boolean {
+  const clean = host.trim().toLowerCase().replace(/\.$/, "");
+  const hosts = platformHosts();
+  return hosts.includes(clean) || hosts.includes(clean.split(":")[0] ?? "");
+}
+
+/** O visitante abriu um endereço da plataforma (e não o site de uma loja)? */
+export function onPlatformHost(): boolean {
+  return isPlatformHost(currentHost() ?? "");
+}
+
+/** Caminhos que existem no domínio da plataforma; o resto volta para a landing. */
+export function allowedOnPlatform(pathname: string): boolean {
+  return (
+    pathname === "/" ||
+    pathname === "/central" ||
+    pathname.startsWith("/central/") ||
+    pathname.startsWith("/api/") ||
+    pathname === "/recuperar-senha" ||
+    pathname === "/redefinir-senha"
+  );
+}

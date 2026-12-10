@@ -151,8 +151,10 @@
 /*
  * Painel administrativo: cinzas neutros, sem os tons de areia/caramelo da vitrine.
  * A classe vai no <html> enquanto o admin está aberto (inclui janelas e menus flutuantes).
+ * .platform-site: mesmas cores neutras no site da Shopconect (landing e login da Central).
  */
-.admin-neutral {
+.admin-neutral,
+.platform-site {
   /* Fonte de painel: Inter, mais firme e legível em tamanhos de interface. */
   --font-sans: "Inter", system-ui, sans-serif;
   --font-display: "Inter", system-ui, sans-serif;
@@ -349,4 +351,9 @@
   to {
     transform: scaleX(0);
   }
+}
+
+/* Site da Shopconect: texto em Inter (o corpo da página herda a fonte da vitrine). */
+.platform-site {
+  font-family: "Inter", system-ui, sans-serif;
 }

@@ -1,0 +1,476 @@
+import {
+  ArrowRight,
+  BadgePercent,
+  BarChart3,
+  Check,
+  CreditCard,
+  Gift,
+  Globe,
+  LayoutDashboard,
+  MessageCircle,
+  Palette,
+  Package,
+  ShoppingBag,
+  Sparkles,
+  Truck,
+  type LucideIcon,
+} from "lucide-react";
+import { PLATFORM_NAME } from "@/lib/platformHost";
+
+const NAV = [
+  { href: "#recursos", label: "Recursos" },
+  { href: "#como-funciona", label: "Como funciona" },
+  { href: "#lojas", label: "Lojas" },
+  { href: "#duvidas", label: "Dúvidas" },
+];
+
+const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
+  {
+    icon: Globe,
+    title: "Sua loja, seu endereço",
+    text: "Endereço próprio para a loja e a opção de conectar o domínio que você já tem.",
+  },
+  {
+    icon: CreditCard,
+    title: "Pix e cartão",
+    text: "Pagamento online com confirmação automática do pedido e baixa no estoque.",
+  },
+  {
+    icon: Truck,
+    title: "Frete calculado",
+    text: "O cliente informa o CEP e vê o valor e o prazo de entrega antes de pagar.",
+  },
+  {
+    icon: Package,
+    title: "Catálogo completo",
+    text: "Produtos com várias fotos, cores, estoque, categorias e SKU automático.",
+  },
+  {
+    icon: BadgePercent,
+    title: "Cupons e promoções",
+    text: "Descontos por produto, por categoria ou por código, com período definido.",
+  },
+  {
+    icon: Gift,
+    title: "Programa de pontos",
+    text: "Cliente acumula pontos a cada compra e troca por desconto na próxima.",
+  },
+  {
+    icon: Palette,
+    title: "Com a cara da sua marca",
+    text: "Cores, banners da página inicial e notificações na vitrine do seu jeito.",
+  },
+  {
+    icon: MessageCircle,
+    title: "WhatsApp e redes",
+    text: "Botão de WhatsApp para atendimento e links das redes sociais no rodapé.",
+  },
+];
+
+const STEPS = [
+  { title: "Crie sua loja", text: "Escolha o nome e o endereço. A loja fica pronta na hora." },
+  {
+    title: "Cadastre os produtos",
+    text: "Fotos, preços, cores e estoque pelo painel, no computador ou no celular.",
+  },
+  {
+    title: "Comece a vender",
+    text: "Divulgue o link, receba os pedidos e acompanhe tudo em um só lugar.",
+  },
+];
+
+const FAQ = [
+  {
+    q: "Preciso saber programar?",
+    a: "Não. Tudo é feito pelo painel: produtos, banners, cores, cupons e pedidos.",
+  },
+  {
+    q: "Posso usar o meu próprio domínio?",
+    a: "Sim. A loja ganha um endereço da plataforma e você pode conectar o seu domínio quando quiser.",
+  },
+  {
+    q: "Como recebo os pagamentos?",
+    a: "Pelo Pix ou cartão, direto na sua conta da operadora de pagamento. O pedido é confirmado sozinho.",
+  },
+  {
+    q: "Funciona no celular?",
+    a: "Sim. A loja e o painel foram feitos para funcionar bem no celular e no computador.",
+  },
+];
+
+export function PlatformLanding() {
+  return (
+    <div className="platform-site min-h-screen bg-white text-slate-900 antialiased">
+      <Header />
+      <Hero />
+      <Features />
+      <HowItWorks />
+      <Showcase />
+      <Faq />
+      <Cta />
+      <Footer />
+    </div>
+  );
+}
+
+function Logo({ light = false }: { light?: boolean }) {
+  return (
+    <a href="/" className="flex items-center gap-2.5" aria-label={`${PLATFORM_NAME}, início`}>
+      <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-400 text-slate-950">
+        <ShoppingBag className="size-5" strokeWidth={2.4} />
+      </span>
+      <span
+        className={`text-lg font-bold tracking-tight ${light ? "text-white" : "text-slate-900"}`}
+      >
+        shop<span className="text-emerald-400">conect</span>
+      </span>
+    </a>
+  );
+}
+
+function Header() {
+  return (
+    <header className="absolute inset-x-0 top-0 z-20">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
+        <Logo light />
+        <nav aria-label="Principal" className="hidden items-center gap-8 md:flex">
+          {NAV.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="text-sm font-medium text-slate-300 transition-colors hover:text-white"
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+        <a
+          href="#comecar"
+          className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-300"
+        >
+          Quero minha loja
+        </a>
+      </div>
+    </header>
+  );
+}
+
+function Hero() {
+  return (
+    <section className="relative overflow-hidden bg-[#0b1220] pt-32 pb-20 text-white md:pt-40 md:pb-28">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-emerald-500/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]"
+      />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-6 lg:grid-cols-[1.05fr_1fr]">
+        <div>
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+            <Sparkles className="size-3.5" /> Plataforma de lojas virtuais
+          </span>
+          <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight md:text-6xl">
+            Sua loja online, pronta para <span className="text-emerald-400">vender</span>.
+          </h1>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-300">
+            Catálogo, Pix e cartão, frete calculado e um painel completo para cuidar de tudo. Você
+            foca nos produtos; a {PLATFORM_NAME} cuida da loja.
+          </p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <a
+              href="#comecar"
+              className="inline-flex items-center gap-2 rounded-full bg-emerald-400 px-6 py-3 text-sm font-semibold text-slate-950 shadow-[0_8px_30px_rgba(52,211,153,0.35)] transition-colors hover:bg-emerald-300"
+            >
+              Quero minha loja <ArrowRight className="size-4" />
+            </a>
+            <a
+              href="#recursos"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+            >
+              Ver recursos
+            </a>
+          </div>
+          <ul className="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-400">
+            {["Sem instalar nada", "Funciona no celular", "Painel em português"].map((t) => (
+              <li key={t} className="flex items-center gap-1.5">
+                <Check className="size-4 text-emerald-400" /> {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <DashboardMock />
+      </div>
+    </section>
+  );
+}
+
+/** Ilustração do painel feita com HTML (sem imagem). */
+function DashboardMock() {
+  const bars = [38, 52, 44, 68, 58, 80, 72, 92, 76, 88, 70, 96];
+  return (
+    <div aria-hidden="true" className="relative">
+      <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-3 shadow-2xl backdrop-blur">
+        <div className="rounded-xl bg-white p-5 text-slate-900">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <LayoutDashboard className="size-4 text-emerald-600" />
+              <span className="text-sm font-semibold">Visão geral da loja</span>
+            </div>
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+              Loja no ar
+            </span>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            {[
+              { label: "Vendas", value: "R$ 12.480", tone: "text-emerald-600" },
+              { label: "Pedidos", value: "86", tone: "text-sky-600" },
+              { label: "Produtos", value: "142", tone: "text-violet-600" },
+            ].map((m) => (
+              <div key={m.label} className="rounded-lg border border-slate-100 p-3">
+                <p className="text-[11px] text-slate-500">{m.label}</p>
+                <p className={`mt-1 text-base font-bold ${m.tone}`}>{m.value}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 rounded-lg border border-slate-100 p-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+              <BarChart3 className="size-3.5" /> Vendas dos últimos 12 dias
+            </div>
+            <div className="mt-3 flex h-24 items-end gap-1.5">
+              {bars.map((h, i) => (
+                <span
+                  key={i}
+                  className="flex-1 rounded-t bg-gradient-to-t from-emerald-500 to-emerald-300"
+                  style={{ height: `${h}%` }}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="mt-4 space-y-2">
+            {[
+              {
+                name: "Pedido #A1F3 · Pix",
+                status: "Pago",
+                tone: "bg-emerald-50 text-emerald-700",
+              },
+              {
+                name: "Pedido #B7C2 · Cartão",
+                status: "Pago",
+                tone: "bg-emerald-50 text-emerald-700",
+              },
+              {
+                name: "Pedido #C9D0 · Pix",
+                status: "Aguardando",
+                tone: "bg-amber-50 text-amber-700",
+              },
+            ].map((o) => (
+              <div
+                key={o.name}
+                className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs"
+              >
+                <span className="font-medium text-slate-700">{o.name}</span>
+                <span className={`rounded-full px-2 py-0.5 font-semibold ${o.tone}`}>
+                  {o.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="absolute -bottom-6 -left-6 hidden items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 shadow-xl sm:flex">
+        <span className="flex size-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+          <ShoppingBag className="size-4" />
+        </span>
+        <div>
+          <p className="text-xs text-slate-500">Nova venda</p>
+          <p className="text-sm font-bold">R$ 189,90 · Pix</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SectionTitle({ eyebrow, title, text }: { eyebrow: string; title: string; text: string }) {
+  return (
+    <div className="mx-auto max-w-2xl text-center">
+      <p className="text-sm font-semibold uppercase tracking-[0.14em] text-emerald-600">
+        {eyebrow}
+      </p>
+      <h2 className="mt-3 text-3xl font-bold tracking-tight md:text-4xl">{title}</h2>
+      <p className="mt-4 text-lg text-slate-600">{text}</p>
+    </div>
+  );
+}
+
+function Features() {
+  return (
+    <section id="recursos" className="scroll-mt-8 py-24">
+      <div className="mx-auto max-w-6xl px-6">
+        <SectionTitle
+          eyebrow="Recursos"
+          title="Tudo o que a sua loja precisa"
+          text="Do cadastro do produto ao pedido pago, sem depender de vários sistemas."
+        />
+        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {FEATURES.map(({ icon: Icon, title, text }) => (
+            <div
+              key={title}
+              className="rounded-2xl border border-slate-200 p-6 transition-shadow hover:shadow-lg hover:shadow-slate-200/60"
+            >
+              <span className="flex size-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <Icon className="size-5" />
+              </span>
+              <h3 className="mt-5 font-semibold">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HowItWorks() {
+  return (
+    <section id="como-funciona" className="scroll-mt-8 bg-slate-50 py-24">
+      <div className="mx-auto max-w-6xl px-6">
+        <SectionTitle
+          eyebrow="Como funciona"
+          title="Da ideia à primeira venda em três passos"
+          text="Sem instalação, sem servidor e sem complicação técnica."
+        />
+        <ol className="mt-14 grid gap-6 md:grid-cols-3">
+          {STEPS.map((step, i) => (
+            <li key={step.title} className="relative rounded-2xl bg-white p-7 shadow-sm">
+              <span className="text-5xl font-bold text-emerald-100">0{i + 1}</span>
+              <h3 className="mt-3 text-lg font-semibold">{step.title}</h3>
+              <p className="mt-2 text-slate-600">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function Showcase() {
+  return (
+    <section id="lojas" className="scroll-mt-8 py-24">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 md:grid-cols-2">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-emerald-600">
+            Lojas na {PLATFORM_NAME}
+          </p>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight md:text-4xl">
+            Feita para marcas que querem crescer
+          </h2>
+          <p className="mt-4 text-lg text-slate-600">
+            A Bewê Acessórios foi a primeira loja da plataforma: catálogo com cores, banners,
+            cupons, programa de pontos e atendimento pelo WhatsApp, tudo gerenciado pelo painel.
+          </p>
+          <ul className="mt-6 space-y-3 text-slate-700">
+            {[
+              "Vitrine com as cores e a identidade da marca",
+              "Pedidos, estoque e pagamentos no mesmo painel",
+              "Clientes acompanham pedidos e pontos na própria conta",
+            ].map((t) => (
+              <li key={t} className="flex items-start gap-2">
+                <Check className="mt-0.5 size-5 shrink-0 text-emerald-500" /> {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-[#f6efe8] p-10 shadow-xl shadow-slate-200/60">
+          <img
+            src="/bewe-logo-oficial.png"
+            alt="Bewê Acessórios"
+            className="mx-auto h-28 w-auto object-contain"
+            loading="lazy"
+          />
+          <p className="mt-6 text-center text-sm font-medium text-[#6b4a38]">
+            Acessórios para compor o seu estilo
+          </p>
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            {["Óculos", "Bolsas", "Bijuterias"].map((c) => (
+              <span
+                key={c}
+                className="rounded-full bg-white/80 py-2 text-center text-xs font-semibold text-[#6b4a38]"
+              >
+                {c}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Faq() {
+  return (
+    <section id="duvidas" className="scroll-mt-8 bg-slate-50 py-24">
+      <div className="mx-auto max-w-3xl px-6">
+        <SectionTitle
+          eyebrow="Dúvidas"
+          title="Perguntas frequentes"
+          text="O essencial para começar com tranquilidade."
+        />
+        <div className="mt-12 space-y-3">
+          {FAQ.map((item) => (
+            <details
+              key={item.q}
+              className="group rounded-2xl border border-slate-200 bg-white p-5 open:shadow-sm"
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">
+                {item.q}
+                <span className="ml-4 text-xl text-emerald-500 transition-transform group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p className="mt-3 text-slate-600">{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Cta() {
+  return (
+    <section id="comecar" className="scroll-mt-8 py-24">
+      <div className="mx-auto max-w-6xl px-6">
+        <div className="relative overflow-hidden rounded-3xl bg-[#0b1220] px-8 py-16 text-center text-white md:px-16">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-32 left-1/2 h-80 w-[700px] -translate-x-1/2 rounded-full bg-emerald-500/25 blur-3xl"
+          />
+          <h2 className="relative text-3xl font-bold tracking-tight md:text-4xl">
+            Pronto para abrir a sua loja?
+          </h2>
+          <p className="relative mx-auto mt-4 max-w-xl text-lg text-slate-300">
+            O cadastro de novas lojas abre em breve, com planos para cada fase do seu negócio.
+          </p>
+          <span className="relative mt-8 inline-flex items-center gap-2 rounded-full bg-emerald-400 px-6 py-3 text-sm font-semibold text-slate-950">
+            <Sparkles className="size-4" /> Cadastro em breve
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="border-t border-slate-200">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-8 text-sm text-slate-500 md:flex-row">
+        <Logo />
+        <p>
+          © {new Date().getFullYear()} {PLATFORM_NAME}. Uma plataforma Studio On Design.
+        </p>
+      </div>
+    </footer>
+  );
+}

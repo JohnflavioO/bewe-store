@@ -265,4 +265,59 @@ describe("migration base da Bewe", () => {
       as("anon", "update public.storefront_theme set colors = colors"),
     ).rejects.toThrow(/permission denied/);
   });
+  it("SKU automático e cadastro de categorias", async () => {
+    const save = (id: string | null, name: string, sku: string | null, category: string | null) =>
+      as<{ id: string }>(
+        ADMIN,
+        `select public.admin_save_product($1, $2, 'Bewe', $3, $4, null, 'draft', 10, null, null, null, null, null) as id`,
+        [id, name, sku, category],
+      ).then((r) => r[0]!.id);
+    const skuOf = async (id: string) =>
+      (await one<{ sku: string }>("select sku from public.products where id = $1", [id]))!.sku;
+
+    // Sem SKU: gera com as letras da categoria (sem acento) e número sequencial.
+    const a = await save(null, "Cordão A", null, "Acessórios de Cabelo");
+    expect(await skuOf(a)).toMatch(/^ACE-\d{5}$/);
+    const b = await save(null, "Sem categoria", "  ", null);
+    expect(await skuOf(b)).toMatch(/^PRD-\d{5}$/);
+    // Editar com SKU em branco mantém o SKU atual; SKU informado é respeitado.
+    const skuA = await skuOf(a);
+    await save(a, "Cordão A2", null, "Acessórios de Cabelo");
+    expect(await skuOf(a)).toBe(skuA);
+    const c = await save(null, "Manual", "MEU-1", "acessórios de cabelo");
+    expect(await skuOf(c)).toBe("MEU-1");
+
+    // A categoria digitada entrou no cadastro uma vez só (sem diferenciar maiúsculas).
+    const cats = await as<{ id: string; name: string }>(
+      "anon",
+      "select id, name from public.product_categories where lower(name) like 'acess%cabelo'",
+    );
+    expect(cats).toHaveLength(1);
+
+    // Cliente não cria categoria; admin cria antes do produto.
+    await expect(
+      as(CUSTOMER, "insert into public.product_categories(name) values ('Pulseiras')"),
+    ).rejects.toThrow(/row-level security/);
+    await as(ADMIN, "insert into public.product_categories(name) values ('Pulseiras')");
+    await expect(
+      as(ADMIN, "insert into public.product_categories(name) values ('pulseiras ')"),
+    ).rejects.toThrow();
+
+    // Renomear atualiza os produtos; excluir com produtos é bloqueado.
+    await as(ADMIN, "select public.admin_rename_category($1, 'Cabelo')", [cats[0]!.id]);
+    const renamed = await one<{ n: number }>(
+      "select count(*)::int as n from public.products where category = 'Cabelo'",
+    );
+    expect(renamed!.n).toBe(2);
+    await expect(
+      as(ADMIN, "select public.admin_delete_category($1)", [cats[0]!.id]),
+    ).rejects.toThrow(/produto\(s\)/);
+    await expect(
+      as(CUSTOMER, "select public.admin_rename_category($1, 'X')", [cats[0]!.id]),
+    ).rejects.toThrow(/administrativo/);
+    const empty = await one<{ id: string }>(
+      "select id from public.product_categories where name = 'Pulseiras'",
+    );
+    await as(ADMIN, "select public.admin_delete_category($1)", [empty!.id]);
+  });
 });

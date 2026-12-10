@@ -20,13 +20,15 @@ import { cartKey, useCart } from "@/lib/cart";
 import { useQuery } from "@tanstack/react-query";
 import { catalogService } from "@/services";
 import { categoriesOf } from "@/services/catalog";
+import { useCategoryOrder } from "@/lib/useCategoryOrder";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { User } from "@supabase/supabase-js";
 
 /** Categorias do menu: as cadastradas no catálogo (até 7), na mesma consulta em cache da home. */
 function useNavCategories() {
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: catalogService.list, retry: false });
-  return categoriesOf(catalog.data?.products ?? [])
+  const order = useCategoryOrder();
+  return categoriesOf(catalog.data?.products ?? [], order)
     .slice(0, 7)
     .map((category) => ({ label: category, search: { categoria: category } }));
 }

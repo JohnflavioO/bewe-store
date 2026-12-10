@@ -8,6 +8,7 @@ import { AdminMarketingSection } from "@/components/portal/AdminMarketingSection
 import { AdminStorefrontNotifications } from "@/components/portal/AdminStorefrontNotifications";
 import { AdminWebchatSettings } from "@/components/portal/AdminWebchatSettings";
 import { AdminAppearanceSettings } from "@/components/portal/AdminAppearanceSettings";
+import { AdminCategoriesSection } from "@/components/portal/AdminCategoriesSection";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -55,6 +56,13 @@ export const portals = {
         icon: Package,
         group: "Principal",
         description: "Catálogo de produtos cadastrados.",
+      },
+      {
+        slug: "categorias",
+        label: "Categorias",
+        icon: Tags,
+        group: "Principal",
+        description: "Categorias dos produtos e a ordem em que aparecem na loja.",
       },
       {
         slug: "banners",
@@ -469,6 +477,7 @@ export function PortalSectionView({ portal, slug }: { portal: PortalKey; slug: s
   if (portal === "admin" && slug === "notificacoes") return <AdminStorefrontNotifications />;
   if (portal === "admin" && slug === "webchat") return <AdminWebchatSettings />;
   if (portal === "admin" && slug === "aparencia") return <AdminAppearanceSettings />;
+  if (portal === "admin" && slug === "categorias") return <AdminCategoriesSection />;
   if (portal === "admin" && slug === "pontos-clientes") return <AdminLoyaltySection />;
 
   if (slug === "conta") return <AccountSettings portal={portal} />;

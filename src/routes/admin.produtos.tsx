@@ -23,6 +23,7 @@ import { categoriesOf, filterCatalog, formatPrice, type ProductColor } from "@/s
 import { EmptyState, ErrorState, LoadingState } from "@/components/shop/states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ProductCategoryField } from "@/components/portal/ProductCategoryField";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/admin/produtos")({
@@ -182,7 +183,7 @@ function ProductsPage() {
   });
 
   const products = q.data ?? [];
-  // Sugestões de categoria: as que já existem no catálogo (a lista é livre, a loja define as suas).
+  // Sugestões para o campo livre (usado só antes da atualização de categorias no banco).
   const categoryOptions = [...new Set(products.map((p) => p.category.trim()).filter(Boolean))].sort(
     (x, y) => x.localeCompare(y, "pt-BR"),
   );
@@ -317,25 +318,24 @@ function ProductsPage() {
                 maxLength={64}
                 value={form.sku}
                 onChange={(e) => field("sku", e.target.value)}
+                placeholder="Automático"
               />
+              <p className="text-xs text-muted-foreground">
+                {form.id
+                  ? "Deixe em branco para manter o código atual."
+                  : "Deixe em branco e o código é gerado ao salvar (ex.: OCU-00001)."}
+              </p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="product-category">Categoria</Label>
-              <Input
-                id="product-category"
-                list="product-category-options"
+              <ProductCategoryField
                 value={form.category}
-                onChange={(e) => field("category", e.target.value)}
-                placeholder="Ex.: Colares"
-                maxLength={60}
+                onChange={(value) => field("category", value)}
+                suggestions={categoryOptions}
               />
-              <datalist id="product-category-options">
-                {categoryOptions.map((category) => (
-                  <option key={category} value={category} />
-                ))}
-              </datalist>
               <p className="text-xs text-muted-foreground">
-                A categoria define em qual seção do catálogo o produto será exibido.
+                Escolha uma categoria ou crie uma nova pela opção “+ Nova categoria”. Todas ficam em
+                Categorias, no menu.
               </p>
             </div>
             <div className="space-y-1.5">

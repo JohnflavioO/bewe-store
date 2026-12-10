@@ -774,3 +774,16 @@ describe("planos e cadastro de lojas (fase 3)", () => {
     ]);
   });
 });
+
+describe("plano no painel do lojista", () => {
+  it("o lojista vê o próprio plano e o uso de produtos; visitante não vê nada", async () => {
+    const rows = await as<{ store_slug: string; plan_name: string; products: number; max_products: number }>(
+      "12121212-1212-4121-8121-121212121212",
+      "select store_slug, plan_name, products, max_products from public.my_store_plan()",
+    );
+    expect(rows).toEqual([
+      { store_slug: "loja-nova", plan_name: "Inicial", products: 2, max_products: 2 },
+    ]);
+    expect(await as("anon", "select * from public.my_store_plan()").catch(() => [])).toEqual([]);
+  });
+});

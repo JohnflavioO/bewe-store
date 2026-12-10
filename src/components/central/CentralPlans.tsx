@@ -51,7 +51,7 @@ export function CentralPlans() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="font-semibold">{plan.name}</p>
-                <p className="text-xl font-bold text-violet-700">
+                <p className="text-xl font-bold text-emerald-700">
                   {brl(plan.price_monthly)}
                   <span className="text-xs font-medium text-muted-foreground">/mês</span>
                 </p>

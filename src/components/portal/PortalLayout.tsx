@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   ChevronRight,
   LayoutDashboard,
   LogOut,
@@ -12,6 +13,8 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
+import { BEWE_STORE_ID } from "@/lib/currentStore";
+import { planAlert, useMyStorePlan } from "@/lib/myStorePlan";
 
 export type PortalSection = {
   slug: string;
@@ -55,6 +58,11 @@ export function PortalLayout({
     staleTime: 60_000,
     retry: false,
   });
+  const myPlan = useMyStorePlan();
+  const alert = planAlert(myPlan.data);
+  // Sem a atualização do banco (null) o painel segue com a marca da Bewê, como antes.
+  const isBewe = !myPlan.data || myPlan.data.store_id === BEWE_STORE_ID;
+  const storeName = isBewe ? "Bewê Acessórios" : myPlan.data!.store_name;
   const navigate = useNavigate();
   const qc = useQueryClient();
   const signOut = async () => {
@@ -85,21 +93,35 @@ export function PortalLayout({
           <Link
             to="/"
             className="flex min-w-0 items-center gap-3 px-1 py-2"
-            aria-label="Bewê Acessórios — início"
-            title="Bewê Acessórios"
+            aria-label={`${storeName} — início`}
+            title={storeName}
           >
-            <img
-              src={collapsed ? "/bewe-monograma-oficial.png" : "/bewe-logo-oficial.png"}
-              alt="Bewê Acessórios"
-              width={collapsed ? 523 : 900}
-              height={collapsed ? 400 : 522}
-              className={
-                collapsed
-                  ? "h-auto w-10 shrink-0 object-contain"
-                  : "h-14 w-auto min-w-0 object-contain"
-              }
-              loading="eager"
-            />
+            {myPlan.isLoading ? (
+              <span className="h-8 w-28 animate-pulse rounded-md bg-sidebar-accent" />
+            ) : !isBewe ? (
+              collapsed ? (
+                <span className="grid size-10 place-items-center rounded-lg bg-[#0b1220] text-lg font-bold text-[#1fcf96]">
+                  {storeName.trim().slice(0, 1).toUpperCase()}
+                </span>
+              ) : (
+                <span className="line-clamp-2 text-lg font-bold leading-tight tracking-tight text-slate-900">
+                  {storeName}
+                </span>
+              )
+            ) : (
+              <img
+                src={collapsed ? "/bewe-monograma-oficial.png" : "/bewe-logo-oficial.png"}
+                alt="Bewê Acessórios"
+                width={collapsed ? 523 : 900}
+                height={collapsed ? 400 : 522}
+                className={
+                  collapsed
+                    ? "h-auto w-10 shrink-0 object-contain"
+                    : "h-14 w-auto min-w-0 object-contain"
+                }
+                loading="eager"
+              />
+            )}
           </Link>
           <button
             onClick={() => setCollapsed(!collapsed)}
@@ -152,6 +174,7 @@ export function PortalLayout({
           ))}
         </nav>
         <div className="mt-auto border-t border-sidebar-border p-3">
+          <ShopconectBadge collapsed={collapsed} />
           <Link
             to={`${base}/$secao`}
             params={{ secao: "conta" }}
@@ -238,10 +261,46 @@ export function PortalLayout({
             </div>
           </div>
         </header>
+        {alert && (
+          <div
+            role="status"
+            className={`flex items-center gap-3 border-b px-6 py-3 text-sm font-medium md:px-10 ${
+              alert.tone === "danger"
+                ? "border-red-200 bg-red-50 text-red-800"
+                : "border-amber-200 bg-amber-50 text-amber-900"
+            }`}
+          >
+            <AlertTriangle className="size-4 shrink-0" />
+            <span>{alert.text}</span>
+          </div>
+        )}
         <div className="mx-auto max-w-[1440px] p-6 md:px-10 md:py-8">
           <Outlet />
         </div>
       </div>
     </div>
+  );
+}
+
+/** Selo discreto da plataforma no rodapé do menu do lojista. */
+function ShopconectBadge({ collapsed }: { collapsed: boolean }) {
+  return (
+    <a
+      href="https://www.shopconect.com.br"
+      target="_blank"
+      rel="noreferrer"
+      title="Loja feita com Shopconect"
+      className={`mb-2 flex items-center gap-2 rounded-md text-xs text-slate-500 transition-colors hover:bg-sidebar-accent hover:text-slate-700 ${collapsed ? "justify-center p-2" : "px-2 py-1.5"}`}
+    >
+      <img src="/shopconect-icone.svg" alt="" width={18} height={18} className="size-[18px]" />
+      {!collapsed && (
+        <span>
+          Feito com{" "}
+          <span className="font-bold text-slate-800">
+            shop<span className="text-[#12b07d]">conect</span>
+          </span>
+        </span>
+      )}
+    </a>
   );
 }

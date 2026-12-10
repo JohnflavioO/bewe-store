@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { myAdminStoreId } from "@/lib/currentStore";
+import { isPlatformAdmin, myAdminStoreId } from "@/lib/currentStore";
 import {
   ShoppingBag,
   Heart,
@@ -63,7 +63,7 @@ const navLinkActive = "!border-brand text-brand";
 const linkBase =
   "relative rounded-md px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
-type AccountDestination = "/admin" | "/meus-pedidos";
+type AccountDestination = "/central" | "/admin" | "/meus-pedidos";
 type AccountState = { user: User | null; destination: AccountDestination; loading: boolean };
 const shortUserName = (user: User | null) => {
   const meta = user?.user_metadata ?? {};
@@ -102,7 +102,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
       try {
         // Prioridade para a Central Administrativa: administradores que visitam a loja
         // devem retornar ao painel, não à página comum de pedidos.
-        if (await myAdminStoreId()) destination = "/admin";
+        if (await isPlatformAdmin()) destination = "/central";
+        else if (await myAdminStoreId()) destination = "/admin";
       } catch {
         // Sem confirmação de função, mantém o acesso comum à conta.
       }

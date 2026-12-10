@@ -12,6 +12,13 @@ import { BannerImageField, type BannerImageKind } from "@/components/portal/Bann
 import { BannerDestinationField } from "@/components/portal/BannerDestinationField";
 import { targetProblem, urlToTarget } from "@/lib/bannerLink";
 
+/** Leva a tela até o campo com problema e coloca o cursor nele. */
+function focusField(id: string) {
+  const el = document.getElementById(id);
+  el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  el?.focus({ preventScroll: true });
+}
+
 export const Route = createFileRoute("/admin/banners")({
   head: () => ({ meta: [{ title: "Banners da home | Bewê" }] }),
   component: () => (
@@ -58,6 +65,7 @@ function HomepageBannersPage() {
   const [draft, setDraft] = useState<SlideDraft>(emptySlide());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState<"desktop" | "mobile" | null>(null);
+  const [missingTitle, setMissingTitle] = useState(false);
   const [imageInfo, setImageInfo] = useState<{ desktop?: string; mobile?: string }>({});
   const slides = useQuery({
     queryKey: ["admin", "homepage-hero-slides"],
@@ -148,8 +156,13 @@ function HomepageBannersPage() {
   };
   const save = useMutation({
     mutationFn: async () => {
-      if (!draft.title.trim() || !draft.image_url.trim())
-        throw new Error("Informe o título e a URL HTTPS da imagem.");
+      if (!draft.title.trim()) {
+        setMissingTitle(true);
+        focusField("banner-title");
+        throw new Error("Preencha o título do banner (campo no topo do formulário).");
+      }
+      if (!draft.image_url.trim())
+        throw new Error("Envie a imagem do computador (1920 × 480 px) antes de salvar.");
       if (!draft.image_url.startsWith("https://")) throw new Error("A imagem precisa usar HTTPS.");
       if (draft.mobile_image_url && !draft.mobile_image_url.startsWith("https://"))
         throw new Error("A imagem mobile precisa usar HTTPS.");
@@ -265,11 +278,20 @@ function HomepageBannersPage() {
           <label className="text-sm font-medium">
             Título *
             <input
-              className={field}
+              id="banner-title"
+              className={`${field} ${missingTitle ? "border-destructive ring-2 ring-destructive/30" : ""}`}
               value={draft.title}
-              onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-              placeholder="Ex.: Conheça a linha Astera"
+              aria-invalid={missingTitle || undefined}
+              onChange={(e) => {
+                setMissingTitle(false);
+                setDraft({ ...draft, title: e.target.value });
+              }}
+              placeholder="Ex.: Óculos & acessórios contemporâneos"
             />
+            <span className="mt-1 block text-xs font-normal text-muted-foreground">
+              Nome da campanha. Mesmo que a arte já tenha texto, ele descreve o banner para leitores
+              de tela e buscadores, e aparece sobre a arte de celular.
+            </span>
           </label>
           <label className="text-sm font-medium">
             Texto de apoio

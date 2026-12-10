@@ -17,6 +17,36 @@ export const COLOR_PRESETS: { name: string; hex: string }[] = [
 ];
 
 /**
+ * Foto ainda não enviada (escolhida no formulário antes de salvar). A cor guarda esta
+ * referência e, ao salvar, ela vira o endereço da foto enviada (ver resolveColorImages).
+ */
+export const newImageRef = (file: File) => `nova:${file.name}:${file.size}:${file.lastModified}`;
+export const isNewImageRef = (value: string) => value.startsWith("nova:");
+
+/**
+ * Troca as referências de fotos novas pelos endereços já enviados e solta as fotos que
+ * saíram da galeria. `savedUrls` = fotos antigas na ordem do formulário + as novas enviadas.
+ */
+export function resolveColorImages(
+  colors: ProductColor[],
+  existingUrls: string[],
+  newFiles: File[],
+  savedUrls: string[],
+): ProductColor[] {
+  return colors.map((color) => {
+    if (!color.image) return color;
+    if (isNewImageRef(color.image)) {
+      const index = newFiles.findIndex((file) => newImageRef(file) === color.image);
+      return {
+        ...color,
+        image: index < 0 ? null : (savedUrls[existingUrls.length + index] ?? null),
+      };
+    }
+    return savedUrls.includes(color.image) ? color : { ...color, image: null };
+  });
+}
+
+/**
  * Confere a lista antes de salvar (o banco confere de novo). Devolve a lista limpa
  * ou lança um erro com a mensagem para o lojista.
  */
@@ -25,11 +55,12 @@ export function validateColors(enabled: boolean, colors: ProductColor[]): Produc
     name: c.name.trim(),
     hex: c.hex.trim().toLowerCase(),
     available: c.available,
-    image: c.image && /^https:\/\//i.test(c.image) ? c.image : null,
+    image: c.image && (/^https:\/\//i.test(c.image) || isNewImageRef(c.image)) ? c.image : null,
   }));
   if (clean.length > 20) throw new Error("Cada produto pode ter no máximo 20 cores.");
   for (const c of clean) {
-    if (!c.name) throw new Error("Dê um nome para cada cor (ex.: Preto, Tartaruga).");
+    if (!c.name)
+      throw new Error("Dê um nome para cada cor (ex.: Preto, Tartaruga, Azul espelhado).");
     if (c.name.length > 40) throw new Error(`O nome da cor "${c.name}" passa de 40 letras.`);
     if (!/^#[0-9a-f]{6}$/.test(c.hex)) throw new Error(`Escolha o tom da cor "${c.name}".`);
   }

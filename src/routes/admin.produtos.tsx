@@ -684,6 +684,7 @@ function ProductsPage() {
               enabled={form.colorsEnabled}
               colors={form.colors}
               galleryImages={form.images}
+              newImageFiles={form.imageFiles}
               onChange={({ enabled, colors }) =>
                 setForm((old) => (old ? { ...old, colorsEnabled: enabled, colors } : old))
               }

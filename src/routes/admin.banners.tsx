@@ -7,6 +7,7 @@ import { getSupabase } from "@/lib/supabase";
 import { ensureAdminSession, friendlyAdminError } from "@/lib/adminSession";
 import { Button } from "@/components/ui/button";
 import { AdminGate } from "@/components/portal/AdminGate";
+import { BANNER_SIZES, checkBannerImage } from "@/lib/bannerSizes";
 import { BannerImageField, type BannerImageKind } from "@/components/portal/BannerImageField";
 
 export const Route = createFileRoute("/admin/banners")({
@@ -90,17 +91,18 @@ function HomepageBannersPage() {
       try {
         const bitmap = await createImageBitmap(file);
         if (!bitmap.width || !bitmap.height) throw new Error("sem dimensões");
-        const ratio = bitmap.width / bitmap.height;
-        const recommendedRatio = kind === "desktop" ? 16 / 5 : 4 / 5;
-        const ratioLabel = kind === "desktop" ? "16:5" : "4:5";
-        setDimensions(kind, `${bitmap.width} × ${bitmap.height}px`);
-        if (Math.abs(ratio - recommendedRatio) / recommendedRatio > 0.12)
-          toast.warning(
-            `A imagem tem ${bitmap.width} × ${bitmap.height}px. Recomendamos proporção ${ratioLabel}; ela poderá sofrer corte na vitrine.`,
-          );
+        const { width, height } = bitmap;
         bitmap.close();
+        // O banner ocupa a tela toda nessas proporções: fora delas, a imagem não é enviada.
+        const problem = checkBannerImage(kind, width, height);
+        if (problem) {
+          toast.error(problem);
+          return;
+        }
+        setDimensions(kind, `${width} × ${height}px`);
       } catch {
-        setDimensions(kind, "Dimensões não identificadas");
+        toast.error("Não foi possível ler as dimensões da imagem. Tente outro arquivo.");
+        return;
       }
       const extension =
         file.name
@@ -296,7 +298,7 @@ function HomepageBannersPage() {
               onFile={(kind, file) => void uploadImage(kind, file)}
               onUrlChange={setImageUrl}
               onDimensions={setDimensions}
-              hint="Tamanho recomendado: 1920 × 600 px (proporção 16:5). Arte horizontal para a vitrine em largura total. JPG, PNG, WebP ou AVIF; até 8 MB."
+              hint={`Tamanho: ${BANNER_SIZES.desktop.width} × ${BANNER_SIZES.desktop.height} px (proporção ${BANNER_SIZES.desktop.ratioLabel}). Ocupa a tela toda, de ponta a ponta. Deixe textos e rostos no centro. JPG, PNG, WebP ou AVIF; até 8 MB.`}
             />
             <BannerImageField
               kind="mobile"
@@ -308,7 +310,7 @@ function HomepageBannersPage() {
               onFile={(kind, file) => void uploadImage(kind, file)}
               onUrlChange={setImageUrl}
               onDimensions={setDimensions}
-              hint="Tamanho recomendado: 900 × 1125 px (proporção 4:5). Usada em celulares para evitar cortes da arte desktop; até 8 MB."
+              hint={`Tamanho: ${BANNER_SIZES.mobile.width} × ${BANNER_SIZES.mobile.height} px (proporção ${BANNER_SIZES.mobile.ratioLabel}). Arte vertical para celulares; sem ela, o celular mostra a arte do computador inteira. Até 8 MB.`}
             />
           </div>
           <label className="text-sm font-medium">
@@ -388,9 +390,11 @@ function HomepageBannersPage() {
           )}
         </div>
         <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-blue-950">
-          <strong>Padrão visual da nova homepage:</strong> desktop 1920 × 600 px (16:5); mobile 900
-          × 1125 px (4:5). A prévia mostra a proporção de exibição. Imagens fora da proporção serão
-          sinalizadas para evitar cortes inesperados.
+          <strong>Medidas do banner principal:</strong> computador {BANNER_SIZES.desktop.width} ×{" "}
+          {BANNER_SIZES.desktop.height} px ({BANNER_SIZES.desktop.ratioLabel}), de ponta a ponta da
+          tela; celular {BANNER_SIZES.mobile.width} × {BANNER_SIZES.mobile.height} px (
+          {BANNER_SIZES.mobile.ratioLabel}). Imagens em outra proporção não são aceitas, para o
+          banner não aparecer cortado nem com faixas.
         </div>
         <div className="mt-5 flex flex-wrap gap-2">
           <Button onClick={() => save.mutate()} disabled={save.isPending || uploading !== null}>

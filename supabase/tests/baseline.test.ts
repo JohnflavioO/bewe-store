@@ -638,3 +638,62 @@ describe("regras por loja (fase 1.2)", () => {
     expect(await as(novo, "select public.is_store_admin($1) as ok", [BEWE])).toEqual([{ ok: false }]);
   });
 });
+
+describe("Central da plataforma (fase 2)", () => {
+  // OTHER virou super admin nos testes da fase 1.1.
+  it("só o super admin vê o resumo das lojas", async () => {
+    await expect(as(ADMIN, "select * from public.platform_stores_overview()")).rejects.toThrow(
+      /Acesso restrito/,
+    );
+    await expect(as("anon", "select * from public.platform_stores_overview()")).rejects.toThrow();
+    const rows = await as<{ slug: string; members: { email: string; role: string }[] }>(
+      OTHER,
+      "select slug, members from public.platform_stores_overview()",
+    );
+    expect(rows[0]?.slug).toBe("bewe");
+    expect(rows.find((r) => r.slug === "bewe")?.members.length).toBeGreaterThan(0);
+  });
+
+  it("super admin cria loja, dá e tira acesso por e-mail", async () => {
+    const [store] = await as<{ id: string }>(
+      OTHER,
+      "insert into public.stores (slug, name) values ('loja-central', 'Loja Central') returning id",
+    );
+    const email = (await one<{ email: string }>("select email from auth.users where id = $1", [CUSTOMER]))!
+      .email;
+    await expect(
+      as(ADMIN, "select public.platform_add_store_member($1, $2, 'owner')", [store!.id, email]),
+    ).rejects.toThrow(/Acesso restrito/);
+    await expect(
+      as(OTHER, "select public.platform_add_store_member($1, 'ninguem@x.test', 'owner')", [store!.id]),
+    ).rejects.toThrow(/Nenhuma conta/);
+    await as(OTHER, "select public.platform_add_store_member($1, $2, 'owner')", [
+      store!.id,
+      ` ${email.toUpperCase()} `,
+    ]);
+    expect(await as(CUSTOMER, "select public.is_store_admin($1) as ok", [store!.id])).toEqual([
+      { ok: true },
+    ]);
+    const overview = await as<{ members: { role: string }[]; products: number }>(
+      OTHER,
+      "select members, products from public.platform_stores_overview() where id = $1",
+      [store!.id],
+    );
+    expect(overview).toEqual([{ members: [expect.objectContaining({ role: "owner" })], products: 0 }]);
+    await as(OTHER, "select public.platform_remove_store_member($1, $2)", [store!.id, CUSTOMER]);
+    expect(await as(CUSTOMER, "select public.is_store_admin($1) as ok", [store!.id])).toEqual([
+      { ok: false },
+    ]);
+    // Lojista não muda status de loja; super admin muda.
+    expect(
+      await as(ADMIN, "update public.stores set status = 'suspended' where id = $1 returning id", [
+        store!.id,
+      ]),
+    ).toEqual([]);
+    expect(
+      await as(OTHER, "update public.stores set status = 'suspended' where id = $1 returning status", [
+        store!.id,
+      ]),
+    ).toEqual([{ status: "suspended" }]);
+  });
+});

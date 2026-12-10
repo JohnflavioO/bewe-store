@@ -135,15 +135,14 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-function OutlineLoadingIndicator() {
+/** Carregamento entre páginas com o B da Bewê (ver .route-loader em styles.css). */
+function RouteLoadingIndicator() {
   return (
-    <div className="store-house-route-loader" role="status" aria-label="Carregando página">
-      <svg className="store-house-route-loader__icon" viewBox="0 0 64 64" aria-hidden="true">
-        <path
-          className="store-house-route-loader__trace"
-          d="M10 8.5 Q8 7 8 11 V53 Q8 57 12 55 L54 33 Q58 31 54 28 Z"
-        />
-      </svg>
+    <div className="route-loader" role="status" aria-label="Carregando página">
+      <div className="route-loader__mark" aria-hidden="true">
+        <span className="route-loader__b route-loader__b--ghost" />
+        <span className="route-loader__b route-loader__b--draw" />
+      </div>
     </div>
   );
 }
@@ -169,7 +168,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <StoreThemeStyle />
       <CartProvider>
-        {isNavigating && <OutlineLoadingIndicator />}
+        {isNavigating && <RouteLoadingIndicator />}
         <Outlet />
         <StorefrontNotifications />
         <StorefrontWebchat />

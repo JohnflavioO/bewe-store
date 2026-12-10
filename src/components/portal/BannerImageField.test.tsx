@@ -33,9 +33,9 @@ describe("BannerImageField", () => {
     render(<Harness />);
     const img = screen.getByAltText("Prévia da imagem desktop") as HTMLImageElement;
     Object.defineProperty(img, "naturalWidth", { value: 1920 });
-    Object.defineProperty(img, "naturalHeight", { value: 600 });
+    Object.defineProperty(img, "naturalHeight", { value: 720 });
     fireEvent.load(img);
-    expect(screen.getByText("1920 × 600px")).toBeTruthy();
+    expect(screen.getByText("1920 × 720px")).toBeTruthy();
   });
 
   it("mantém a mesma prévia entre renders da página (não recarrega a imagem em ciclo)", () => {

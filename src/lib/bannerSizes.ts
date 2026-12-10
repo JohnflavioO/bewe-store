@@ -3,7 +3,7 @@
  * A home exibe exatamente nessas proporções; o admin só aceita imagens nelas.
  */
 export const BANNER_SIZES = {
-  desktop: { width: 1920, height: 720, ratioLabel: "8:3", minWidth: 1440 },
+  desktop: { width: 1920, height: 600, ratioLabel: "16:5", minWidth: 1440 },
   mobile: { width: 1080, height: 1350, ratioLabel: "4:5", minWidth: 810 },
 } as const;
 

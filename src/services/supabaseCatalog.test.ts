@@ -53,10 +53,13 @@ describe("fromSupabase", () => {
 describe("createSupabaseCatalog", () => {
   it("listPublished filters by published and propagates errors", async () => {
     // Mesma cadeia atende products (.order) e platform_settings (.maybeSingle).
-    const eq = vi.fn().mockReturnValue({
+    // .eq encadeia (platform_settings filtra chave e loja).
+    const chain: Record<string, unknown> = {
       order: vi.fn().mockResolvedValue({ data: null, error: { message: "relation missing" } }),
       maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
-    });
+    };
+    const eq = vi.fn().mockReturnValue(chain);
+    chain["eq"] = eq;
     const client = { from: () => ({ select: () => ({ eq }) }) };
     const svc = createSupabaseCatalog(() => client as never);
     await expect(svc.listPublished()).rejects.toThrow("relation missing");

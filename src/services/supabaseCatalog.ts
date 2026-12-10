@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api";
+import { BEWE_STORE_ID } from "@/lib/currentStore";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase";
 import type { CatalogProduct, ProductColor } from "./catalog";
@@ -152,6 +153,7 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
           .from("platform_settings")
           .select("setting_value")
           .eq("setting_key", "manual_stock_confirmation")
+          .eq("store_id", BEWE_STORE_ID)
           .maybeSingle(),
       ]);
       const manual = setting.error
@@ -175,6 +177,7 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
           .from("platform_settings")
           .select("setting_value")
           .eq("setting_key", "manual_stock_confirmation")
+          .eq("store_id", BEWE_STORE_ID)
           .maybeSingle(),
       ]);
       if (!data) return null;
@@ -397,6 +400,7 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
         .from("platform_settings")
         .select("setting_value")
         .eq("setting_key", "manual_stock_confirmation")
+        .eq("store_id", BEWE_STORE_ID)
         .maybeSingle();
       if (error) throw new Error(error.message);
       return (data?.setting_value as { enabled?: boolean } | null)?.enabled !== false;

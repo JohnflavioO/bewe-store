@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { myAdminStoreId } from "@/lib/currentStore";
 import { useNavigate } from "@tanstack/react-router";
 import { getSupabase } from "@/lib/supabase";
 
@@ -24,11 +25,9 @@ export function AdminGate({ children }: { children: ReactNode }) {
           return;
         }
 
-        const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
-          _role: "admin",
-        });
+        const store = await myAdminStoreId().catch(() => null);
 
-        if (roleError || isAdmin !== true) {
+        if (!store) {
           await supabase.auth.signOut();
           if (active) void navigate({ to: "/admin-login", replace: true });
           return;

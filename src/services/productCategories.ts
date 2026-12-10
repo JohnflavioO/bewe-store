@@ -1,4 +1,5 @@
 import { getSupabase } from "@/lib/supabase";
+import { pageStoreId } from "@/lib/currentStore";
 
 export type ProductCategory = { id: string; name: string; position: number };
 
@@ -18,6 +19,7 @@ export async function listCategories(): Promise<ProductCategory[] | null> {
   const { data, error } = await getSupabase()
     .from("product_categories")
     .select("id,name,position")
+    .eq("store_id", await pageStoreId())
     .order("position")
     .order("name");
   if (isMissingCategories(error)) return null;

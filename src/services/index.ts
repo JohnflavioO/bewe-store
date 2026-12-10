@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api";
+import { currentStoreId } from "@/lib/currentStore";
 import { getSupabase } from "@/lib/supabase";
 import { isValidCnpj, isValidCpf, onlyDigits, UFS } from "@/lib/br-docs";
 import { loginAdmin } from "./adminAuth";
@@ -268,6 +269,7 @@ export const orderService = {
       .select(
         "id,status,total,currency,created_at,shipping_amount,provider_checkout_url,payment_link_created_at,order_items(*)",
       )
+      .eq("store_id", await currentStoreId())
       .neq("status", "cancelled")
       .order("created_at", { ascending: false })
       .limit(50);

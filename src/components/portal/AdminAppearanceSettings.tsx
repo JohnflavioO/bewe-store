@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { adminStoreId } from "@/lib/currentStore";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -43,7 +44,7 @@ export function AdminAppearanceSettings() {
       const { data, error } = await getSupabase()
         .from("storefront_theme")
         .select("colors,updated_at")
-        .eq("id", 1)
+        .eq("store_id", await adminStoreId())
         .maybeSingle();
       if (isMissingTable(error)) return "missing" as const;
       if (error) throw error;
@@ -68,12 +69,17 @@ export function AdminAppearanceSettings() {
     setSaving(true);
     try {
       const session = await ensureAdminSession(getSupabase());
-      const { error } = await getSupabase().from("storefront_theme").upsert({
-        id: 1,
-        colors: theme,
-        updated_at: new Date().toISOString(),
-        updated_by: session.user.id,
-      });
+      const { error } = await getSupabase()
+        .from("storefront_theme")
+        .upsert(
+          {
+            store_id: await adminStoreId(),
+            colors: theme,
+            updated_at: new Date().toISOString(),
+            updated_by: session.user.id,
+          },
+          { onConflict: "store_id" },
+        );
       if (isMissingTable(error))
         throw new Error(`Rode a atualização ${MIGRATION} no Supabase antes de salvar as cores.`);
       if (error) throw error;

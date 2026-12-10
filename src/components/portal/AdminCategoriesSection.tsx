@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { adminStoreId } from "@/lib/currentStore";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDown,
@@ -37,7 +38,10 @@ export function AdminCategoriesSection() {
   const counts = useQuery({
     queryKey: ["admin", "category-counts"],
     queryFn: async () => {
-      const { data, error } = await getSupabase().from("products").select("category");
+      const { data, error } = await getSupabase()
+        .from("products")
+        .select("category")
+        .eq("store_id", await adminStoreId());
       if (error) throw new Error(error.message);
       const map = new Map<string, number>();
       for (const row of (data ?? []) as { category: string | null }[]) {

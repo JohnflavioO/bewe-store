@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { currentStoreId } from "@/lib/currentStore";
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { getSupabase } from "@/lib/supabase";
@@ -18,7 +19,7 @@ export function StorefrontWebchat() {
       const { data, error } = await getSupabase()
         .from("storefront_webchat")
         .select("embed_code")
-        .eq("id", 1)
+        .eq("store_id", await currentStoreId())
         .maybeSingle();
       if (error) return null; // tabela ainda não criada ou sem permissão: segue sem chat
       return (data?.embed_code as string | undefined) ?? null;

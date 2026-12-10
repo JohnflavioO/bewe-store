@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api";
-import { BEWE_STORE_ID } from "@/lib/currentStore";
+import { adminStoreId, currentStoreId } from "@/lib/currentStore";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase";
 import type { CatalogProduct, ProductColor } from "./catalog";
@@ -142,9 +142,16 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
   return {
     listPublished: async (): Promise<SupabaseCatalogProduct[]> => {
       const client = sb();
+      const store = await currentStoreId();
       const [data, setting] = await Promise.all([
         withStockFallback(
-          (s) => client.from("products").select(s).eq("status", "published").order("name"),
+          (s) =>
+            client
+              .from("products")
+              .select(s)
+              .eq("store_id", store)
+              .eq("status", "published")
+              .order("name"),
           COLOR_SELECT,
           PUBLIC_SELECT,
           BASE_SELECT,
@@ -153,7 +160,7 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
           .from("platform_settings")
           .select("setting_value")
           .eq("setting_key", "manual_stock_confirmation")
-          .eq("store_id", BEWE_STORE_ID)
+          .eq("store_id", store)
           .maybeSingle(),
       ]);
       const manual = setting.error
@@ -165,10 +172,17 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
     },
     get: async (id: string): Promise<SupabaseCatalogProduct | null> => {
       const client = sb();
+      const store = await currentStoreId();
       const [data, setting] = await Promise.all([
         withStockFallback(
           (s) =>
-            client.from("products").select(s).eq("id", id).eq("status", "published").maybeSingle(),
+            client
+              .from("products")
+              .select(s)
+              .eq("id", id)
+              .eq("store_id", store)
+              .eq("status", "published")
+              .maybeSingle(),
           COLOR_SELECT,
           PUBLIC_SELECT,
           BASE_SELECT,
@@ -177,7 +191,7 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
           .from("platform_settings")
           .select("setting_value")
           .eq("setting_key", "manual_stock_confirmation")
-          .eq("store_id", BEWE_STORE_ID)
+          .eq("store_id", store)
           .maybeSingle(),
       ]);
       if (!data) return null;
@@ -188,8 +202,14 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
       return { ...product, stockConfirmed: manual ? product.stockConfirmed : true };
     },
     listAdmin: async (): Promise<SupabaseCatalogProduct[]> => {
+      const store = await adminStoreId();
       const data = await withStockFallback(
-        (s) => sb().from("products").select(s).order("updated_at", { ascending: false }),
+        (s) =>
+          sb()
+            .from("products")
+            .select(s)
+            .eq("store_id", store)
+            .order("updated_at", { ascending: false }),
         COLOR_SELECT,
         PUBLIC_SELECT,
         BASE_SELECT,
@@ -400,7 +420,7 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
         .from("platform_settings")
         .select("setting_value")
         .eq("setting_key", "manual_stock_confirmation")
-        .eq("store_id", BEWE_STORE_ID)
+        .eq("store_id", await adminStoreId())
         .maybeSingle();
       if (error) throw new Error(error.message);
       return (data?.setting_value as { enabled?: boolean } | null)?.enabled !== false;

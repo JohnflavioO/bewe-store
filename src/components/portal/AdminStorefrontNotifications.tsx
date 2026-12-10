@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { adminStoreId } from "@/lib/currentStore";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Save, Trash2, LoaderCircle, X, ShoppingBag, Tag, BellRing } from "lucide-react";
 import { toast } from "sonner";
@@ -66,6 +67,7 @@ export function AdminStorefrontNotifications() {
         .select(
           "id,kind,title,message,product_id,product_name,image_url,cta_label,cta_url,audience,interval_seconds,starts_at,ends_at,is_active,sort_order,impressions,clicks,created_at",
         )
+        .eq("store_id", await adminStoreId())
         .order("sort_order")
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -79,6 +81,7 @@ export function AdminStorefrontNotifications() {
       const { data, error } = await getSupabase()
         .from("products")
         .select("id,name,status")
+        .eq("store_id", await adminStoreId())
         .eq("status", "published")
         .order("name");
       if (error) throw error;
@@ -94,7 +97,7 @@ export function AdminStorefrontNotifications() {
         .select(
           "id,real_sales_enabled,promotional_daily_limit,promotional_weekly_limit,promotional_min_interval_hours,allowed_start_hour,allowed_end_hour,campaign_repeat_days,inactivity_pause_days,low_engagement_days,low_frequency_weekly_limit,commercial_enabled,content_enabled,transactional_enabled",
         )
-        .eq("id", true)
+        .eq("store_id", await adminStoreId())
         .single();
       if (error) throw error;
       return data as {
@@ -119,12 +122,15 @@ export function AdminStorefrontNotifications() {
     const { data: auth } = await getSupabase().auth.getUser();
     const { error } = await getSupabase()
       .from("storefront_notification_settings")
-      .upsert({
-        id: true,
-        real_sales_enabled: enabled,
-        updated_by: auth.user?.id ?? null,
-        updated_at: new Date().toISOString(),
-      });
+      .upsert(
+        {
+          store_id: await adminStoreId(),
+          real_sales_enabled: enabled,
+          updated_by: auth.user?.id ?? null,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "store_id" },
+      );
     if (error) toast.error(error.message);
     else {
       toast.success(
@@ -142,7 +148,7 @@ export function AdminStorefrontNotifications() {
     const { error } = await getSupabase()
       .from("storefront_notification_settings")
       .update({ ...patch, updated_by: auth.user?.id ?? null, updated_at: new Date().toISOString() })
-      .eq("id", true);
+      .eq("store_id", await adminStoreId());
     if (error) toast.error(error.message);
     else {
       toast.success("Política atualizada.");

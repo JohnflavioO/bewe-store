@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { adminStoreId } from "@/lib/currentStore";
 import { Link } from "@tanstack/react-router";
 import { AdminPaymentSettings } from "@/components/portal/AdminPaymentSettings";
 import { AdminUsersSection } from "@/components/portal/AdminUsersSection";
@@ -287,14 +288,17 @@ export function PortalOverview({ portal }: { portal: PortalKey }) {
     queryKey: ["admin-dashboard", "orders-count"],
     queryFn: async () => {
       const supabase = getSupabase();
+      const store = await adminStoreId();
       const [totalResult, pendingResult] = await Promise.all([
         supabase
           .from("orders")
           .select("id", { count: "exact", head: true })
+          .eq("store_id", store)
           .or(EFFECTIVE_ORDERS_FILTER),
         supabase
           .from("orders")
           .select("id", { count: "exact", head: true })
+          .eq("store_id", store)
           .or(EFFECTIVE_ORDERS_FILTER)
           .in("status", ["pending_payment", "refund_required"]),
       ]);

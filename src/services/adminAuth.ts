@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api";
+import { myAdminStoreId } from "@/lib/currentStore";
 import { getSupabase } from "@/lib/supabase";
 
 /**
@@ -21,11 +22,9 @@ export async function loginAdmin(email: string, password: string): Promise<void>
     );
   }
 
-  const { data, error: roleError } = await supabase.rpc("has_role", {
-    _role: "admin",
-  });
+  const store = await myAdminStoreId().catch(() => null);
 
-  if (roleError || data !== true) {
+  if (!store) {
     await supabase.auth.signOut();
     throw new ApiError("Esta conta não possui permissão de administrador.", 403);
   }

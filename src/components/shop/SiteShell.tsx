@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { myAdminStoreId } from "@/lib/currentStore";
 import {
   ShoppingBag,
   Heart,
@@ -101,8 +102,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       try {
         // Prioridade para a Central Administrativa: administradores que visitam a loja
         // devem retornar ao painel, não à página comum de pedidos.
-        const admin = await sb.rpc("has_role", { _role: "admin" });
-        if (admin.data === true) destination = "/admin";
+        if (await myAdminStoreId()) destination = "/admin";
       } catch {
         // Sem confirmação de função, mantém o acesso comum à conta.
       }

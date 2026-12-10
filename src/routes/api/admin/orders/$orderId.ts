@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { BEWE_STORE_ID } from "@/lib/currentStore";
 import { createClient } from "@supabase/supabase-js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -37,13 +38,20 @@ async function authorize(request: Request) {
     return {
       response: Response.json({ error: "Sessão inválida ou expirada." }, { status: 401 }),
     } as const;
-  const { data: isAdmin, error: roleError } = await userClient.rpc("has_role", { _role: "admin" });
-  if (roleError || isAdmin !== true)
+  // Loja que o usuário administra (sem a migração 20261217120000: admin antigo = Bewê).
+  const mine = await userClient.rpc("my_admin_store_id");
+  let store: string | null = typeof mine.data === "string" ? mine.data : null;
+  if (mine.error) {
+    const legacy = await userClient.rpc("has_role", { _role: "admin" });
+    store = legacy.data === true ? BEWE_STORE_ID : null;
+  }
+  if (!store)
     return {
       response: Response.json({ error: "Acesso restrito ao administrador." }, { status: 403 }),
     } as const;
   return {
     user: data.user,
+    store,
     admin: createClient(c.url, c.serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     }),
@@ -67,6 +75,7 @@ export const Route = createFileRoute("/api/admin/orders/$orderId")({
             "id,user_id,status,currency,total,provider,provider_order_id,provider_charge_id,provider_checkout_url,payment_link_created_at,shipping_amount,shipping_provider,shipping_service,shipping_cep,shipping_street,shipping_number,shipping_complement,shipping_district,shipping_city,shipping_state,customer_name,customer_document,customer_email,customer_phone,refund_reason,refund_last_error,created_at,updated_at",
           )
           .eq("id", params.orderId)
+          .eq("store_id", auth.store)
           .maybeSingle();
         if (error)
           return Response.json(
@@ -141,6 +150,7 @@ export const Route = createFileRoute("/api/admin/orders/$orderId")({
             "id,status,provider,provider_order_id,provider_charge_id,provider_checkout_url,payment_link_created_at",
           )
           .eq("id", params.orderId)
+          .eq("store_id", auth.store)
           .maybeSingle();
         if (orderError)
           return Response.json(
@@ -171,6 +181,7 @@ export const Route = createFileRoute("/api/admin/orders/$orderId")({
           .from("orders")
           .delete()
           .eq("id", params.orderId)
+          .eq("store_id", auth.store)
           .in("status", ["pending_payment", "rejected", "cancelled"])
           .is("provider_charge_id", null);
         if (deleteError)

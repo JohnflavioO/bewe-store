@@ -79,3 +79,13 @@ export function pageStoreId(): Promise<string> {
   const inAdmin = typeof window !== "undefined" && window.location.pathname.startsWith("/admin");
   return inAdmin ? adminStoreId() : currentStoreId();
 }
+
+/** Administrador geral da plataforma (tabela platform_admins). Falha de rede = não. */
+export async function isPlatformAdmin(): Promise<boolean> {
+  try {
+    const { data } = await getSupabase().rpc("is_platform_admin");
+    return data === true;
+  } catch {
+    return false;
+  }
+}

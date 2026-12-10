@@ -22,10 +22,8 @@ const SUPABASE_STUB = `
     name text, owner uuid, metadata jsonb, created_at timestamptz default now(), updated_at timestamptz default now());
   alter table storage.objects enable row level security;
   grant usage on schema auth, storage, public to anon, authenticated, service_role;
-  -- Privilégios padrão que o Supabase concede no schema public.
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+  -- Sem privilégios automáticos no schema public, como nos projetos Supabase novos:
+  -- cada tabela precisa de GRANT explícito na migration.
 `;
 
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -141,7 +139,7 @@ describe("migration base da Bewe", () => {
     // RLS: o cliente vê o próprio pedido; outro cliente e visitantes não veem nada.
     expect(await as(CUSTOMER, "select id from public.orders where id = $1", [order?.id])).toHaveLength(1);
     expect(await as(OTHER, "select id from public.orders where id = $1", [order?.id])).toHaveLength(0);
-    expect(await as("anon", "select id from public.orders")).toHaveLength(0);
+    await expect(as("anon", "select id from public.orders")).rejects.toThrow(/permission denied/);
   });
 
   it("aplica desconto de pontos no pedido", async () => {
@@ -319,5 +317,30 @@ describe("migration base da Bewe", () => {
       "select id from public.product_categories where name = 'Pulseiras'",
     );
     await as(ADMIN, "select public.admin_delete_category($1)", [empty!.id]);
+  });
+  it("admin grava banners, promoções e configurações; visitante lê só o público", async () => {
+    const slide = await as<{ id: string }>(
+      ADMIN,
+      `insert into public.homepage_hero_slides (title, image_url, button_label, button_url, is_active)
+       values ('Óculos & acessórios', 'https://cdn.example.com/b.jpg', 'Ver', '/catalogo', true) returning id`,
+    );
+    expect(slide).toHaveLength(1);
+    expect(await as("anon", "select id from public.homepage_hero_slides")).toHaveLength(1);
+    await expect(
+      as(CUSTOMER, "update public.homepage_hero_slides set title = 'x'").then(() =>
+        one<{ title: string }>("select title from public.homepage_hero_slides"),
+      ),
+    ).resolves.toEqual({ title: "Óculos & acessórios" });
+    for (const table of [
+      "marketing_coupons",
+      "marketing_promotions",
+      "marketing_promotion_categories",
+      "marketing_promotion_products",
+      "platform_settings",
+    ])
+      await expect(as(ADMIN, `select count(*) from public.${table}`)).resolves.toHaveLength(1);
+    expect(
+      await as("anon", "select setting_key from public.platform_settings"),
+    ).toEqual([{ setting_key: "manual_stock_confirmation" }]);
   });
 });

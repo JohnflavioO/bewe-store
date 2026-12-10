@@ -113,17 +113,17 @@ export function PlatformLanding() {
   );
 }
 
-function Logo({ light = false }: { light?: boolean }) {
+/** Logo oficial (texto "shop" branco): usar sobre fundo escuro. */
+function Logo() {
   return (
-    <a href="/" className="flex items-center gap-2.5" aria-label={`${PLATFORM_NAME}, início`}>
-      <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-400 text-slate-950">
-        <ShoppingBag className="size-5" strokeWidth={2.4} />
-      </span>
-      <span
-        className={`text-lg font-bold tracking-tight ${light ? "text-white" : "text-slate-900"}`}
-      >
-        shop<span className="text-emerald-400">conect</span>
-      </span>
+    <a href="/" aria-label={`${PLATFORM_NAME}, início`}>
+      <img
+        src="/shopconect/logo-shopconect.png"
+        alt={PLATFORM_NAME}
+        width={1058}
+        height={236}
+        className="h-8 w-auto"
+      />
     </a>
   );
 }
@@ -132,7 +132,7 @@ function Header() {
   return (
     <header className="absolute inset-x-0 top-0 z-20">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-        <Logo light />
+        <Logo />
         <nav aria-label="Principal" className="hidden items-center gap-8 md:flex">
           {NAV.map((item) => (
             <a
@@ -464,8 +464,8 @@ function Cta() {
 
 function Footer() {
   return (
-    <footer className="border-t border-slate-200">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-8 text-sm text-slate-500 md:flex-row">
+    <footer className="bg-[#0b1220]">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-8 text-sm text-slate-400 md:flex-row">
         <Logo />
         <p>
           © {new Date().getFullYear()} {PLATFORM_NAME}. Uma plataforma Studio On Design.

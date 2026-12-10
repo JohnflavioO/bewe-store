@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Loader2, LockKeyhole, ShoppingBag } from "lucide-react";
+import { Loader2, LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,59 +48,60 @@ export function CentralLogin() {
 
   return (
     <main className="platform-site flex min-h-screen items-center justify-center bg-[#0b1220] px-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-2xl">
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-400 text-slate-950">
-            <ShoppingBag className="size-5" strokeWidth={2.4} />
-          </span>
-          <span className="text-lg font-bold tracking-tight">
-            shop<span className="text-emerald-500">conect</span>
-          </span>
+      <div className="w-full max-w-sm">
+        <img
+          src="/shopconect/logo-shopconect.png"
+          alt="Shopconect"
+          width={1058}
+          height={236}
+          className="mx-auto mb-6 h-9 w-auto"
+        />
+        <div className="rounded-2xl bg-white p-8 shadow-2xl">
+          <h1 className="flex items-center gap-2 text-xl font-bold">
+            <LockKeyhole className="size-5 text-emerald-600" /> Central de lojas
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Acesso restrito à administração da plataforma.
+          </p>
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="central-email">E-mail</Label>
+              <Input
+                id="central-email"
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="central-password">Senha</Label>
+              <Input
+                id="central-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+            {error && (
+              <p role="alert" className="text-sm font-medium text-destructive">
+                {error}
+              </p>
+            )}
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? <Loader2 className="size-4 animate-spin" /> : "Entrar"}
+            </Button>
+          </form>
+          <a
+            href="/recuperar-senha"
+            className="mt-4 block text-center text-sm text-slate-500 hover:text-slate-800"
+          >
+            Esqueci minha senha
+          </a>
         </div>
-        <h1 className="mt-6 flex items-center gap-2 text-xl font-bold">
-          <LockKeyhole className="size-5 text-emerald-600" /> Central de lojas
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Acesso restrito à administração da plataforma.
-        </p>
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="central-email">E-mail</Label>
-            <Input
-              id="central-email"
-              type="email"
-              autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="central-password">Senha</Label>
-            <Input
-              id="central-password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-          {error && (
-            <p role="alert" className="text-sm font-medium text-destructive">
-              {error}
-            </p>
-          )}
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? <Loader2 className="size-4 animate-spin" /> : "Entrar"}
-          </Button>
-        </form>
-        <a
-          href="/recuperar-senha"
-          className="mt-4 block text-center text-sm text-slate-500 hover:text-slate-800"
-        >
-          Esqueci minha senha
-        </a>
       </div>
     </main>
   );

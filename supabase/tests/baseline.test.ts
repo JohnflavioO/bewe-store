@@ -697,3 +697,80 @@ describe("Central da plataforma (fase 2)", () => {
     ).toEqual([{ status: "suspended" }]);
   });
 });
+
+describe("planos e cadastro de lojas (fase 3)", () => {
+  const NOVO = "12121212-1212-4121-8121-121212121212";
+  let plan: string;
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${NOVO}', 'lojista.novo@x.test')`);
+  });
+
+  it("só o super admin cria planos; todos veem os planos ativos", async () => {
+    await expect(
+      as(ADMIN, "insert into public.plans (name, price_monthly) values ('Hack', 0)"),
+    ).rejects.toThrow(/row-level security/);
+    plan = (
+      await as<{ id: string }>(
+        OTHER,
+        "insert into public.plans (name, price_monthly, max_products, trial_days) values ('Inicial', 49.9, 2, 7) returning id",
+      )
+    )[0]!.id;
+    await as(OTHER, "insert into public.plans (name, price_monthly, is_active) values ('Antigo', 10, false)");
+    expect(await as("anon", "select name from public.plans order by name")).toEqual([
+      { name: "Inicial" },
+    ]);
+  });
+
+  it("lojista cria a própria loja em teste, uma por conta", async () => {
+    expect(await as("anon", "select public.store_slug_available('loja-nova') as ok")).toEqual([
+      { ok: true },
+    ]);
+    expect(await as("anon", "select public.store_slug_available('bewe') as ok")).toEqual([
+      { ok: false },
+    ]);
+    await expect(
+      as("anon", "select public.create_my_store('Loja Nova', 'loja-nova', $1)", [plan]),
+    ).rejects.toThrow();
+    const id = (
+      await as<{ id: string }>(
+        NOVO,
+        "select public.create_my_store('Loja Nova', 'loja-nova', $1) as id",
+        [plan],
+      )
+    )[0]!.id;
+    expect(await as(NOVO, "select public.my_admin_store_id() as id")).toEqual([{ id }]);
+    const sub = await as<{ status: string; plan_id: string; dias: number }>(
+      NOVO,
+      "select status, plan_id, round(extract(epoch from trial_ends_at - now()) / 86400)::int as dias from public.store_subscriptions where store_id = $1",
+      [id],
+    );
+    expect(sub).toEqual([{ status: "trialing", plan_id: plan, dias: 7 }]);
+    await expect(
+      as(NOVO, "select public.create_my_store('Outra', 'outra-loja', $1)", [plan]),
+    ).rejects.toThrow(/já administra/);
+    // Lojista não muda a própria assinatura.
+    expect(
+      await as(NOVO, "update public.store_subscriptions set status = 'courtesy' where store_id = $1 returning store_id", [id]),
+    ).toEqual([]);
+    // Endereço automático abre a loja.
+    expect(await as("anon", "select public.storefront_store_id('loja-nova.shopconect.com.br') as id")).toEqual([
+      { id },
+    ]);
+    // Limite de produtos do plano (2).
+    await saveProduct(NOVO, "Produto 1", 10);
+    await saveProduct(NOVO, "Produto 2", 10);
+    await expect(saveProduct(NOVO, "Produto 3", 10)).rejects.toThrow(/até 2 produtos/);
+  });
+
+  it("a Central vê plano e assinatura de cada loja", async () => {
+    const rows = await as<{ slug: string; plan_name: string | null; subscription_status: string }>(
+      OTHER,
+      "select slug, plan_name, subscription_status from public.platform_stores_overview() where slug in ('bewe', 'loja-nova') order by slug",
+    );
+    expect(rows).toEqual([
+      { slug: "bewe", plan_name: null, subscription_status: "courtesy" },
+      { slug: "loja-nova", plan_name: "Inicial", subscription_status: "trialing" },
+    ]);
+  });
+});

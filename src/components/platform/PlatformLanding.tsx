@@ -16,10 +16,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { PLATFORM_NAME } from "@/lib/platformHost";
+import { brl, usePlans } from "@/lib/plans";
 
 const NAV = [
   { href: "#recursos", label: "Recursos" },
   { href: "#como-funciona", label: "Como funciona" },
+  { href: "#planos", label: "Planos" },
   { href: "#lojas", label: "Lojas" },
   { href: "#duvidas", label: "Dúvidas" },
 ];
@@ -105,6 +107,7 @@ export function PlatformLanding() {
       <Hero />
       <Features />
       <HowItWorks />
+      <Pricing />
       <Showcase />
       <Faq />
       <Cta />
@@ -145,7 +148,7 @@ function Header() {
           ))}
         </nav>
         <a
-          href="#comecar"
+          href="/criar-loja"
           className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-300"
         >
           Quero minha loja
@@ -180,7 +183,7 @@ function Hero() {
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
             <a
-              href="#comecar"
+              href="/criar-loja"
               className="inline-flex items-center gap-2 rounded-full bg-emerald-400 px-6 py-3 text-sm font-semibold text-slate-950 shadow-[0_8px_30px_rgba(52,211,153,0.35)] transition-colors hover:bg-emerald-300"
             >
               Quero minha loja <ArrowRight className="size-4" />
@@ -355,6 +358,63 @@ function HowItWorks() {
   );
 }
 
+/** Planos ativos cadastrados na Central; sem planos, a seção some. */
+function Pricing() {
+  const plans = usePlans();
+  const active = plans.data?.filter((p) => p.is_active) ?? [];
+  if (active.length === 0) return null;
+  return (
+    <section id="planos" className="scroll-mt-8 py-24">
+      <div className="mx-auto max-w-6xl px-6">
+        <SectionTitle
+          eyebrow="Planos"
+          title="Um plano para cada fase do seu negócio"
+          text="Comece com o teste grátis e troque de plano quando precisar."
+        />
+        <ul
+          className={`mx-auto mt-14 grid gap-6 ${active.length === 1 ? "max-w-sm" : active.length === 2 ? "max-w-3xl md:grid-cols-2" : "md:grid-cols-3"}`}
+        >
+          {active.map((plan) => (
+            <li
+              key={plan.id}
+              className="flex flex-col rounded-2xl border border-slate-200 bg-white p-7 shadow-sm"
+            >
+              <h3 className="text-lg font-semibold">{plan.name}</h3>
+              <p className="mt-3 text-4xl font-bold tracking-tight">
+                {brl(plan.price_monthly)}
+                <span className="text-base font-medium text-slate-500">/mês</span>
+              </p>
+              {plan.description && <p className="mt-3 text-slate-600">{plan.description}</p>}
+              <ul className="mt-5 space-y-2 text-sm text-slate-700">
+                <li className="flex gap-2">
+                  <Check className="size-4 shrink-0 text-emerald-600" />
+                  {plan.max_products ? `Até ${plan.max_products} produtos` : "Produtos ilimitados"}
+                </li>
+                {plan.trial_days > 0 && (
+                  <li className="flex gap-2">
+                    <Check className="size-4 shrink-0 text-emerald-600" />
+                    {plan.trial_days} dias grátis para testar
+                  </li>
+                )}
+                <li className="flex gap-2">
+                  <Check className="size-4 shrink-0 text-emerald-600" />
+                  Endereço próprio .shopconect.com.br
+                </li>
+              </ul>
+              <a
+                href="/criar-loja"
+                className="mt-7 inline-flex h-11 items-center justify-center rounded-full bg-slate-950 font-semibold text-white transition-colors hover:bg-emerald-600"
+              >
+                Começar agora
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 function Showcase() {
   return (
     <section id="lojas" className="scroll-mt-8 py-24">
@@ -451,11 +511,14 @@ function Cta() {
             Pronto para abrir a sua loja?
           </h2>
           <p className="relative mx-auto mt-4 max-w-xl text-lg text-slate-300">
-            O cadastro de novas lojas abre em breve, com planos para cada fase do seu negócio.
+            Crie a sua loja em poucos minutos e teste grátis antes de pagar.
           </p>
-          <span className="relative mt-8 inline-flex items-center gap-2 rounded-full bg-emerald-400 px-6 py-3 text-sm font-semibold text-slate-950">
-            <Sparkles className="size-4" /> Cadastro em breve
-          </span>
+          <a
+            href="/criar-loja"
+            className="relative mt-8 inline-flex items-center gap-2 rounded-full bg-emerald-400 px-6 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-300"
+          >
+            <Sparkles className="size-4" /> Criar minha loja
+          </a>
         </div>
       </div>
     </section>

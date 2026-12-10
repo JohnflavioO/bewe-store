@@ -1,0 +1,125 @@
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { getSupabase } from "@/lib/supabase";
+import { brl, SUBSCRIPTION, usePlans, type SubscriptionStatus } from "@/lib/plans";
+
+/** Data do banco (ISO) -> valor do campo de data (AAAA-MM-DD), no fuso do navegador. */
+const toDateInput = (iso: string | null) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+/** Campo de data -> fim do dia no fuso do navegador. */
+const fromDateInput = (value: string) =>
+  value ? new Date(`${value}T23:59:59`).toISOString() : null;
+
+export function StoreSubscription({
+  storeId,
+  planId,
+  status,
+  trialEndsAt,
+  periodEnd,
+}: {
+  storeId: string;
+  planId: string | null;
+  status: SubscriptionStatus | null;
+  trialEndsAt: string | null;
+  periodEnd: string | null;
+}) {
+  const plans = usePlans();
+  const qc = useQueryClient();
+  const [plan, setPlan] = useState(planId ?? "");
+  const [state, setState] = useState<SubscriptionStatus>(status ?? "trialing");
+  const [trial, setTrial] = useState(toDateInput(trialEndsAt));
+  const [period, setPeriod] = useState(toDateInput(periodEnd));
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    setSaving(true);
+    const { error } = await getSupabase()
+      .from("store_subscriptions")
+      .upsert(
+        {
+          store_id: storeId,
+          plan_id: plan || null,
+          status: state,
+          trial_ends_at: fromDateInput(trial),
+          current_period_end: fromDateInput(period),
+        },
+        { onConflict: "store_id" },
+      );
+    setSaving(false);
+    if (error) return void toast.error(error.message);
+    toast.success("Assinatura atualizada.");
+    await qc.invalidateQueries({ queryKey: ["central"] });
+  };
+
+  return (
+    <div className="space-y-3">
+      <h3 className="text-sm font-semibold">Plano e assinatura</h3>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor={`plan-${storeId}`}>Plano</Label>
+          <select
+            id={`plan-${storeId}`}
+            value={plan}
+            onChange={(e) => setPlan(e.target.value)}
+            className="h-9 w-full rounded-lg border border-border bg-card px-2 text-sm"
+          >
+            <option value="">Sem plano</option>
+            {plans.data?.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} · {brl(p.price_monthly)}/mês{p.is_active ? "" : " (inativo)"}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`sub-${storeId}`}>Situação</Label>
+          <select
+            id={`sub-${storeId}`}
+            value={state}
+            onChange={(e) => setState(e.target.value as SubscriptionStatus)}
+            className="h-9 w-full rounded-lg border border-border bg-card px-2 text-sm"
+          >
+            {(Object.keys(SUBSCRIPTION) as SubscriptionStatus[]).map((s) => (
+              <option key={s} value={s}>
+                {SUBSCRIPTION[s].label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`trial-${storeId}`}>Teste grátis até</Label>
+          <Input
+            id={`trial-${storeId}`}
+            type="date"
+            value={trial}
+            onChange={(e) => setTrial(e.target.value)}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`period-${storeId}`}>Pago até</Label>
+          <Input
+            id={`period-${storeId}`}
+            type="date"
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
+          />
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <Button size="sm" onClick={() => void save()} disabled={saving}>
+          {saving ? "Salvando…" : "Salvar assinatura"}
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          Até a cobrança automática entrar, marque aqui quando o lojista pagar.
+        </p>
+      </div>
+    </div>
+  );
+}

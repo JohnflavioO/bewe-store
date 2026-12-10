@@ -13,6 +13,7 @@ describe("domínio da plataforma", () => {
   it("só a landing e a Central abrem na plataforma", () => {
     expect(allowedOnPlatform("/")).toBe(true);
     expect(allowedOnPlatform("/central")).toBe(true);
+    expect(allowedOnPlatform("/criar-loja")).toBe(true);
     expect(allowedOnPlatform("/central/entrar")).toBe(true);
     expect(allowedOnPlatform("/catalogo")).toBe(false);
     expect(allowedOnPlatform("/admin")).toBe(false);

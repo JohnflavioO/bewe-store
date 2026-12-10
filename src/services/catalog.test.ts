@@ -29,6 +29,7 @@ describe("catalog filters", () => {
     expect(filterCatalog(list, { categoria: "Colares" }).map((p) => p.slug)).toEqual(["p-2"]);
     expect(filterCatalog(list, { disponivel: true })).toHaveLength(2);
     expect(categoriesOf(list)).toEqual(["Colares", "Óculos"]);
+    expect(categoriesOf(list, ["óculos"])).toEqual(["Óculos", "Colares"]);
   });
   it("hides only products known to be out of stock", () => {
     const list = [product({ inStock: false }), product({ slug: "p-2", inStock: true })];

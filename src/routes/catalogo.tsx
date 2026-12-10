@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/shop/states";
 import { Input } from "@/components/ui/input";
 import { catalogService } from "@/services";
 import { categoriesOf, filterCatalog } from "@/services/catalog";
+import { useCategoryOrder } from "@/lib/useCategoryOrder";
 
 type Search = {
   q?: string | undefined;
@@ -46,7 +47,7 @@ function Catalog() {
     void navigate({ search: (s) => ({ ...s, ...patch }), replace: true });
 
   const all = q.data?.products ?? [];
-  const categories = categoriesOf(all);
+  const categories = categoriesOf(all, useCategoryOrder());
   const list = filterCatalog(all, search);
 
   return (

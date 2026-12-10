@@ -45,11 +45,17 @@ export const slugifyProductName = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-/** Categorias derivadas dos produtos exibidos (sem lista fixa quando conectado). */
-export const categoriesOf = (list: CatalogProduct[]) =>
-  [...new Set(list.map((p) => p.category).filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b, "pt-BR"),
+/**
+ * Categorias dos produtos exibidos. `order` é a ordem do cadastro (Admin → Categorias):
+ * as que estão nele vêm primeiro, nessa ordem; as demais, em ordem alfabética.
+ */
+export const categoriesOf = (list: CatalogProduct[], order: string[] = []) => {
+  const rank = new Map(order.map((name, index) => [name.trim().toLowerCase(), index]));
+  const pos = (name: string) => rank.get(name.trim().toLowerCase()) ?? Number.MAX_SAFE_INTEGER;
+  return [...new Set(list.map((p) => p.category).filter(Boolean))].sort(
+    (a, b) => pos(a) - pos(b) || a.localeCompare(b, "pt-BR"),
   );
+};
 
 export const formatPrice = (value: number, currency: string | null) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: currency ?? "BRL" }).format(value);

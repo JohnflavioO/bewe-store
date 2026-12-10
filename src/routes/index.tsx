@@ -7,6 +7,7 @@ import { SiteShell } from "@/components/shop/SiteShell";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { catalogService } from "@/services";
 import { categoriesOf } from "@/services/catalog";
+import { useCategoryOrder } from "@/lib/useCategoryOrder";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -70,7 +71,7 @@ function Index() {
   }, [slides.length]);
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: catalogService.list });
   const products = catalog.data?.products ?? [];
-  const categories = categoriesOf(products);
+  const categories = categoriesOf(products, useCategoryOrder());
   /** Uma vitrine por categoria (como nas óticas); sem categorias, mostra os destaques. */
   const shelves = (
     categories.length > 0

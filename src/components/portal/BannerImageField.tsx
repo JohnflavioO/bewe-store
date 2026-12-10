@@ -1,5 +1,6 @@
 import type { ChangeEvent, SyntheticEvent } from "react";
 import { X } from "lucide-react";
+import { BANNER_SIZES } from "@/lib/bannerSizes";
 import { Button } from "@/components/ui/button";
 
 export type BannerImageKind = "desktop" | "mobile";
@@ -36,7 +37,7 @@ export function BannerImageField({
   onUrlChange,
   onDimensions,
 }: Props) {
-  const frame = kind === "desktop" ? "aspect-[16/5]" : "mx-auto aspect-[4/5] max-w-[220px]";
+  const frame = kind === "desktop" ? "aspect-[8/3]" : "mx-auto aspect-[4/5] max-w-[220px]";
   // Lê tudo do evento na hora: o React descarta currentTarget assim que o handler termina.
   const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
@@ -54,7 +55,9 @@ export function BannerImageField({
       <div className="rounded-lg border border-dashed p-3">
         <div className="mb-3 flex items-center justify-between gap-2">
           <span className="rounded-md bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary">
-            {kind === "desktop" ? "Banner horizontal · 16:5" : "Banner vertical · 4:5"}
+            {kind === "desktop"
+              ? `Computador · ${BANNER_SIZES.desktop.width} × ${BANNER_SIZES.desktop.height}`
+              : `Celular · ${BANNER_SIZES.mobile.width} × ${BANNER_SIZES.mobile.height}`}
           </span>
           <span className="text-[11px] text-muted-foreground">{info ?? "Aguardando imagem"}</span>
         </div>

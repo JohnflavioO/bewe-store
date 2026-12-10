@@ -66,12 +66,15 @@ export function PortalLayout({
   const path = useRouterState({ select: (s) => s.location.pathname });
   const current = sections.find((s) => path.startsWith(`${base}/${s.slug}`));
   const groups = [...new Set(sections.map((s) => s.group ?? "Seções"))];
+  // Menu: texto firme (600), ícone acompanhando a cor e item ativo na cor de destaque.
   const item =
-    "flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2.5 text-[15px] font-medium text-sidebar-foreground/90 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground";
+    "group/item flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-[14px] font-semibold text-slate-700 transition-colors hover:bg-sidebar-accent hover:text-slate-900 [&>svg]:text-slate-500 hover:[&>svg]:text-slate-700";
   const active = {
     className:
-      "bg-sidebar-accent !text-sidebar-foreground !font-semibold shadow-[inset_3px_0_0_var(--sidebar-primary)]",
+      "!bg-sidebar-primary/10 !text-sidebar-primary [&>svg]:!text-sidebar-primary shadow-[inset_3px_0_0_var(--sidebar-primary)]",
   };
+  const groupLabel =
+    "hidden px-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400 md:block";
 
   return (
     <div className="flex min-h-screen flex-col bg-secondary md:flex-row">
@@ -111,16 +114,12 @@ export function PortalLayout({
           </button>
         </div>
         {!collapsed && (
-          <p className="px-5 pt-5 text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/60">
+          <p className="px-6 pt-5 text-[11px] font-bold uppercase tracking-[0.14em] text-sidebar-primary">
             {title}
           </p>
         )}
         <nav className="flex flex-1 gap-1 overflow-x-auto p-3 md:flex-col md:gap-0.5">
-          {!collapsed && (
-            <p className="hidden px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.1em] text-sidebar-foreground/55 md:block">
-              Principal
-            </p>
-          )}
+          {!collapsed && <p className={`${groupLabel} pt-2`}>Principal</p>}
           <Link
             to={base}
             activeOptions={{ exact: true }}
@@ -133,11 +132,7 @@ export function PortalLayout({
           </Link>
           {groups.map((g) => (
             <div key={g} className="contents md:block">
-              {!collapsed && g !== "Principal" && (
-                <p className="hidden px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-[0.1em] text-sidebar-foreground/55 md:block">
-                  {g}
-                </p>
-              )}
+              {!collapsed && g !== "Principal" && <p className={`${groupLabel} pt-5`}>{g}</p>}
               {sections
                 .filter((s) => (s.group ?? "Seções") === g)
                 .map((s) => (
@@ -164,7 +159,7 @@ export function PortalLayout({
             className={`group flex min-w-0 items-center gap-3 rounded-md transition-colors hover:bg-sidebar-accent ${collapsed ? "justify-center p-1" : "px-2 py-2"}`}
             activeProps={{ className: "bg-sidebar-accent" }}
           >
-            <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-sidebar-border bg-sidebar-accent text-sm font-semibold text-sidebar-foreground">
+            <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-sidebar-primary/15 text-sm font-bold text-sidebar-primary">
               {(() => {
                 const avatar = adminProfile.data?.avatar;
                 const name = adminProfile.data?.name;
@@ -184,7 +179,7 @@ export function PortalLayout({
                 </span>
                 <>
                   <span
-                    className="mt-0.5 block truncate text-sm font-medium"
+                    className="mt-0.5 block truncate text-sm font-semibold"
                     title={adminProfile.data?.name || "Administrador"}
                   >
                     {adminProfile.data?.name ||
@@ -219,7 +214,9 @@ export function PortalLayout({
                 <ChevronRight className="size-3" />
                 <span className="text-foreground">{current?.label ?? "Visão geral"}</span>
               </nav>
-              <h1 className="mt-1 text-2xl font-bold">{current?.label ?? "Visão geral"}</h1>
+              <h1 className="mt-1 text-[22px] font-bold tracking-tight">
+                {current?.label ?? "Visão geral"}
+              </h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 {current?.description ??
                   "Acompanhe os principais indicadores da operação comercial."}
@@ -228,20 +225,20 @@ export function PortalLayout({
             <div className="flex items-center gap-3">
               <Link
                 to="/"
-                className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm font-medium hover:bg-secondary"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-slate-700 shadow-xs hover:bg-secondary"
               >
                 <Store className="size-4" /> Voltar para a loja
               </Link>
               <button
                 onClick={() => void signOut()}
-                className="inline-flex h-9 items-center gap-2 rounded-md bg-graphite px-3 text-sm font-medium text-graphite-foreground hover:bg-brand hover:text-brand-foreground"
+                className="inline-flex h-9 items-center gap-2 rounded-lg bg-graphite px-3 text-sm font-semibold text-graphite-foreground hover:bg-sidebar-primary"
               >
                 <LogOut className="size-4" /> Sair da conta
               </button>
             </div>
           </div>
         </header>
-        <div className="p-6 md:p-10">
+        <div className="mx-auto max-w-[1440px] p-6 md:px-10 md:py-8">
           <Outlet />
         </div>
       </div>

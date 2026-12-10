@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { AdminPaymentSettings } from "@/components/portal/AdminPaymentSettings";
 import { AdminUsersSection } from "@/components/portal/AdminUsersSection";
@@ -168,6 +169,16 @@ export const portals = {
 
 export type PortalKey = keyof typeof portals;
 
+/** Cores dos indicadores: cada tipo de número tem a sua, como nos painéis profissionais. */
+const TONES = {
+  blue: { chip: "bg-sky-100 text-sky-700", bar: "bg-sky-500" },
+  green: { chip: "bg-emerald-100 text-emerald-700", bar: "bg-emerald-500" },
+  amber: { chip: "bg-amber-100 text-amber-700", bar: "bg-amber-500" },
+  violet: { chip: "bg-violet-100 text-violet-700", bar: "bg-violet-500" },
+  brand: { chip: "bg-sidebar-primary/15 text-sidebar-primary", bar: "bg-sidebar-primary" },
+} as const;
+type Tone = keyof typeof TONES;
+
 function MetricCard({
   label,
   value,
@@ -175,37 +186,46 @@ function MetricCard({
   icon: Icon,
   to,
   loading,
+  tone,
+  action = "Ver detalhes",
+  children,
 }: {
   label: string;
   value: string | number;
   detail: string;
   icon: LucideIcon;
-  to: "/admin/produtos" | "/admin/pedidos";
+  /** Seção do admin (vira /admin/<seção>). */
+  to: "produtos" | "pedidos" | "categorias";
   loading: boolean;
+  tone: Tone;
+  action?: string;
+  children?: ReactNode;
 }) {
+  const t = TONES[tone];
   return (
     <Link
-      to={to}
-      className="group rounded-xl border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-sidebar-primary/50 hover:shadow-md"
+      to="/admin/$secao"
+      params={{ secao: to }}
+      className="group relative overflow-hidden rounded-xl border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-muted-foreground">{label}</p>
-          <p className="mt-3 font-display text-3xl font-semibold tracking-tight text-foreground">
-            {loading ? (
-              <span className="inline-block h-8 w-12 animate-pulse rounded bg-muted" />
-            ) : (
-              value
-            )}
-          </p>
-          <p className="mt-2 text-xs text-muted-foreground">{detail}</p>
-        </div>
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-secondary text-foreground transition-colors group-hover:bg-sidebar-primary/15">
+      <span className={`absolute inset-x-0 top-0 h-1 ${t.bar}`} aria-hidden="true" />
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-semibold text-slate-600">{label}</p>
+        <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${t.chip}`}>
           <Icon className="size-5" />
         </span>
       </div>
-      <div className="mt-4 flex items-center gap-1 text-xs font-semibold text-muted-foreground transition-colors group-hover:text-foreground">
-        Ver detalhes <ArrowUpRight className="size-3.5" />
+      <p className="mt-2 text-[32px] font-bold leading-none tracking-tight text-foreground">
+        {loading ? (
+          <span className="inline-block h-8 w-12 animate-pulse rounded bg-muted" />
+        ) : (
+          value
+        )}
+      </p>
+      <p className="mt-2 text-[13px] text-muted-foreground">{detail}</p>
+      {children}
+      <div className="mt-4 flex items-center gap-1 border-t pt-3 text-[13px] font-semibold text-slate-600 transition-colors group-hover:text-sidebar-primary">
+        {action} <ArrowUpRight className="size-3.5" />
       </div>
     </Link>
   );
@@ -216,27 +236,31 @@ function QuickAction({
   title,
   description,
   icon: Icon,
+  tone,
 }: {
-  to: "/admin/produtos" | "/admin/banners";
+  /** Seção do admin (vira /admin/<seção>). */
+  to: "produtos" | "banners" | "categorias" | "aparencia";
   title: string;
   description: string;
   icon: LucideIcon;
+  tone: Tone;
 }) {
   return (
     <Link
-      to={to}
-      className="group flex items-center gap-4 rounded-xl border bg-card p-4 transition-all hover:border-sidebar-primary/50 hover:shadow-sm"
+      to="/admin/$secao"
+      params={{ secao: to }}
+      className="group flex items-center gap-4 rounded-xl border bg-card p-4 shadow-sm transition-all hover:border-sidebar-primary/40 hover:shadow-md"
     >
-      <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-secondary text-foreground group-hover:bg-sidebar-primary/15">
+      <span className={`grid size-11 shrink-0 place-items-center rounded-lg ${TONES[tone].chip}`}>
         <Icon className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">{title}</span>
-        <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+        <span className="block text-[15px] font-semibold">{title}</span>
+        <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">
           {description}
         </span>
       </span>
-      <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+      <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-sidebar-primary" />
     </Link>
   );
 }
@@ -285,19 +309,17 @@ export function PortalOverview({ portal }: { portal: PortalKey }) {
         <section>
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-sidebar-primary">
                 Resumo da operação
               </p>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight">
-                Sua operação em um só lugar
-              </h2>
+              <h2 className="mt-1 text-xl font-bold tracking-tight">Sua operação em um só lugar</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Indicadores atualizados com os dados disponíveis no Supabase.
               </p>
             </div>
             <Link
               to="/admin/produtos"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-sidebar-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-sidebar-primary/90"
             >
               <Plus className="size-4" /> Novo produto
             </Link>
@@ -326,109 +348,112 @@ export function PortalOverview({ portal }: { portal: PortalKey }) {
               value={products.length}
               detail="Itens no catálogo administrativo"
               icon={Package}
-              to="/admin/produtos"
+              to="produtos"
               loading={productsQuery.isPending}
+              tone="blue"
             />
             <MetricCard
               label="Publicados"
               value={published}
               detail="Visíveis no catálogo público"
               icon={CheckCircle2}
-              to="/admin/produtos"
+              to="produtos"
               loading={productsQuery.isPending}
+              tone="green"
             />
             <MetricCard
               label="Rascunhos"
               value={drafts}
               detail="Ainda não exibidos ao público"
               icon={FileEdit}
-              to="/admin/produtos"
+              to="produtos"
               loading={productsQuery.isPending}
+              tone="amber"
             />
             <MetricCard
               label="Categorias"
               value={categories}
-              detail="Categorias utilizadas no catálogo"
+              detail="Categorias com produtos"
               icon={Tags}
-              to="/admin/produtos"
+              to="categorias"
               loading={productsQuery.isPending}
+              tone="violet"
             />
-            <Link
-              to="/admin/pedidos"
-              className="group rounded-xl border border-orange-300 bg-orange-50/70 p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-orange-400 hover:shadow-md dark:border-orange-900 dark:bg-orange-950/20"
+            <MetricCard
+              label="Pedidos"
+              value={ordersQuery.isError ? "—" : (ordersQuery.data?.total ?? 0)}
+              detail={
+                ordersQuery.isError
+                  ? "Contagem indisponível"
+                  : ordersQuery.data?.pending
+                    ? `${ordersQuery.data.pending} aguardando ação`
+                    : "Checkout iniciado ou pagos"
+              }
+              icon={ShoppingCart}
+              to="pedidos"
+              loading={ordersQuery.isPending}
+              tone="brand"
+              action="Ver pedidos"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-orange-800 dark:text-orange-300">
-                    Pedidos
-                  </p>
-                  <p className="mt-3 font-display text-3xl font-semibold tracking-tight text-foreground">
-                    {ordersQuery.isPending ? (
-                      <span className="inline-block h-8 w-12 animate-pulse rounded bg-muted" />
-                    ) : ordersQuery.isError ? (
-                      "—"
-                    ) : (
-                      ordersQuery.data.total
-                    )}
-                  </p>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {ordersQuery.isError
-                      ? "Contagem indisponível"
-                      : ordersQuery.data?.pending
-                        ? `${ordersQuery.data.pending} aguardando ação`
-                        : "Pedidos com checkout iniciado ou pagos"}
-                  </p>
-                  {ordersQuery.isError ? (
-                    <button
-                      onClick={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        void ordersQuery.refetch();
-                      }}
-                      className="mt-2 text-xs font-semibold underline underline-offset-4"
-                    >
-                      Tentar novamente
-                    </button>
-                  ) : null}
-                </div>
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
-                  <ShoppingCart className="size-5" />
-                </span>
-              </div>
-              <div className="mt-4 flex items-center gap-1 text-xs font-semibold text-orange-800 transition-colors group-hover:text-orange-950 dark:text-orange-300">
-                Ver pedidos <ArrowUpRight className="size-3.5" />
-              </div>
-            </Link>
+              {ordersQuery.isError ? (
+                <button
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    void ordersQuery.refetch();
+                  }}
+                  className="mt-2 text-xs font-semibold underline underline-offset-4"
+                >
+                  Tentar novamente
+                </button>
+              ) : null}
+            </MetricCard>
           </div>
         </section>
 
         <section>
           <div className="mb-4">
-            <h2 className="text-lg font-semibold tracking-tight">Ações rápidas</h2>
+            <h2 className="text-lg font-bold tracking-tight">Ações rápidas</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Acesse diretamente as tarefas mais comuns.
             </p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <QuickAction
-              to="/admin/produtos"
+              to="produtos"
               title="Gerenciar produtos"
-              description="Cadastrar, editar, publicar e organizar o catálogo."
+              description="Cadastrar, editar e publicar."
               icon={Package}
+              tone="blue"
             />
             <QuickAction
-              to="/admin/banners"
-              title="Banners da página inicial"
-              description="Atualizar o slider e as campanhas da loja."
+              to="categorias"
+              title="Categorias"
+              description="Criar e ordenar as categorias."
+              icon={Tags}
+              tone="violet"
+            />
+            <QuickAction
+              to="banners"
+              title="Banners da home"
+              description="Atualizar as campanhas da loja."
               icon={ImagePlus}
+              tone="amber"
+            />
+            <QuickAction
+              to="aparencia"
+              title="Aparência"
+              description="Cores predominantes da loja."
+              icon={Palette}
+              tone="brand"
             />
           </div>
         </section>
 
-        <section className="rounded-xl border bg-card p-5">
+        <section className="rounded-xl border bg-card p-5 shadow-sm">
           <div className="flex items-start gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-secondary">
-              <Clock className="size-4 text-muted-foreground" />
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-100">
+              <Clock className="size-4 text-emerald-700" />
             </span>
             <div>
               <h2 className="text-sm font-semibold">Status da plataforma</h2>

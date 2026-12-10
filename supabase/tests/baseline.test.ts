@@ -244,4 +244,25 @@ describe("migration base da Bewe", () => {
     const line = await one<{ color: string | null }>("select color from public.order_items where order_id = $1", [created?.id]);
     expect(line?.color).toBeNull();
   });
+  it("tema da loja: todos leem, só admin grava e as cores são validadas", async () => {
+    const colors = { brand: "#1e3a8a", header: "#e8eef8", ink: "#0f172a", background: "#f8fafc" };
+    const save = (who: string, value: unknown) =>
+      as(
+        who,
+        `insert into public.storefront_theme (id, colors) values (1, $1::jsonb)
+           on conflict (id) do update set colors = excluded.colors returning id`,
+        [JSON.stringify(value)],
+      );
+    await expect(save(CUSTOMER, colors)).rejects.toThrow(/row-level security/);
+    await expect(save(ADMIN, { ...colors, brand: "azul" })).rejects.toThrow(/storefront_theme_colors_valid/);
+    await expect(save(ADMIN, { brand: "#111111" })).rejects.toThrow(/storefront_theme_colors_valid/);
+    await expect(save(ADMIN, { ...colors, extra: "#111111" })).rejects.toThrow(/storefront_theme_colors_valid/);
+    expect(await save(ADMIN, colors)).toEqual([{ id: 1 }]);
+    const read = await as<{ colors: typeof colors }>("anon", "select colors from public.storefront_theme");
+    expect(read).toEqual([{ colors }]);
+    // Visitante não altera o tema.
+    await expect(
+      as("anon", "update public.storefront_theme set colors = colors"),
+    ).rejects.toThrow(/permission denied/);
+  });
 });

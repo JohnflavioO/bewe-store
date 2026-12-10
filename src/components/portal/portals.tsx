@@ -7,6 +7,7 @@ import { AdminPermissionsSection } from "@/components/portal/AdminPermissionsSec
 import { AdminMarketingSection } from "@/components/portal/AdminMarketingSection";
 import { AdminStorefrontNotifications } from "@/components/portal/AdminStorefrontNotifications";
 import { AdminWebchatSettings } from "@/components/portal/AdminWebchatSettings";
+import { AdminAppearanceSettings } from "@/components/portal/AdminAppearanceSettings";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -33,6 +34,7 @@ import {
   TrendingUp,
   Megaphone,
   MessageCircle,
+  Palette,
   type LucideIcon,
 } from "lucide-react";
 import { Coins, Gift } from "lucide-react";
@@ -60,6 +62,13 @@ export const portals = {
         icon: ImagePlus,
         group: "Principal",
         description: "Gerencie o slider e as campanhas da hero da loja.",
+      },
+      {
+        slug: "aparencia",
+        label: "Aparência",
+        icon: Palette,
+        group: "Principal",
+        description: "Cores predominantes da loja.",
       },
       {
         slug: "promocoes",
@@ -459,6 +468,7 @@ export function PortalSectionView({ portal, slug }: { portal: PortalKey; slug: s
     return <AdminMarketingSection kind={slug} />;
   if (portal === "admin" && slug === "notificacoes") return <AdminStorefrontNotifications />;
   if (portal === "admin" && slug === "webchat") return <AdminWebchatSettings />;
+  if (portal === "admin" && slug === "aparencia") return <AdminAppearanceSettings />;
   if (portal === "admin" && slug === "pontos-clientes") return <AdminLoyaltySection />;
 
   if (slug === "conta") return <AccountSettings portal={portal} />;

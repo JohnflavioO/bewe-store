@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -17,6 +17,8 @@ import appCss from "../styles.css?url";
 import { StorefrontNotifications } from "@/components/shop/StorefrontNotifications";
 import { StorefrontWebchat } from "@/components/shop/StorefrontWebchat";
 import { AnalyticsConsent } from "@/components/shop/AnalyticsConsent";
+import { DEFAULT_THEME, themeCss } from "@/lib/storeTheme";
+import { fetchStoreTheme, STORE_THEME_KEY } from "@/services/storeTheme";
 
 function NotFoundComponent() {
   return (
@@ -106,6 +108,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "manifest", href: "/site.webmanifest" },
     ],
   }),
+  // Cores da loja já no HTML do servidor, para a página não piscar com as cores padrão.
+  loader: ({ context }) =>
+    context.queryClient.ensureQueryData({
+      queryKey: STORE_THEME_KEY,
+      queryFn: fetchStoreTheme,
+      staleTime: 5 * 60_000,
+    }),
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -139,6 +148,17 @@ function OutlineLoadingIndicator() {
   );
 }
 
+/** Aplica as cores escolhidas em Aparência (o painel admin continua neutro). */
+function StoreThemeStyle() {
+  const { data } = useQuery({
+    queryKey: STORE_THEME_KEY,
+    queryFn: fetchStoreTheme,
+    staleTime: 5 * 60_000,
+  });
+  const css = themeCss(data ?? DEFAULT_THEME);
+  return css ? <style id="store-theme">{css}</style> : null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const navigationStatus = useRouterState({ select: (state) => state.status });
@@ -147,6 +167,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <StoreThemeStyle />
       <CartProvider>
         {isNavigating && <OutlineLoadingIndicator />}
         <Outlet />

@@ -190,7 +190,7 @@ function Index() {
             <div className="relative flex min-h-[260px] w-full flex-col justify-center overflow-hidden sm:aspect-[16/5] sm:min-h-0">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute right-[-6%] top-1/2 hidden aspect-square h-[118%] -translate-y-1/2 place-items-center rounded-full bg-[#f3e8de] ring-1 ring-graphite/10 sm:grid"
+                className="pointer-events-none absolute right-[-6%] top-1/2 hidden aspect-square h-[118%] -translate-y-1/2 place-items-center rounded-full bg-background/60 ring-1 ring-graphite/10 sm:grid"
               >
                 <img src="/bewe-logo.svg" alt="" className="w-[42%]" />
               </div>

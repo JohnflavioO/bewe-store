@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { AdminGate } from "@/components/portal/AdminGate";
 import { BANNER_SIZES, checkBannerImage } from "@/lib/bannerSizes";
 import { BannerImageField, type BannerImageKind } from "@/components/portal/BannerImageField";
+import { BannerDestinationField } from "@/components/portal/BannerDestinationField";
+import { targetProblem, urlToTarget } from "@/lib/bannerLink";
 
 export const Route = createFileRoute("/admin/banners")({
   head: () => ({ meta: [{ title: "Banners da home | Bewê" }] }),
@@ -151,8 +153,8 @@ function HomepageBannersPage() {
       if (!draft.image_url.startsWith("https://")) throw new Error("A imagem precisa usar HTTPS.");
       if (draft.mobile_image_url && !draft.mobile_image_url.startsWith("https://"))
         throw new Error("A imagem mobile precisa usar HTTPS.");
-      if (!(draft.button_url.startsWith("/") || draft.button_url.startsWith("https://")))
-        throw new Error("O destino deve ser uma rota interna ou URL HTTPS.");
+      const destinationProblem = targetProblem(urlToTarget(draft.button_url));
+      if (destinationProblem) throw new Error(destinationProblem);
       const payload = {
         ...draft,
         title: draft.title.trim(),
@@ -322,20 +324,11 @@ function HomepageBannersPage() {
               placeholder="Ver produtos"
             />
           </label>
-          <label className="min-w-0 text-sm font-medium xl:col-span-2">
-            Link de destino do banner (página do produto)
-            <input
-              className={field}
-              value={draft.button_url}
-              onChange={(e) => setDraft({ ...draft, button_url: e.target.value })}
-              placeholder="/produto/slug-do-produto"
-            />
-            <span className="mt-1 block text-xs font-normal text-muted-foreground">
-              Informe a URL legível do produto, por exemplo /produto/amaran-ray-360c. Os links dos
-              produtos usam o nome do produto na URL. A imagem e o botão abrirão este destino.
-              Também aceita /catalogo ou uma URL HTTPS.
-            </span>
-          </label>
+          <BannerDestinationField
+            url={draft.button_url}
+            onChange={(button_url) => setDraft({ ...draft, button_url })}
+            fieldClassName={field}
+          />
           <label className="text-sm font-medium">
             Comportamento do link
             <select

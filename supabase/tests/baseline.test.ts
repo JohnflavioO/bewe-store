@@ -374,3 +374,123 @@ describe("migration base da Bewe", () => {
     ).toEqual([{ setting_key: "manual_stock_confirmation" }]);
   });
 });
+
+describe("base de lojas (fase 1.1)", () => {
+  const BEWE = "00000000-0000-4000-8000-000000000001";
+  const ROOT_TABLES = [
+    "products",
+    "product_categories",
+    "orders",
+    "homepage_hero_slides",
+    "marketing_coupons",
+    "marketing_promotions",
+    "loyalty_points_ledger",
+    "loyalty_settings",
+    "platform_company_profile",
+    "platform_settings",
+    "shipping_provider_credentials",
+    "storefront_notifications",
+    "storefront_notification_settings",
+    "storefront_webchat",
+    "storefront_theme",
+    "storefront_contact",
+    "admin_user_permissions",
+    "admin_user_access_audit",
+  ];
+
+  it("a Bewê é a loja nº 1 e é dona de tudo o que já existe", async () => {
+    expect(await as("anon", "select slug, name, status from public.stores")).toEqual([
+      { slug: "bewe", name: "Bewê Acessórios", status: "active" },
+    ]);
+    const product = await saveProduct(ADMIN, "Óculos da loja 1", 199);
+    expect(await one("select store_id from public.products where id = $1", [product])).toEqual({
+      store_id: BEWE,
+    });
+    for (const table of ROOT_TABLES) {
+      const column = await one<{ is_nullable: string }>(
+        `select is_nullable from information_schema.columns
+          where table_schema = 'public' and table_name = $1 and column_name = 'store_id'`,
+        [table],
+      );
+      expect(column, table).toEqual({ is_nullable: "NO" });
+      expect(
+        await one(`select count(*)::int as n from public.${table} where store_id <> $1`, [BEWE]),
+        table,
+      ).toEqual({ n: 0 });
+    }
+  });
+
+  it("super admin só existe por inserção no banco, nunca pelo site", async () => {
+    expect(await as(ADMIN, "select public.is_platform_admin() as ok")).toEqual([{ ok: false }]);
+    await expect(
+      as(CUSTOMER, `insert into public.platform_admins (user_id) values ('${CUSTOMER}')`),
+    ).rejects.toThrow(/permission denied/);
+    await expect(as("anon", "select * from public.platform_admins")).rejects.toThrow(
+      /permission denied/,
+    );
+    await db.exec(`insert into public.platform_admins (user_id) values ('${OTHER}')`);
+    expect(await as(OTHER, "select public.is_platform_admin() as ok")).toEqual([{ ok: true }]);
+    expect(await as(CUSTOMER, "select user_id from public.platform_admins")).toEqual([]);
+  });
+
+  it("só o super admin cria lojas; cada lojista administra só a própria", async () => {
+    await expect(
+      as(CUSTOMER, "insert into public.stores (slug, name) values ('loja-pirata', 'Pirata')"),
+    ).rejects.toThrow(/row-level security/);
+    const [loja2] = await as<{ id: string }>(
+      OTHER,
+      "insert into public.stores (slug, name) values ('loja-dois', 'Loja Dois') returning id",
+    );
+    await as(
+      OTHER,
+      `insert into public.store_members (store_id, user_id, role) values
+        ('${BEWE}', '${ADMIN}', 'owner'), ('${loja2!.id}', '${CUSTOMER}', 'owner')`,
+    );
+    const admin = (who: string, store: string) =>
+      as<{ ok: boolean }>(who, "select public.is_store_admin($1) as ok", [store]);
+    expect(await admin(ADMIN, BEWE)).toEqual([{ ok: true }]);
+    expect(await admin(ADMIN, loja2!.id)).toEqual([{ ok: false }]);
+    expect(await admin(CUSTOMER, loja2!.id)).toEqual([{ ok: true }]);
+    expect(await admin(CUSTOMER, BEWE)).toEqual([{ ok: false }]);
+    expect(await admin(OTHER, loja2!.id)).toEqual([{ ok: true }]);
+    // O lojista vê só os próprios vínculos e não se promove em outra loja.
+    expect(await as(CUSTOMER, "select store_id from public.store_members")).toEqual([
+      { store_id: loja2!.id },
+    ]);
+    await expect(
+      as(CUSTOMER, `insert into public.store_members (store_id, user_id) values ('${BEWE}', '${CUSTOMER}')`),
+    ).rejects.toThrow(/row-level security/);
+    // Loja suspensa some da vitrine; cancelada perde o acesso do lojista.
+    await as(OTHER, `update public.stores set status = 'suspended' where id = '${loja2!.id}'`);
+    expect(await as("anon", "select slug from public.stores where slug = 'loja-dois'")).toEqual([]);
+    await as(OTHER, `update public.stores set status = 'canceled' where id = '${loja2!.id}'`);
+    expect(await admin(CUSTOMER, loja2!.id)).toEqual([{ ok: false }]);
+  });
+
+  it("endereço leva à loja só depois de verificado e com a loja ativa", async () => {
+    const [loja3] = await as<{ id: string }>(
+      OTHER,
+      "insert into public.stores (slug, name) values ('loja-tres', 'Loja Três') returning id",
+    );
+    await as(
+      OTHER,
+      `insert into public.store_domains (hostname, store_id, kind) values ('loja3.com.br', '${loja3!.id}', 'custom')`,
+    );
+    const resolve = (host: string) =>
+      as<{ id: string | null }>("anon", "select public.store_for_host($1) as id", [host]);
+    expect(await resolve("loja3.com.br")).toEqual([{ id: null }]);
+    await as(OTHER, "update public.store_domains set verified_at = now() where hostname = 'loja3.com.br'");
+    expect(await resolve("LOJA3.com.br:443")).toEqual([{ id: loja3!.id }]);
+    expect(await resolve("loja3.com.br.")).toEqual([{ id: loja3!.id }]);
+    await expect(
+      as(CUSTOMER, `insert into public.store_domains (hostname, store_id) values ('x.com.br', '${BEWE}')`),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it("recusa endereço de loja reservado ou fora do formato", async () => {
+    for (const slug of ["admin", "central", "Bewe", "-x-", "ab"])
+      await expect(
+        as(OTHER, "insert into public.stores (slug, name) values ($1, 'Teste')", [slug]),
+      ).rejects.toThrow(/stores_slug/);
+  });
+});

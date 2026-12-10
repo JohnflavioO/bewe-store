@@ -47,7 +47,7 @@ function AdminLogin() {
         </Link>
         <section className="rounded-2xl border border-graphite/10 bg-white p-7 shadow-xl sm:p-9">
           <div className="mb-8 flex items-center gap-3">
-            <img src="/bewe-icone.svg" alt="" className="size-11 rounded-lg" />
+            <img src="/bewe-icone-192.png" alt="" className="size-11 rounded-lg" />
             <div>
               <p className="font-display text-lg font-bold">
                 Bewê <span className="text-brand">Acessórios</span>

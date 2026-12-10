@@ -102,7 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
-      { rel: "icon", href: "/bewe-icone.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/bewe-icone-32.png", type: "image/png", sizes: "32x32" },
       { rel: "icon", href: "/bewe-icone-192.png", type: "image/png", sizes: "192x192" },
       { rel: "apple-touch-icon", href: "/bewe-icone-180.png" },
       { rel: "manifest", href: "/site.webmanifest" },

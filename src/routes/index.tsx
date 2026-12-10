@@ -22,7 +22,7 @@ export const Route = createFileRoute("/")({
         content: "Acessórios para compor o seu estilo, com entrega para todo o Brasil.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "/bewe-compartilhar.png" },
+      { property: "og:image", content: "/bewe-compartilhar.jpg" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
@@ -192,7 +192,7 @@ function Index() {
                 aria-hidden="true"
                 className="pointer-events-none absolute right-[-6%] top-1/2 hidden aspect-square h-[118%] -translate-y-1/2 place-items-center rounded-full bg-background/60 ring-1 ring-graphite/10 sm:grid"
               >
-                <img src="/bewe-logo.svg" alt="" className="w-[42%]" />
+                <img src="/bewe-logo-oficial.png" alt="" className="w-[42%]" />
               </div>
               <div className="relative mx-auto w-full max-w-7xl px-5 py-6 sm:px-10 lg:px-12">
                 <p className="relative text-xs font-bold uppercase tracking-[0.18em] text-brand-strong">
@@ -240,7 +240,7 @@ function Index() {
                         className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <img src="/bewe-monograma.svg" alt="" className="w-1/2 opacity-60" />
+                      <img src="/bewe-monograma-oficial.png" alt="" className="w-1/2 opacity-60" />
                     )}
                   </span>
                   <span className="text-sm font-medium text-graphite group-hover:text-brand">

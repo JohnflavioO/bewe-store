@@ -86,14 +86,14 @@ export function PortalLayout({
             title="Bewê Acessórios"
           >
             <img
-              src={collapsed ? "/bewe-monograma.svg" : "/bewe-logo-horizontal.svg"}
+              src={collapsed ? "/bewe-monograma-oficial.png" : "/bewe-logo-oficial.png"}
               alt="Bewê Acessórios"
-              width={236}
-              height={48}
+              width={collapsed ? 523 : 900}
+              height={collapsed ? 400 : 522}
               className={
                 collapsed
                   ? "h-auto w-10 shrink-0 object-contain"
-                  : "h-auto w-[165px] min-w-0 object-contain"
+                  : "h-14 w-auto min-w-0 object-contain"
               }
               loading="eager"
             />

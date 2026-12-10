@@ -102,7 +102,7 @@ function Index() {
                   fetchPriority="high"
                   // Exibe na proporção exata do envio (ver lib/bannerSizes): sem cortes nem faixas.
                   // Sem arte de celular, o celular mostra a arte do computador inteira.
-                  className={`block w-full object-cover sm:aspect-[16/5] ${activeSlide.mobile_image_url ? "aspect-[4/5]" : "aspect-[16/5]"}`}
+                  className={`block w-full object-cover sm:aspect-[4/1] ${activeSlide.mobile_image_url ? "aspect-[4/5]" : "aspect-[4/1]"}`}
                 />
               </picture>
               <div
@@ -117,15 +117,15 @@ function Index() {
                       {activeSlide.eyebrow}
                     </p>
                   )}
-                  <h2 className="mt-2 text-2xl font-semibold leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl">
+                  <h2 className="mt-1 text-xl font-semibold leading-tight tracking-tight text-white lg:text-3xl">
                     {activeSlide.title}
                   </h2>
                   {activeSlide.description && (
-                    <p className="mt-2 max-w-md text-xs leading-5 text-white/85 sm:mt-3 sm:text-sm sm:leading-6">
+                    <p className="mt-2 max-w-md text-xs leading-5 text-white/85 sm:hidden lg:block lg:text-sm lg:leading-6">
                       {activeSlide.description}
                     </p>
                   )}
-                  <div className="mt-4">
+                  <div className="mt-3">
                     {activeSlide.button_url.startsWith("https://") ? (
                       <a
                         href={activeSlide.button_url}
@@ -187,27 +187,27 @@ function Index() {
             </>
           ) : (
             // Sem banner cadastrado: arte da marca, de ponta a ponta e na mesma proporção do banner.
-            <div className="relative flex min-h-[260px] w-full flex-col justify-center overflow-hidden sm:aspect-[16/5] sm:min-h-0">
+            <div className="relative flex min-h-[220px] w-full flex-col justify-center overflow-hidden sm:aspect-[4/1]">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute right-[-6%] top-1/2 hidden aspect-square h-[118%] -translate-y-1/2 place-items-center rounded-full bg-background/60 ring-1 ring-graphite/10 sm:grid"
               >
                 <img src="/bewe-logo.svg" alt="" className="w-[42%]" />
               </div>
-              <div className="relative mx-auto w-full max-w-7xl px-5 py-8 sm:px-10 lg:px-12">
+              <div className="relative mx-auto w-full max-w-7xl px-5 py-6 sm:px-10 lg:px-12">
                 <p className="relative text-xs font-bold uppercase tracking-[0.18em] text-brand-strong">
                   Bewê · Nova coleção
                 </p>
-                <h2 className="relative mt-3 max-w-xl text-2xl font-semibold leading-tight text-graphite sm:text-4xl">
+                <h2 className="relative mt-2 max-w-xl text-2xl font-semibold leading-tight text-graphite lg:text-3xl">
                   Óculos e acessórios para o seu estilo.
                 </h2>
-                <p className="relative mt-3 hidden max-w-lg text-sm leading-6 text-graphite/75 sm:block">
+                <p className="relative mt-2 hidden max-w-lg text-sm leading-6 text-graphite/75 lg:block">
                   Armações, óculos de sol e acessórios escolhidos com carinho, com entrega para todo
                   o Brasil.
                 </p>
                 <Link
                   to="/catalogo"
-                  className="relative mt-5 inline-flex w-fit items-center gap-2 rounded-md bg-graphite px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-strong"
+                  className="relative mt-4 inline-flex w-fit items-center gap-2 rounded-md bg-graphite px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-strong"
                 >
                   Explorar produtos <ArrowRight className="size-4" />
                 </Link>

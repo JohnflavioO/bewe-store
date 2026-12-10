@@ -37,7 +37,7 @@ export function BannerImageField({
   onUrlChange,
   onDimensions,
 }: Props) {
-  const frame = kind === "desktop" ? "aspect-[16/5]" : "mx-auto aspect-[4/5] max-w-[220px]";
+  const frame = kind === "desktop" ? "aspect-[4/1]" : "mx-auto aspect-[4/5] max-w-[220px]";
   // Lê tudo do evento na hora: o React descarta currentTarget assim que o handler termina.
   const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;

@@ -8,6 +8,7 @@ import { ProductCard } from "@/components/shop/ProductCard";
 import { catalogService } from "@/services";
 import { categoriesOf } from "@/services/catalog";
 import { useCategoryOrder } from "@/lib/useCategoryOrder";
+import { splitInternalUrl } from "@/lib/bannerLink";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -139,7 +140,11 @@ function Index() {
                       </a>
                     ) : (
                       <Link
-                        to={activeSlide.button_url as "/catalogo"}
+                        to={
+                          (splitInternalUrl(activeSlide.button_url)?.to ??
+                            "/catalogo") as "/catalogo"
+                        }
+                        search={splitInternalUrl(activeSlide.button_url)?.search ?? {}}
                         {...(activeSlide.open_in_new_tab
                           ? { target: "_blank", rel: "noreferrer" }
                           : {})}

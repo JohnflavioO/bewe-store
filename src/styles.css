@@ -153,6 +153,9 @@
  * A classe vai no <html> enquanto o admin está aberto (inclui janelas e menus flutuantes).
  */
 .admin-neutral {
+  /* Fonte de painel: Inter, mais firme e legível em tamanhos de interface. */
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Inter", system-ui, sans-serif;
   --color-orange-50: #f7f7f7;
   --color-orange-100: #efefef;
   --color-orange-200: #e2e2e2;
@@ -199,7 +202,8 @@
   --chart-5: #111827;
   --sidebar: #ffffff;
   --sidebar-foreground: #1f2328;
-  --sidebar-primary: #1f2328;
+  /* Cor de destaque do painel: caramelo da marca (item ativo, links, detalhes). */
+  --sidebar-primary: #8b5e45;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #f1f2f4;
   --sidebar-accent-foreground: #111827;

@@ -18,6 +18,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { cartKey, useCart } from "@/lib/cart";
 import { useQuery } from "@tanstack/react-query";
+import { FooterSocial } from "@/components/shop/FooterSocial";
 import { catalogService } from "@/services";
 import { categoriesOf } from "@/services/catalog";
 import { useCategoryOrder } from "@/lib/useCategoryOrder";
@@ -527,6 +528,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <ShieldCheck className="size-4 text-brand" /> Não informe senhas ou dados de pagamento
               fora dos fluxos oficiais.
             </p>
+            <FooterSocial />
           </div>
           <div className="text-sm">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-graphite">Loja</p>

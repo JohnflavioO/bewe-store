@@ -9,6 +9,7 @@ import { AdminMarketingSection } from "@/components/portal/AdminMarketingSection
 import { AdminStorefrontNotifications } from "@/components/portal/AdminStorefrontNotifications";
 import { AdminWebchatSettings } from "@/components/portal/AdminWebchatSettings";
 import { AdminAppearanceSettings } from "@/components/portal/AdminAppearanceSettings";
+import { AdminContactSettings } from "@/components/portal/AdminContactSettings";
 import { AdminCategoriesSection } from "@/components/portal/AdminCategoriesSection";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -37,6 +38,7 @@ import {
   Megaphone,
   MessageCircle,
   Palette,
+  Share2,
   type LucideIcon,
 } from "lucide-react";
 import { Coins, Gift } from "lucide-react";
@@ -78,6 +80,13 @@ export const portals = {
         icon: Palette,
         group: "Principal",
         description: "Cores predominantes da loja.",
+      },
+      {
+        slug: "redes-e-whatsapp",
+        label: "Redes e WhatsApp",
+        icon: Share2,
+        group: "Principal",
+        description: "Links das redes sociais e o WhatsApp do balão de atendimento.",
       },
       {
         slug: "promocoes",
@@ -502,6 +511,7 @@ export function PortalSectionView({ portal, slug }: { portal: PortalKey; slug: s
   if (portal === "admin" && slug === "notificacoes") return <AdminStorefrontNotifications />;
   if (portal === "admin" && slug === "webchat") return <AdminWebchatSettings />;
   if (portal === "admin" && slug === "aparencia") return <AdminAppearanceSettings />;
+  if (portal === "admin" && slug === "redes-e-whatsapp") return <AdminContactSettings />;
   if (portal === "admin" && slug === "categorias") return <AdminCategoriesSection />;
   if (portal === "admin" && slug === "pontos-clientes") return <AdminLoyaltySection />;
 

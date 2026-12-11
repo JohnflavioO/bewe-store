@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { buildSetupLink, buildSubscriptionLink } from "@/server/billing/billing";
 import { getSecret, reply, requestUser, siteOrigin } from "@/server/billing/context";
-import { createPagarmeClient, toCents } from "@/server/billing/pagarme";
+import { createPagarmeClient, PagarmeError, toCents } from "@/server/billing/pagarme";
 
 /**
  * Pagamentos do lojista para a Shopconect. POST {action:"setup"} paga a implantação;
@@ -159,8 +159,12 @@ export const Route = createFileRoute("/api/cobranca")({
             kind,
             message: e instanceof Error ? e.message : String(e),
           });
+          // A mensagem da Stone (validação do pedido) ajuda a entender a recusa; não traz dados do cartão.
+          const detail = e instanceof PagarmeError ? ` (Stone: ${e.message.slice(0, 300)})` : "";
           return reply(
-            { error: "Não foi possível abrir o pagamento agora. Tente de novo em instantes." },
+            {
+              error: `Não foi possível abrir o pagamento agora. Tente de novo em instantes.${detail}`,
+            },
             502,
           );
         }

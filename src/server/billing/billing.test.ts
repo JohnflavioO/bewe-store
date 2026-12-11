@@ -110,6 +110,7 @@ describe("cobrança Shopconect", () => {
       now: new Date("2026-12-11T15:00:00Z"),
     });
     expect(sub.cart_settings.recurrences).toEqual([{ plan_id: "plan_1", start_at: "2026-12-21" }]);
+    expect(sub).not.toHaveProperty("expires_in");
     expect(sub.customer_settings.customer.code).toBe(STORE);
     const setup = buildSetupLink({ ...common, cents: 14900 });
     expect(setup.order_code).toBe(setupOrderCode(STORE));

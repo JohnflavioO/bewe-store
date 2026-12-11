@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 function config() {
   return {
@@ -12,6 +12,22 @@ function config() {
 
 const PUBLIC_SETTINGS =
   "enabled,points_per_real,real_per_100_points,max_redeem_pct,min_redeem_points,grace_days,expiry_months";
+
+/** A loja do endereço da requisição tem o Clube de pontos? (endereço desconhecido = Bewê) */
+async function storeHasLoyalty(db: SupabaseClient, request: Request): Promise<boolean> {
+  const host = (
+    request.headers.get("x-forwarded-host") ??
+    request.headers.get("host") ??
+    ""
+  ).toLowerCase();
+  const found = await db.rpc("storefront_store_id", { p_host: host });
+  const storeId =
+    typeof found.data === "string" ? found.data : "00000000-0000-4000-8000-000000000001";
+  const features = await db.rpc("store_features", { p_store: storeId }).maybeSingle();
+  // Sem a migração 20261224120000 a função não existe: só a Bewê tinha o Clube.
+  if (features.error) return storeId === "00000000-0000-4000-8000-000000000001";
+  return (features.data as { loyalty?: boolean } | null)?.loyalty === true;
+}
 
 // GET /api/loyalty          -> regras públicas do programa (para o selo "Ganhe X pontos"), sem login
 // GET /api/loyalty (logado)  -> + saldo, extrato e, com ?subtotal=, quantos pontos dá para usar no checkout
@@ -35,6 +51,12 @@ export const Route = createFileRoute("/api/loyalty")({
           .maybeSingle();
         if (settings.error)
           return Response.json({ error: "Programa de pontos indisponível." }, { status: 503 });
+        // O Clube só vale nas lojas cujo plano inclui (hoje, só a Bewê): nas outras, aparece desligado.
+        if (!(await storeHasLoyalty(db, request)))
+          return Response.json({
+            settings: settings.data ? { ...settings.data, enabled: false } : null,
+            signedIn: false,
+          });
 
         const token = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
         if (!token) return Response.json({ settings: settings.data, signedIn: false });

@@ -143,13 +143,13 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
   };
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-border/70 bg-card p-2 shadow-sm sm:min-h-[420px] sm:p-3 transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-lg focus-within:border-brand/50">
+    <article className="sc-card group relative flex h-full flex-col overflow-hidden rounded-xl border border-border/70 bg-card p-2 shadow-sm sm:min-h-[420px] sm:p-3 transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-lg focus-within:border-brand/50">
       <Link
         to="/produto/$slug"
         params={productParams}
         className="flex flex-1 flex-col outline-none"
       >
-        <div className="relative isolate overflow-hidden rounded-lg bg-white">
+        <div className="sc-card-media relative isolate overflow-hidden rounded-lg bg-white">
           <ProductImage
             src={product.images[0]}
             alt={product.name}

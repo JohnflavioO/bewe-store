@@ -14,7 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { BEWE_STORE_ID } from "@/lib/currentStore";
-import { planAlert, useMyStorePlan, useStoreSiteUrl } from "@/lib/myStorePlan";
+import { planAlert, useMyStoreFeatures, useMyStorePlan, useStoreSiteUrl } from "@/lib/myStorePlan";
 
 export type PortalSection = {
   slug: string;
@@ -63,6 +63,9 @@ export function PortalLayout({
   const alert = planAlert(myPlan.data);
   // Sem a atualização do banco (null) o painel segue com a marca da Bewê, como antes.
   const isBewe = !myPlan.data || myPlan.data.store_id === BEWE_STORE_ID;
+  const features = useMyStoreFeatures();
+  // Clube de pontos só aparece para a loja cujo plano inclui.
+  const visible = sections.filter((s) => s.slug !== "pontos-clientes" || features.data?.loyalty);
   const storeName = isBewe ? "Bewê Acessórios" : myPlan.data!.store_name;
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -74,7 +77,7 @@ export function PortalLayout({
   };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const current = sections.find((s) => path.startsWith(`${base}/${s.slug}`));
-  const groups = [...new Set(sections.map((s) => s.group ?? "Seções"))];
+  const groups = [...new Set(visible.map((s) => s.group ?? "Seções"))];
   // Menu: texto firme (600), ícone acompanhando a cor e item ativo na cor de destaque.
   const item =
     "group/item flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-[14px] font-semibold text-slate-700 transition-colors hover:bg-sidebar-accent hover:text-slate-900 [&>svg]:text-slate-500 hover:[&>svg]:text-slate-700";
@@ -177,7 +180,7 @@ export function PortalLayout({
           {groups.map((g) => (
             <div key={g} className="contents md:block">
               {!collapsed && g !== "Principal" && <p className={`${groupLabel} pt-5`}>{g}</p>}
-              {sections
+              {visible
                 .filter((s) => (s.group ?? "Seções") === g)
                 .map((s) => (
                   <Link

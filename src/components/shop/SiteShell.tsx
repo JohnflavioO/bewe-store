@@ -178,15 +178,15 @@ export function SiteShell({ children }: { children: ReactNode }) {
   }, [open]);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <div className="bg-graphite text-graphite-foreground">
+    <div className="sc-shop flex min-h-screen flex-col" data-template={store.template}>
+      <div className="sc-topbar bg-graphite text-graphite-foreground">
         <p className="mx-auto flex max-w-7xl items-center justify-center gap-2 px-4 py-2 text-center text-xs font-medium tracking-wide sm:text-[13px]">
           <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
           Compra segura · Enviamos para todo o Brasil
         </p>
       </div>
       <header className="sticky top-0 z-30 shadow-sm">
-        <div className="bg-sand text-graphite">
+        <div className="sc-header bg-sand text-graphite">
           <div className="mx-auto flex min-h-[76px] max-w-7xl items-center gap-5 px-4 py-3 sm:px-6 lg:gap-8">
             <Logo onLight />
             <form
@@ -571,12 +571,14 @@ export function SiteShell({ children }: { children: ReactNode }) {
             >
               Meus pedidos
             </Link>
-            <Link
-              to="/meus-pontos"
-              className="mt-2.5 block text-muted-foreground transition hover:text-brand"
-            >
-              Programa de pontos
-            </Link>
+            {store.loyalty && (
+              <Link
+                to="/meus-pontos"
+                className="mt-2.5 block text-muted-foreground transition hover:text-brand"
+              >
+                Programa de pontos
+              </Link>
+            )}
           </div>
           <div className="text-sm">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-graphite">

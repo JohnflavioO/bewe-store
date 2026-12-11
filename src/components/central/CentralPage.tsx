@@ -788,6 +788,7 @@ function StoreItem({ store }: { store: CentralStore }) {
         </div>
       )}
       {open && <StoreTeam store={store} />}
+      {open && !isBewe && <DeleteStore store={store} />}
     </li>
   );
 }
@@ -899,6 +900,67 @@ function StoreTeam({ store }: { store: CentralStore }) {
           A pessoa precisa já ter conta no site. Ela entra pelo login do painel.
         </p>
       </form>
+    </div>
+  );
+}
+
+/** Exclui a loja de vez. Só loja sem pedidos; com pedidos, a Central suspende. */
+function DeleteStore({ store }: { store: { id: string; slug: string; name: string } }) {
+  const qc = useQueryClient();
+  const [confirm, setConfirm] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [asking, setAsking] = useState(false);
+
+  const remove = async () => {
+    setDeleting(true);
+    const { error } = await getSupabase().rpc("platform_delete_store", {
+      p_store: store.id,
+      p_slug: confirm.trim(),
+    });
+    setDeleting(false);
+    if (error) return void toast.error(error.message);
+    toast.success(`Loja "${store.name}" excluída.`);
+    await qc.invalidateQueries({ queryKey: ["central"] });
+  };
+
+  return (
+    <div className="mt-4 rounded-lg border border-red-200 bg-red-50/50 p-4">
+      <p className="text-sm font-semibold text-red-800">Excluir loja</p>
+      <p className="mt-1 text-xs text-red-700/80">
+        Apaga a loja, os produtos, as configurações e a assinatura. Não dá para desfazer. Loja com
+        pedidos não pode ser excluída: use "Suspensa" na situação da loja.
+      </p>
+      {asking ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Input
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            placeholder={`Digite ${store.slug} para confirmar`}
+            className="h-9 max-w-xs bg-white"
+            aria-label="Endereço da loja para confirmar a exclusão"
+          />
+          <Button
+            size="sm"
+            variant="destructive"
+            disabled={deleting || confirm.trim() !== store.slug}
+            onClick={() => void remove()}
+          >
+            {deleting ? "Excluindo…" : "Excluir de vez"}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setAsking(false)}>
+            Cancelar
+          </Button>
+        </div>
+      ) : (
+        <Button
+          size="sm"
+          variant="outline"
+          className="mt-3 border-red-300 text-red-700 hover:bg-red-100"
+          onClick={() => setAsking(true)}
+        >
+          Excluir loja
+        </Button>
+      )}
     </div>
   );
 }

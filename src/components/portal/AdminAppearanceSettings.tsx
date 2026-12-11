@@ -25,6 +25,7 @@ import {
 } from "@/lib/storeTheme";
 import { fallbackTheme, STORE_THEME_KEY } from "@/services/storeTheme";
 import { Button } from "@/components/ui/button";
+import { TemplatePicker } from "@/components/portal/TemplatePicker";
 
 const MIGRATION = "20261210120000_tema_da_loja.sql";
 const isMissingTable = (error: { code?: string; message?: string } | null) =>
@@ -121,123 +122,129 @@ export function AdminAppearanceSettings() {
     : null;
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <section className="space-y-5 rounded-xl border bg-card p-5 shadow-sm">
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-foreground">
-            <Palette className="size-5" />
-          </span>
+    <div className="mx-auto max-w-6xl space-y-5">
+      <TemplatePicker />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <section className="space-y-5 rounded-xl border bg-card p-5 shadow-sm">
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-foreground">
+              <Palette className="size-5" />
+            </span>
+            <div>
+              <h3 className="font-semibold">Cores da loja</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Escolha uma combinação pronta ou ajuste cada cor. O painel administrativo continua
+                neutro; as cores valem para a loja que o cliente vê.
+              </p>
+            </div>
+          </div>
+
           <div>
-            <h3 className="font-semibold">Cores da loja</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Escolha uma combinação pronta ou ajuste cada cor. O painel administrativo continua
-              neutro; as cores valem para a loja que o cliente vê.
-            </p>
+            <p className="text-sm font-medium">Combinações prontas</p>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {THEME_PRESETS.map((preset) => {
+                const active = sameTheme(preset.theme, theme);
+                return (
+                  <button
+                    key={preset.name}
+                    type="button"
+                    onClick={() => setTheme(preset.theme)}
+                    aria-pressed={active}
+                    className={`rounded-lg border p-2 text-left text-xs font-medium transition hover:border-foreground/40 ${active ? "border-foreground ring-1 ring-foreground" : ""}`}
+                  >
+                    <span className="mb-1.5 flex h-6 overflow-hidden rounded">
+                      {(["header", "brand", "ink", "background"] as const).map((key) => (
+                        <span
+                          key={key}
+                          className="flex-1"
+                          style={{ backgroundColor: preset.theme[key] }}
+                        />
+                      ))}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      {active && <Check className="size-3" />}
+                      {preset.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
 
-        <div>
-          <p className="text-sm font-medium">Combinações prontas</p>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {THEME_PRESETS.map((preset) => {
-              const active = sameTheme(preset.theme, theme);
-              return (
-                <button
-                  key={preset.name}
-                  type="button"
-                  onClick={() => setTheme(preset.theme)}
-                  aria-pressed={active}
-                  className={`rounded-lg border p-2 text-left text-xs font-medium transition hover:border-foreground/40 ${active ? "border-foreground ring-1 ring-foreground" : ""}`}
-                >
-                  <span className="mb-1.5 flex h-6 overflow-hidden rounded">
-                    {(["header", "brand", "ink", "background"] as const).map((key) => (
-                      <span
-                        key={key}
-                        className="flex-1"
-                        style={{ backgroundColor: preset.theme[key] }}
-                      />
-                    ))}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    {active && <Check className="size-3" />}
-                    {preset.name}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="space-y-3">
+            {THEME_FIELDS.map((field) => (
+              <label key={field.key} className="flex items-center gap-3">
+                <input
+                  type="color"
+                  value={theme[field.key]}
+                  onChange={(e) => setTheme((t) => ({ ...t, [field.key]: e.target.value }))}
+                  className="size-10 shrink-0 cursor-pointer rounded border bg-transparent p-0.5"
+                  aria-label={field.label}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium">{field.label}</span>
+                  <span className="block text-xs text-muted-foreground">{field.help}</span>
+                </span>
+                <input
+                  value={theme[field.key]}
+                  onChange={(e) =>
+                    setTheme((t) => ({ ...t, [field.key]: e.target.value.trim().toLowerCase() }))
+                  }
+                  maxLength={7}
+                  spellCheck={false}
+                  className="w-24 rounded-md border bg-background px-2 py-1.5 font-mono text-xs uppercase"
+                  aria-label={`${field.label} (código)`}
+                />
+              </label>
+            ))}
           </div>
-        </div>
 
-        <div className="space-y-3">
-          {THEME_FIELDS.map((field) => (
-            <label key={field.key} className="flex items-center gap-3">
-              <input
-                type="color"
-                value={theme[field.key]}
-                onChange={(e) => setTheme((t) => ({ ...t, [field.key]: e.target.value }))}
-                className="size-10 shrink-0 cursor-pointer rounded border bg-transparent p-0.5"
-                aria-label={field.label}
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{field.label}</span>
-                <span className="block text-xs text-muted-foreground">{field.help}</span>
-              </span>
-              <input
-                value={theme[field.key]}
-                onChange={(e) =>
-                  setTheme((t) => ({ ...t, [field.key]: e.target.value.trim().toLowerCase() }))
-                }
-                maxLength={7}
-                spellCheck={false}
-                className="w-24 rounded-md border bg-background px-2 py-1.5 font-mono text-xs uppercase"
-                aria-label={`${field.label} (código)`}
-              />
-            </label>
-          ))}
-        </div>
+          {problems.length > 0 && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+              <p className="flex items-center gap-2 font-semibold">
+                <AlertTriangle className="size-4" />
+                Ajuste antes de salvar:
+              </p>
+              <ul className="mt-1 list-disc pl-6">
+                {problems.map((problem) => (
+                  <li key={problem}>{problem}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
-        {problems.length > 0 && (
-          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
-            <p className="flex items-center gap-2 font-semibold">
-              <AlertTriangle className="size-4" />
-              Ajuste antes de salvar:
-            </p>
-            <ul className="mt-1 list-disc pl-6">
-              {problems.map((problem) => (
-                <li key={problem}>{problem}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={() => void save()} disabled={saving || !changed || problems.length > 0}>
-            {saving ? (
-              <LoaderCircle className="mr-2 size-4 animate-spin" />
-            ) : (
-              <Save className="mr-2 size-4" />
-            )}
-            Salvar cores
-          </Button>
-          {changed && (
-            <Button variant="outline" onClick={() => setTheme(saved)} disabled={saving}>
-              <RotateCcw className="mr-2 size-4" />
-              Desfazer
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              onClick={() => void save()}
+              disabled={saving || !changed || problems.length > 0}
+            >
+              {saving ? (
+                <LoaderCircle className="mr-2 size-4 animate-spin" />
+              ) : (
+                <Save className="mr-2 size-4" />
+              )}
+              Salvar cores
             </Button>
-          )}
-          {updatedAt && (
-            <span className="text-xs text-muted-foreground">Última alteração: {updatedAt}</span>
-          )}
-        </div>
-      </section>
+            {changed && (
+              <Button variant="outline" onClick={() => setTheme(saved)} disabled={saving}>
+                <RotateCcw className="mr-2 size-4" />
+                Desfazer
+              </Button>
+            )}
+            {updatedAt && (
+              <span className="text-xs text-muted-foreground">Última alteração: {updatedAt}</span>
+            )}
+          </div>
+        </section>
 
-      <section aria-label="Prévia da loja" className="space-y-2">
-        <p className="text-sm font-medium">Prévia</p>
-        <ThemePreview theme={theme} />
-        <p className="text-xs text-muted-foreground">
-          A prévia muda na hora; a loja só muda depois de salvar.
-        </p>
-      </section>
+        <section aria-label="Prévia da loja" className="space-y-2">
+          <p className="text-sm font-medium">Prévia</p>
+          <ThemePreview theme={theme} />
+          <p className="text-xs text-muted-foreground">
+            A prévia muda na hora; a loja só muda depois de salvar.
+          </p>
+        </section>
+      </div>
     </div>
   );
 }

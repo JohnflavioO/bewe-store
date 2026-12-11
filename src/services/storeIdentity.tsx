@@ -2,18 +2,54 @@ import { useQuery } from "@tanstack/react-query";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { BEWE_STORE_ID, currentStoreId } from "@/lib/currentStore";
 
-/** Quem é a loja da vitrine: o nome e se é a Bewê (que tem marca e textos próprios). */
-export type StoreIdentity = { id: string; name: string; isBewe: boolean };
+export type Template = "classico" | "moderno" | "minimalista";
+const TEMPLATES: readonly string[] = ["classico", "moderno", "minimalista"];
+
+/** Quem é a loja da vitrine: nome, se é a Bewê (marca e textos próprios), template e Clube. */
+export type StoreIdentity = {
+  id: string;
+  name: string;
+  isBewe: boolean;
+  /** Template que a vitrine mostra (o padrão quando o plano não libera a escolha). */
+  template: Template;
+  /** A loja tem o Clube de pontos. */
+  loyalty: boolean;
+};
 
 export const STORE_IDENTITY_KEY = ["store-identity"] as const;
 
-const BEWE: StoreIdentity = { id: BEWE_STORE_ID, name: "Bewê Acessórios", isBewe: true };
+const BEWE: StoreIdentity = {
+  id: BEWE_STORE_ID,
+  name: "Bewê Acessórios",
+  isBewe: true,
+  template: "classico",
+  loyalty: true,
+};
 
-/** Lê o nome da loja do endereço aberto. Qualquer falha cai num nome genérico (nunca na Bewê). */
+/** Template e Clube pelo plano (sem a migração 20261224120000: padrão, Clube só na Bewê). */
+async function featuresOf(id: string): Promise<Pick<StoreIdentity, "template" | "loyalty">> {
+  const fallback = { template: "classico" as const, loyalty: id === BEWE_STORE_ID };
+  try {
+    const { data, error } = await getSupabase()
+      .rpc("store_features", { p_store: id })
+      .maybeSingle();
+    const f = data as { template?: string; loyalty?: boolean } | null;
+    if (error || !f) return fallback;
+    return {
+      template: (TEMPLATES.includes(f.template ?? "") ? f.template : "classico") as Template,
+      loyalty: f.loyalty === true,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+/** Lê a loja do endereço aberto. Qualquer falha cai num nome genérico (nunca na Bewê). */
 export async function fetchStoreIdentity(): Promise<StoreIdentity> {
   if (!isSupabaseConfigured()) return BEWE;
   const id = await currentStoreId();
-  if (id === BEWE_STORE_ID) return BEWE;
+  const features = await featuresOf(id);
+  if (id === BEWE_STORE_ID) return { ...BEWE, ...features };
   try {
     const { data } = await getSupabase().from("stores").select("name").eq("id", id).maybeSingle();
     const name = (data as { name?: unknown } | null)?.name;
@@ -21,9 +57,10 @@ export async function fetchStoreIdentity(): Promise<StoreIdentity> {
       id,
       name: typeof name === "string" && name.trim() ? name.trim() : "Loja",
       isBewe: false,
+      ...features,
     };
   } catch {
-    return { id, name: "Loja", isBewe: false };
+    return { id, name: "Loja", isBewe: false, ...features };
   }
 }
 
@@ -34,7 +71,7 @@ export function useStoreIdentity(): StoreIdentity {
     queryFn: fetchStoreIdentity,
     staleTime: 5 * 60_000,
   });
-  return data ?? { id: "", name: "", isBewe: false };
+  return data ?? { id: "", name: "", isBewe: false, template: "classico", loyalty: false };
 }
 
 /** Nome da loja para os títulos das páginas (a raiz devolve a identidade no loader). */

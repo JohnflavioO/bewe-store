@@ -12,7 +12,8 @@ const SUPABASE_STUB = `
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth; create schema storage;
   create table auth.users (id uuid primary key default gen_random_uuid(), email text,
-    raw_user_meta_data jsonb default '{}'::jsonb, created_at timestamptz default now());
+    raw_user_meta_data jsonb default '{}'::jsonb, created_at timestamptz default now(),
+    last_sign_in_at timestamptz, email_confirmed_at timestamptz, banned_until timestamptz);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create table storage.buckets (id text primary key, name text not null, public boolean default false,
@@ -1131,5 +1132,57 @@ describe("Clube de pontos por loja", () => {
       COMPRADOR,
     ])).toEqual({ store_id: lojaA, pts: -230 });
     expect(await balance(BEWE)).toEqual({ available: 50, pending: 0 });
+  });
+});
+
+describe("Usuários do painel por loja", () => {
+  const BEWE = "00000000-0000-4000-8000-000000000001";
+  const DONA = "19191919-1919-4191-8191-191919191919";
+  const CLIENTE_DELA = "20202020-2020-4202-8202-202020202020";
+  const SO_CADASTRO = "21212121-2121-4212-8212-212121212121";
+  let loja: string;
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values
+      ('${DONA}', 'dona@usuarios.test', '{"full_name":"Dona da Loja"}'),
+      ('${CLIENTE_DELA}', 'cliente@usuarios.test', '{}'),
+      ('${SO_CADASTRO}', 'cadastro@usuarios.test', '{}')`);
+    const [plano] = (await as<{ id: string }>(
+      OTHER,
+      "insert into public.plans (name, price_monthly, max_products) values ('Plano Usuários', 59.9, 50) returning id",
+    )) as [{ id: string }];
+    loja = (await as<{ id: string }>(DONA, "select public.create_my_store('Loja Usuários', 'loja-usuarios', $1) as id", [
+      plano.id,
+    ]))[0]!.id;
+    const product = await saveProduct(DONA, "Produto usuários", 30);
+    await as(DONA, "select public.set_product_stock($1, 5, true)", [product]);
+    await one("select public.create_order($1, gen_random_uuid(), $2::jsonb)", [
+      CLIENTE_DELA,
+      JSON.stringify([{ product_id: product, qty: 1 }]),
+    ]);
+  });
+
+  it("lista só a equipe e os clientes da loja", async () => {
+    const rows = await db.query<{ user_id: string; full_name: string | null; team_role: string | null }>(
+      "select user_id, full_name, team_role from public.store_accounts($1) order by email",
+      [loja],
+    );
+    expect(rows.rows).toEqual([
+      { user_id: CLIENTE_DELA, full_name: null, team_role: null },
+      { user_id: DONA, full_name: "Dona da Loja", team_role: "owner" },
+    ]);
+    // Quem só tem cadastro, ou comprou em outra loja, não aparece.
+    const bewe = (await db.query<{ user_id: string }>("select user_id from public.store_accounts($1)", [BEWE])).rows.map(
+      (r) => r.user_id,
+    );
+    expect(bewe).toContain(CUSTOMER);
+    expect(bewe).not.toContain(DONA);
+    expect(bewe).not.toContain(CLIENTE_DELA);
+    expect(bewe).not.toContain(SO_CADASTRO);
+  });
+
+  it("só o servidor chama a lista de contas", async () => {
+    await expect(as(DONA, "select * from public.store_accounts($1)", [loja])).rejects.toThrow(/permission denied/);
+    await expect(as("anon", "select * from public.store_accounts($1)", [loja])).rejects.toThrow(/permission denied/);
   });
 });

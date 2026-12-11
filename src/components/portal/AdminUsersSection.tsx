@@ -32,8 +32,8 @@ type AdminUser = {
   lastSignInAt: string | null;
   emailConfirmedAt: string | null;
   bannedUntil: string | null;
+  /** Papel na equipe da loja (owner/admin); null = cliente. */
   role: string | null;
-  roles?: string[];
 };
 type UserStatus = "active" | "pending" | "blocked";
 
@@ -48,6 +48,7 @@ const dateOnly = (value: string) =>
 const roleLabel = (role: string | null) => {
   if (!role) return "Cliente";
   const labels: Record<string, string> = {
+    owner: "Dono da loja",
     admin: "Administrador",
     super_admin: "Super Admin",
     gestor: "Gestor",
@@ -132,15 +133,22 @@ export function AdminUsersSection() {
         error?: string;
         users?: AdminUser[];
         total?: number | null;
+        canManageAccess?: boolean;
       };
       if (!response.ok) throw new Error(body.error || "Não foi possível carregar os usuários.");
-      return { users: body.users ?? [], total: body.total ?? null };
+      return {
+        users: body.users ?? [],
+        total: body.total ?? null,
+        canManageAccess: body.canManageAccess === true,
+      };
     },
     retry: false,
     staleTime: 30_000,
   });
 
   const users = query.data?.users ?? [];
+  // Suspender vale para todas as lojas: só o administrador da plataforma vê as ações.
+  const canManage = query.data?.canManageAccess === true;
   const filtered = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("pt-BR");
     return users.filter((user) => {
@@ -164,7 +172,7 @@ export function AdminUsersSection() {
   if (query.isPending)
     return (
       <div className="rounded-xl border bg-card p-8 text-sm text-muted-foreground">
-        Carregando contas do Supabase Auth…
+        Carregando contas da loja…
       </div>
     );
 
@@ -240,9 +248,9 @@ export function AdminUsersSection() {
       <section className="overflow-hidden rounded-xl border bg-card">
         <div className="flex flex-col gap-4 border-b p-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="text-base font-semibold">Contas da plataforma</h2>
+            <h2 className="text-base font-semibold">Contas da loja</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Consulta somente de leitura das contas registradas no Supabase Auth.
+              Equipe da loja e clientes que já compraram ou têm pontos nela.
             </p>
           </div>
           <button
@@ -283,7 +291,7 @@ export function AdminUsersSection() {
             <p className="mt-1 text-sm text-muted-foreground">
               {users.length
                 ? "Tente ajustar a busca ou o filtro."
-                : "Não há contas nesta página do Supabase Auth."}
+                : "Ainda não há clientes nem equipe nesta loja."}
             </p>
           </div>
         ) : (
@@ -296,7 +304,7 @@ export function AdminUsersSection() {
                   <th className="px-5 py-3 font-medium">Situação</th>
                   <th className="px-5 py-3 font-medium">Último acesso</th>
                   <th className="px-5 py-3 font-medium">Cadastro</th>
-                  <th className="px-5 py-3 text-right font-medium">Ações</th>
+                  {canManage && <th className="px-5 py-3 text-right font-medium">Ações</th>}
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -338,36 +346,36 @@ export function AdminUsersSection() {
                       <td className="px-5 py-4 text-muted-foreground">
                         {dateOnly(user.createdAt)}
                       </td>
-                      <td className="px-5 py-4 text-right">
-                        <button
-                          type="button"
-                          disabled={
-                            accessMutation.isPending ||
-                            user.role === "admin" ||
-                            user.role === "super_admin"
-                          }
-                          title={
-                            user.role === "admin" || user.role === "super_admin"
-                              ? "Contas administrativas estão protegidas contra suspensão por esta tela"
-                              : state === "blocked"
-                                ? "Reativar acesso"
-                                : "Suspender acesso"
-                          }
-                          onClick={() => {
-                            setSelectedUser(user);
-                            setActionReason("");
-                            setSuspensionDuration("7d");
-                          }}
-                          className="inline-flex size-9 items-center justify-center rounded-md border hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"
-                          aria-label={state === "blocked" ? "Reativar acesso" : "Suspender acesso"}
-                        >
-                          {state === "blocked" ? (
-                            <CheckCircle2 className="size-4" />
-                          ) : (
-                            <Ban className="size-4" />
-                          )}
-                        </button>
-                      </td>
+                      {canManage && (
+                        <td className="px-5 py-4 text-right">
+                          <button
+                            type="button"
+                            disabled={accessMutation.isPending || user.role !== null}
+                            title={
+                              user.role !== null
+                                ? "Contas administrativas estão protegidas contra suspensão por esta tela"
+                                : state === "blocked"
+                                  ? "Reativar acesso"
+                                  : "Suspender acesso"
+                            }
+                            onClick={() => {
+                              setSelectedUser(user);
+                              setActionReason("");
+                              setSuspensionDuration("7d");
+                            }}
+                            className="inline-flex size-9 items-center justify-center rounded-md border hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"
+                            aria-label={
+                              state === "blocked" ? "Reativar acesso" : "Suspender acesso"
+                            }
+                          >
+                            {state === "blocked" ? (
+                              <CheckCircle2 className="size-4" />
+                            ) : (
+                              <Ban className="size-4" />
+                            )}
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -379,7 +387,11 @@ export function AdminUsersSection() {
           <span>
             Exibindo {filtered.length} de {users.length} contas carregadas.
           </span>
-          <span>Suspensão e reativação exigem motivo e são registradas para auditoria.</span>
+          <span>
+            {canManage
+              ? "Suspensão e reativação exigem motivo e são registradas para auditoria."
+              : "Para bloquear uma conta, fale com o suporte do Shopconect: o login vale para todas as lojas."}
+          </span>
         </div>
       </section>
 

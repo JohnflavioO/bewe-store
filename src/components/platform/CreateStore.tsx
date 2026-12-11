@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { documentKind, formatDocument, onlyDigits } from "@/lib/document";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -22,7 +23,7 @@ import { PasswordField, PasswordMatchHint } from "@/components/auth/PasswordFiel
 
 /** Loja escolhida antes de confirmar o e-mail: volta preenchida depois da confirmação. */
 const PENDING_KEY = "shopconect:nova-loja";
-type Pending = { name: string; slug: string; plan: string; setup?: boolean };
+type Pending = { name: string; slug: string; plan: string; setup?: boolean; document?: string };
 
 type SlugState = "idle" | "checking" | "free" | "taken" | "invalid";
 type Done =
@@ -54,6 +55,7 @@ export function CreateStore() {
   const [slugTouched, setSlugTouched] = useState(false);
   const [slugState, setSlugState] = useState<SlugState>("idle");
   const [setup, setSetup] = useState(false);
+  const [taxId, setTaxId] = useState("");
 
   const [sessionEmail, setSessionEmail] = useState<string | null>(null);
   const [mode, setMode] = useState<"new" | "login">("new");
@@ -82,6 +84,7 @@ export function CreateStore() {
         setSlugTouched(true);
         setPlan(saved.plan);
         setSetup(saved.setup === true);
+        setTaxId(saved.document ?? "");
       }
     } catch {
       localStorage.removeItem(PENDING_KEY);
@@ -124,6 +127,7 @@ export function CreateStore() {
       p_slug: slug,
       p_plan: plan,
       p_setup: wantsSetup,
+      p_document: onlyDigits(taxId),
     });
     if (rpcError) throw new Error(rpcError.message);
     localStorage.removeItem(PENDING_KEY);
@@ -139,6 +143,7 @@ export function CreateStore() {
     const slugProblem = validateSlug(slug);
     if (slugProblem) return setError(slugProblem);
     if (slugState === "taken") return setError("Esse endereço já está em uso. Escolha outro.");
+    if (!documentKind(taxId)) return setError("Informe um CPF ou CNPJ válido.");
 
     setSaving(true);
     try {
@@ -159,7 +164,7 @@ export function CreateStore() {
           if (password !== confirmation) throw new Error("As senhas não coincidem.");
           localStorage.setItem(
             PENDING_KEY,
-            JSON.stringify({ name: name.trim(), slug, plan, setup: wantsSetup }),
+            JSON.stringify({ name: name.trim(), slug, plan, setup: wantsSetup, document: taxId }),
           );
           const { data, error: signUpError } = await sb.auth.signUp({
             email: cleanEmail,
@@ -318,6 +323,22 @@ export function CreateStore() {
               <span className="shrink-0 text-sm text-slate-500">.shopconect.com.br</span>
             </div>
             <SlugHint state={slugState} slug={slug} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="store-document">CPF ou CNPJ</Label>
+            <Input
+              id="store-document"
+              inputMode="numeric"
+              autoComplete="off"
+              value={taxId}
+              onChange={(e) => setTaxId(formatDocument(e.target.value))}
+              placeholder="000.000.000-00 ou 00.000.000/0000-00"
+            />
+            <p className="text-xs text-slate-500">
+              {taxId && !documentKind(taxId) && onlyDigits(taxId).length >= 11
+                ? "Confira os números: esse documento não é válido."
+                : "De quem paga a Shopconect. Pessoa física (CPF) ou empresa (CNPJ)."}
+            </p>
           </div>
         </fieldset>
 

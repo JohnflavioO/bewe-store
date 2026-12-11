@@ -24,11 +24,17 @@ export const DESCRIPTOR = "SHOPCONECT";
 export const SETUP_PREFIX = "SC-SETUP-";
 export const setupOrderCode = (storeId: string) => `${SETUP_PREFIX}${storeId}`;
 
-export type Customer = { name: string; email: string | null };
+export type Customer = { name: string; email: string | null; document?: string | null };
 
 const customer = (storeId: string, c: Customer) => ({
   name: c.name.slice(0, 64),
   ...(c.email ? { email: c.email.slice(0, 64) } : {}),
+  // CPF (pessoa física) ou CNPJ (empresa): a página da Stone já abre preenchida.
+  ...(c.document && /^(\d{11}|\d{14})$/.test(c.document)
+    ? c.document.length === 11
+      ? { document: c.document, document_type: "CPF", type: "individual" }
+      : { document: c.document, document_type: "CNPJ", type: "company" }
+    : {}),
   // Liga o pagamento à loja: volta em customer.code.
   code: storeId,
 });
@@ -123,8 +129,8 @@ export function buildSetupLink(input: {
       statement_descriptor: DESCRIPTOR,
       credit_card_settings: {
         operation_type: "auth_and_capture",
-        // Até 3x sem juros: o total é o mesmo em qualquer parcela.
-        installments: [1, 2, 3].map((number) => ({ number, total: input.cents })),
+        // Até 2x sem juros: o total é o mesmo em qualquer parcela.
+        installments: [1, 2].map((number) => ({ number, total: input.cents })),
       },
     },
     cart_settings: {

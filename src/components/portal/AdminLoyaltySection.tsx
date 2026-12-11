@@ -22,11 +22,13 @@ import {
   discountForPoints,
   parseLoyaltySettings,
   LEDGER_LABEL,
-  LOYALTY_NAME,
+  loyaltyNameFor,
   pointsForAmount,
   type LoyaltySettings,
 } from "@/lib/loyalty";
 import { toCsv } from "@/lib/csv";
+import { BEWE_STORE_ID } from "@/lib/currentStore";
+import { useMyStorePlan } from "@/lib/myStorePlan";
 
 type Stats = {
   customers: number;
@@ -118,6 +120,9 @@ const orderCode = (id: string | null) => (id ? id.slice(0, 8).toUpperCase() : "�
 
 export function AdminLoyaltySection() {
   const [tab, setTab] = useState<Tab>("overview");
+  const plan = useMyStorePlan();
+  // Sem a atualização do banco (null) o painel é o da Bewê, como antes.
+  const name = loyaltyNameFor(plan.data === null ? BEWE_STORE_ID : plan.data?.store_id);
   const overview = useQuery({
     queryKey: ["admin", "loyalty"],
     queryFn: () => api<Overview>("GET"),
@@ -136,7 +141,7 @@ export function AdminLoyaltySection() {
         <p className="text-xs font-semibold uppercase tracking-[.18em] text-brand-light">
           Fidelidade do cliente final
         </p>
-        <h2 className="mt-2 text-2xl font-semibold tracking-tight">{LOYALTY_NAME}</h2>
+        <h2 className="mt-2 text-2xl font-semibold tracking-tight">{name}</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-white/65">
           Cada compra paga vira pontos, e os pontos viram desconto na próxima compra. Aqui você
           acompanha quem tem pontos, de onde veio cada movimento e ajusta as regras.
@@ -162,7 +167,7 @@ export function AdminLoyaltySection() {
         </div>
       ) : overview.isPending ? (
         <div className="rounded-xl border bg-card p-8 text-sm text-muted-foreground">
-          Carregando {LOYALTY_NAME}…
+          Carregando {name}…
         </div>
       ) : tab === "overview" ? (
         <OverviewTab data={overview.data} onOpen={setTab} />

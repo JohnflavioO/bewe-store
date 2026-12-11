@@ -898,12 +898,12 @@ describe("Venda+, templates e exclusão de loja", () => {
     await as(OTHER, "update public.store_subscriptions set plan_id = $1 where store_id = $2", [mais.id, store]);
     await as(DONO, "select public.set_my_store_template('moderno')");
     expect(await as("anon", "select templates, loyalty, template from public.store_features($1)", [store])).toEqual([
-      { templates: true, loyalty: false, template: "moderno" },
+      { templates: true, loyalty: true, template: "moderno" },
     ]);
     // Voltou ao plano básico: a escolha fica guardada, mas a vitrine usa o padrão.
     await as(OTHER, "update public.store_subscriptions set plan_id = $1 where store_id = $2", [basico.id, store]);
-    expect(await as("anon", "select template from public.store_features($1)", [store])).toEqual([
-      { template: "classico" },
+    expect(await as("anon", "select template, loyalty from public.store_features($1)", [store])).toEqual([
+      { template: "classico", loyalty: false },
     ]);
     expect(await as("anon", "select loyalty from public.store_features($1)", [BEWE])).toEqual([{ loyalty: true }]);
     await expect(as(DONO, "update public.stores set template = 'minimalista' returning id")).resolves.toEqual([]);
@@ -927,5 +927,180 @@ describe("Venda+, templates e exclusão de loja", () => {
     await as(OTHER, "select public.platform_delete_store($1, 'loja-template')", [store]);
     expect(await as(OTHER, "select id from public.stores where id = $1", [store])).toEqual([]);
     expect(await as(OTHER, "select store_id from public.store_subscriptions where store_id = $1", [store])).toEqual([]);
+  });
+});
+
+describe("Clube de pontos por loja", () => {
+  const BEWE = "00000000-0000-4000-8000-000000000001";
+  const DONO_A = "15151515-1515-4151-8151-151515151515";
+  const DONO_B = "16161616-1616-4161-8161-161616161616";
+  const COMPRADOR = "17171717-1717-4171-8171-171717171717";
+  const ESTRANHO = "18181818-1818-4181-8181-181818181818";
+  let lojaA: string; // plano com Clube (Venda+)
+  let lojaB: string; // plano sem Clube
+  let charge = 0;
+
+  async function paidOrder(owner: string, price: number) {
+    const product = await saveProduct(owner, `Produto ${owner.slice(0, 4)} ${price} ${charge}`, price);
+    await as(owner, "select public.set_product_stock($1, 5, true)", [product]);
+    const order = (await one<{ id: string }>("select public.create_order($1, gen_random_uuid(), $2::jsonb) as id", [
+      COMPRADOR,
+      JSON.stringify([{ product_id: product, qty: 1 }]),
+    ]))!.id;
+    charge += 1;
+    await one("select public.apply_payment_status($1, 'infinitepay', $2, 'paid', $2, $3)", [
+      order,
+      `clube-${charge}`,
+      price,
+    ]);
+    return order;
+  }
+  async function openOrder(owner: string, price: number) {
+    const product = await saveProduct(owner, `Aberto ${owner.slice(0, 4)} ${price} ${charge}`, price);
+    await as(owner, "select public.set_product_stock($1, 5, true)", [product]);
+    charge += 1;
+    return (await one<{ id: string }>("select public.create_order($1, gen_random_uuid(), $2::jsonb) as id", [
+      COMPRADOR,
+      JSON.stringify([{ product_id: product, qty: 1 }]),
+    ]))!.id;
+  }
+  const balance = async (store: string) =>
+    (await one<{ available: number; pending: number }>(
+      "select available, pending from public.loyalty_balance($1, $2)",
+      [COMPRADOR, store],
+    ))!;
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values
+      ('${DONO_A}', 'clube-a@x.test'), ('${DONO_B}', 'clube-b@x.test'),
+      ('${COMPRADOR}', 'comprador@x.test'), ('${ESTRANHO}', 'estranho@x.test')`);
+    const [mais] = (await as<{ id: string }>(
+      OTHER,
+      "insert into public.plans (name, price_monthly, max_products, allow_loyalty) values ('Venda+ Clube', 99.9, 150, true) returning id",
+    )) as [{ id: string }];
+    const [basico] = (await as<{ id: string }>(
+      OTHER,
+      "insert into public.plans (name, price_monthly, max_products) values ('Essencial Clube', 59.9, 50) returning id",
+    )) as [{ id: string }];
+    lojaA = (await as<{ id: string }>(DONO_A, "select public.create_my_store('Loja Clube A', 'loja-clube-a', $1) as id", [
+      mais.id,
+    ]))[0]!.id;
+    lojaB = (await as<{ id: string }>(DONO_B, "select public.create_my_store('Loja Clube B', 'loja-clube-b', $1) as id", [
+      basico.id,
+    ]))[0]!.id;
+  });
+
+  it("regras por loja: a Bewê mantém a linha dela; loja nova começa com o Clube desligado", async () => {
+    expect(await one("select store_id, id from public.loyalty_settings where id")).toEqual({ store_id: BEWE, id: true });
+    expect(await one("select store_id, enabled from public.loyalty_store_settings($1)", [lojaA])).toEqual({
+      store_id: lojaA,
+      enabled: false,
+    });
+    expect(await as("anon", "select public.store_has_loyalty($1) as a, public.store_has_loyalty($2) as b", [lojaA, lojaB])).toEqual([
+      { a: true, b: false },
+    ]);
+    // Clube desligado: pedido pago não gera pontos e não há cotação.
+    const order = await paidOrder(DONO_A, 40);
+    expect(await one("select count(*)::int as n from public.loyalty_points_ledger where order_id = $1", [order])).toEqual({ n: 0 });
+    expect(await one("select eligible from public.loyalty_max_redeem($1, 100, $2)", [COMPRADOR, lojaA])).toEqual({
+      eligible: false,
+    });
+    // Ninguém de fora do servidor lê ou grava as regras.
+    await expect(as(DONO_A, "select * from public.loyalty_settings")).rejects.toThrow(/permission denied/);
+    await expect(as(DONO_A, "select * from public.loyalty_store_settings($1)", [lojaA])).rejects.toThrow(
+      /permission denied/,
+    );
+  });
+
+  it("pontos ganhos numa loja só aparecem e só valem nela", async () => {
+    await db.query("insert into public.loyalty_settings (store_id, enabled, points_per_real) values ($1, true, 2), ($2, true, 5)", [
+      lojaA,
+      lojaB,
+    ]);
+    const a = await paidOrder(DONO_A, 100);
+    const b = await paidOrder(DONO_B, 100); // plano sem Clube: nada, mesmo com regras ligadas
+    const bewe = await paidOrder(ADMIN, 50);
+    const earned = await db.query<{ order_id: string; store_id: string; points: number }>(
+      "select order_id, store_id, points from public.loyalty_points_ledger where kind = 'earn' and order_id = any($1::uuid[])",
+      [[a, b, bewe]],
+    );
+    expect(earned.rows.sort((x, y) => x.points - y.points)).toEqual([
+      { order_id: bewe, store_id: BEWE, points: 50 },
+      { order_id: a, store_id: lojaA, points: 200 },
+    ]);
+    expect(await balance(lojaA)).toEqual({ available: 0, pending: 200 });
+    expect(await balance(BEWE)).toEqual({ available: 0, pending: 50 });
+    expect(await balance(lojaB)).toEqual({ available: 0, pending: 0 });
+
+    // Painel de cada loja vê só os clientes e números dela.
+    expect(await db.query("select user_id, earned::int from public.loyalty_customers_summary($1)", [lojaA])).toMatchObject({
+      rows: [{ user_id: COMPRADOR, earned: 200 }],
+    });
+    expect((await db.query("select user_id from public.loyalty_customers_summary($1)", [lojaB])).rows).toEqual([]);
+    expect(await one("select issued::int from public.loyalty_program_stats($1)", [lojaA])).toEqual({ issued: 200 });
+    expect(
+      (await db.query<{ user_id: string }>("select user_id from public.loyalty_customers_summary($1)", [BEWE])).rows.some(
+        (r) => r.user_id === COMPRADOR,
+      ),
+    ).toBe(true);
+  });
+
+  it("resgate usa só os pontos da loja do pedido", async () => {
+    await db.query(
+      "update public.loyalty_points_ledger set available_at = now() - interval '1 minute' where user_id = $1 and kind = 'earn'",
+      [COMPRADOR],
+    );
+    // Na Bewê o comprador tem só 50 (abaixo do mínimo de 100): os 200 da loja A não entram.
+    const bewe = await openOrder(ADMIN, 150);
+    await expect(one("select * from public.apply_loyalty_redemption($1, $2, 200)", [bewe, COMPRADOR])).rejects.toThrow(
+      /LOY_BELOW_MINIMUM/,
+    );
+    expect(await one("select max_points from public.loyalty_max_redeem($1, 150, $2)", [COMPRADOR, BEWE])).toEqual({
+      max_points: 0,
+    });
+    // Na loja A, usa os 200.
+    const a = await openOrder(DONO_A, 150);
+    expect(await one("select * from public.apply_loyalty_redemption($1, $2, 200)", [a, COMPRADOR])).toEqual({
+      points_used: 200,
+      discount: "2.00",
+    });
+    expect(await one("select store_id from public.loyalty_points_ledger where order_id = $1 and kind = 'redeem'", [a])).toEqual({
+      store_id: lojaA,
+    });
+    expect(await balance(lojaA)).toEqual({ available: 0, pending: 0 });
+    expect(await balance(BEWE)).toEqual({ available: 50, pending: 0 });
+    // Loja sem Clube no plano não aceita resgate.
+    const b = await openOrder(DONO_B, 150);
+    await expect(one("select * from public.apply_loyalty_redemption($1, $2, 100)", [b, COMPRADOR])).rejects.toThrow(
+      /LOY_DISABLED/,
+    );
+    // Pedido cancelado devolve os pontos para a loja de origem.
+    await db.query("update public.orders set status = 'cancelled' where id = $1", [a]);
+    expect(await balance(lojaA)).toEqual({ available: 200, pending: 0 });
+  });
+
+  it("ajuste manual e vencimento ficam na loja certa", async () => {
+    await expect(
+      one("select * from public.admin_adjust_loyalty_points($1, 10, 'bônus', $2, $3)", [ESTRANHO, DONO_A, lojaA]),
+    ).rejects.toThrow(/LOY_CUSTOMER_NOT_FOUND/);
+    expect(
+      await one("select store_id, points from public.admin_adjust_loyalty_points($1, 30, 'bônus', $2, $3)", [
+        COMPRADOR,
+        DONO_A,
+        lojaA,
+      ]),
+    ).toEqual({ store_id: lojaA, points: 30 });
+    expect(await balance(lojaA)).toEqual({ available: 230, pending: 0 });
+    expect(await balance(BEWE)).toEqual({ available: 50, pending: 0 });
+
+    await db.query("update public.loyalty_points_ledger set expires_at = now() - interval '1 second' where user_id = $1 and store_id = $2 and remaining > 0", [
+      COMPRADOR,
+      lojaA,
+    ]);
+    expect(await balance(lojaA)).toEqual({ available: 0, pending: 0 });
+    expect(await one("select store_id, sum(points)::int as pts from public.loyalty_points_ledger where user_id = $1 and kind = 'expire' group by store_id", [
+      COMPRADOR,
+    ])).toEqual({ store_id: lojaA, pts: -230 });
+    expect(await balance(BEWE)).toEqual({ available: 50, pending: 0 });
   });
 });

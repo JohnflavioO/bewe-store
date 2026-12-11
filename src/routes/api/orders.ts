@@ -187,7 +187,7 @@ export const Route = createFileRoute("/api/orders")({
             { status: 400 },
           );
         }
-        // Bewê Pontos: o banco valida saldo, limite e elegibilidade e distribui o desconto nos itens.
+        // Clube de pontos (da loja do pedido): o banco valida saldo, limite e elegibilidade e distribui o desconto nos itens.
         // Idempotente: numa nova tentativa com a mesma chave, devolve o que já foi aplicado.
         const loyaltyPoints =
           Number.isInteger(body?.loyalty_points) &&

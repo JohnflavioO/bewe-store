@@ -100,6 +100,16 @@ export const Route = createFileRoute("/api/central/cobranca")({
             if (invalid) return reply({ error: invalid }, 400);
             // Testa a chave antes de salvar (lista um cliente, sem mudar nada na Stone).
             await createPagarmeClient(key)("/customers?size=1");
+            // Teste e produção têm planos separados na Stone: ao trocar de ambiente, os planos
+            // precisam ser publicados de novo.
+            const previous = await getSecret(db, "pagarme_secret_key");
+            if (!previous || isTestKey(previous) !== isTestKey(key)) {
+              const cleared = await db
+                .from("plans")
+                .update({ pagarme_plan_id: null })
+                .not("pagarme_plan_id", "is", null);
+              if (cleared.error) throw new Error(cleared.error.message);
+            }
             await setSecret(db, "pagarme_secret_key", key);
             if (!(await getSecret(db, "pagarme_webhook_secret")))
               await setSecret(db, "pagarme_webhook_secret", randomSecret());

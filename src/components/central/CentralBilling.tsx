@@ -109,7 +109,7 @@ export function CentralBilling() {
                     <span
                       className={`size-2 rounded-full ${s?.configured ? "bg-emerald-500" : "bg-slate-300"}`}
                     />
-                    {s?.configured ? (s.testMode ? "Ativo · teste" : "Ativo") : "Inativo"}
+                    {s?.configured ? (s.testMode ? "Ativo · teste" : "Ativo · produção") : "Inativo"}
                   </span>
                 )}
               </div>

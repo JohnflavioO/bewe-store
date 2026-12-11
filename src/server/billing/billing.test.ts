@@ -107,8 +107,9 @@ describe("cobrança Shopconect", () => {
       planName: "Essencial",
       pagarmePlanId: "plan_1",
       startInDays: 10,
+      now: new Date("2026-12-11T15:00:00Z"),
     });
-    expect(sub.cart_settings.recurrences).toEqual([{ plan_id: "plan_1", start_in: 10 }]);
+    expect(sub.cart_settings.recurrences).toEqual([{ plan_id: "plan_1", start_at: "2026-12-21" }]);
     expect(sub.customer_settings.customer.code).toBe(STORE);
     const setup = buildSetupLink({ ...common, cents: 14900 });
     expect(setup.order_code).toBe(setupOrderCode(STORE));

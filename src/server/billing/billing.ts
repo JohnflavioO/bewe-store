@@ -59,12 +59,19 @@ export function buildPlanPayload(
   };
 }
 
+/** Data (AAAA-MM-DD, horário de Brasília) daqui a `days` dias. */
+export function dateInDays(days: number, now: Date = new Date()): string {
+  const d = new Date(now.getTime() + days * 86_400_000);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(d);
+}
+
 export function buildSubscriptionLink(input: {
   storeId: string;
   storeName: string;
   planName: string;
   pagarmePlanId: string;
   startInDays: number;
+  now?: Date;
   customer: Customer;
   successUrl: string;
   logoUrl: string;
@@ -80,9 +87,14 @@ export function buildSubscriptionLink(input: {
       statement_descriptor: DESCRIPTOR,
       credit_card_settings: { operation_type: "auth_and_capture" },
     },
-    // Quem ainda está no teste grátis só paga quando o teste acaba.
+    // Quem ainda está no teste grátis só paga quando o teste acaba: data exata (start_at),
+    // porque o start_in (dias) apareceu como cobrança imediata na página da Stone.
     cart_settings: {
-      recurrences: [{ plan_id: input.pagarmePlanId, start_in: Math.max(1, input.startInDays) }],
+      recurrences: [
+        input.startInDays > 0
+          ? { plan_id: input.pagarmePlanId, start_at: dateInDays(input.startInDays, input.now) }
+          : { plan_id: input.pagarmePlanId, start_in: 1 },
+      ],
     },
     customer_settings: { customer: customer(input.storeId, input.customer) },
     layout_settings: { primary_color: "#0b1220", image_url: input.logoUrl },

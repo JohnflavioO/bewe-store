@@ -23,3 +23,10 @@ export async function openShopconectPayment(action: "setup" | "subscribe") {
   const { url } = await billingFetch<{ url: string }>("/api/cobranca", { action });
   window.location.assign(url);
 }
+
+/** Pede ao servidor para conferir na Stone se a implantação ou a assinatura já foram pagas. */
+export async function syncShopconectPayment() {
+  return billingFetch<{ setup: string | null; subscription: string | null }>("/api/cobranca", {
+    action: "sync",
+  });
+}

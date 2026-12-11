@@ -4,7 +4,7 @@ import { CreditCard, Headset, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMyStorePlan, daysUntil } from "@/lib/myStorePlan";
 import { brl, SUBSCRIPTION } from "@/lib/plans";
-import { openShopconectPayment } from "@/lib/billingApi";
+import { openShopconectPayment, syncShopconectPayment } from "@/lib/billingApi";
 
 const date = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 
@@ -12,6 +12,15 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 export function MyPlanCard() {
   const { data: plan, refetch } = useMyStorePlan();
   const [paying, setPaying] = useState<"setup" | "subscribe" | null>(null);
+  const pendingSetup = plan?.setup_fee_status === "pending";
+
+  // Implantação ainda a pagar: confere uma vez na Stone (pode ter sido paga em outra aba).
+  useEffect(() => {
+    if (!pendingSetup || new URLSearchParams(window.location.search).has("pagamento")) return;
+    void syncShopconectPayment()
+      .then((r) => (r.setup || r.subscription ? refetch() : null))
+      .catch(() => null);
+  }, [pendingSetup, refetch]);
 
   // Volta do pagamento da Stone (?pagamento=...): avisa e atualiza a situação.
   useEffect(() => {
@@ -26,8 +35,10 @@ export function MyPlanCard() {
     params.delete("pagamento");
     const query = params.toString();
     window.history.replaceState(null, "", window.location.pathname + (query ? `?${query}` : ""));
-    const timer = setTimeout(() => void refetch(), 4000);
-    return () => clearTimeout(timer);
+    // Confere direto na Stone (não depende só do aviso automático).
+    void syncShopconectPayment()
+      .catch(() => null)
+      .then(() => refetch());
   }, [refetch]);
 
   if (!plan || !plan.subscription_status) return null;

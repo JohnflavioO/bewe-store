@@ -34,9 +34,16 @@ describe("cobrança Shopconect", () => {
         { storeId: STORE, cents: 14900 },
       ),
     ).toBe(false);
+    // O formulário da Stone pode recriar o cliente: vale o código do pedido.
     expect(
       verifySetupOrder(
         { ...paidOrder, customer: { code: "outra" } },
+        { storeId: STORE, cents: 14900 },
+      ),
+    ).toBe(true);
+    expect(
+      verifySetupOrder(
+        { ...paidOrder, code: "SC-SETUP-outra-loja" },
         { storeId: STORE, cents: 14900 },
       ),
     ).toBe(false);
@@ -172,5 +179,41 @@ describe("cliente da Stone", () => {
       createPagarmeClient("sk_live1234567890abcdef", fake)("/paymentlinks"),
     ).rejects.toBeInstanceOf(PagarmeError);
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe("conferência direta na Stone", () => {
+  it("acha a implantação paga pelo código do pedido e marca como paga", async () => {
+    const { syncStore } = await import("./billing");
+    const updates: unknown[] = [];
+    const row = {
+      setup_fee_status: "pending",
+      setup_fee_amount: 149,
+      pagarme_subscription_id: "sub_x",
+    };
+    const chain = (result: unknown) => {
+      const q: Record<string, unknown> = {};
+      q["eq"] = () => q;
+      q["maybeSingle"] = async () => ({ data: result, error: null });
+      q["then"] = (ok: (v: unknown) => unknown) => ok({ error: null });
+      return q;
+    };
+    const db = {
+      from: () => ({
+        select: () => chain(row),
+        update: (v: unknown) => {
+          updates.push(v);
+          return chain(null);
+        },
+      }),
+    } as unknown as SupabaseClient;
+    const paths: string[] = [];
+    const api = (async (path: string) => {
+      paths.push(path);
+      return { data: [{ ...paidOrder, id: "or_123" }] };
+    }) as never;
+    expect(await syncStore(db, [api], STORE)).toEqual({ setup: "paid", subscription: null });
+    expect(paths[0]).toBe(`/orders?code=${encodeURIComponent(setupOrderCode(STORE))}&size=10`);
+    expect(updates[0]).toMatchObject({ setup_fee_status: "paid", setup_order_id: "or_123" });
   });
 });

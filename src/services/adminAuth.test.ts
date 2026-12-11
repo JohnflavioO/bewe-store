@@ -33,6 +33,20 @@ describe("Supabase login (cliente e administrador)", () => {
     expect(auth.signOut).toHaveBeenCalled();
   });
 
+  it("conta de outra loja não entra pelo endereço desta loja", async () => {
+    auth.signInWithPassword.mockResolvedValue({ error: null });
+    rpc.mockImplementation(async (name: string) => ({
+      data: name === "my_admin_store_id" ? "loja-a" : "00000000-0000-4000-8000-000000000001",
+      error: null,
+    }));
+    const { loginAdmin } = await import("./adminAuth");
+    await expect(loginAdmin("a@example.test", "pw")).rejects.toMatchObject({
+      status: 403,
+      message: "Esta conta administra outra loja. Entre pelo endereço da sua loja.",
+    });
+    expect(auth.signOut).toHaveBeenCalled();
+  });
+
   it("senha errada retorna 401 sem expor a mensagem do servidor", async () => {
     auth.signInWithPassword.mockResolvedValue({ error: { message: "sensitive-detail" } });
     const { loginAdmin } = await import("./adminAuth");

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { authRedirectBase } from "@/lib/authRedirect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Mail, Save, UserRound } from "lucide-react";
 import { toast } from "sonner";
@@ -94,7 +95,7 @@ export function AccountSettings({ portal }: { portal: "admin" }) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(next)) throw new Error("Informe um e-mail válido.");
       const { error } = await getSupabase().auth.updateUser(
         { email: next },
-        { emailRedirectTo: `${window.location.origin}/${portal}/conta` },
+        { emailRedirectTo: `${await authRedirectBase()}/${portal}/conta` },
       );
       if (error)
         throw new Error(

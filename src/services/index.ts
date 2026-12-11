@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api";
+import { authRedirectBase } from "@/lib/authRedirect";
 import { currentStoreId } from "@/lib/currentStore";
 import { getSupabase } from "@/lib/supabase";
 import { isValidCnpj, isValidCpf, onlyDigits, UFS } from "@/lib/br-docs";
@@ -58,7 +59,7 @@ export const authService = {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail) throw new ApiError("Informe o e-mail cadastrado.", 400);
     const { error } = await getSupabase().auth.resetPasswordForEmail(cleanEmail, {
-      redirectTo: `${window.location.origin}/redefinir-senha`,
+      redirectTo: `${await authRedirectBase()}/redefinir-senha`,
     });
     if (error)
       throw new ApiError(
@@ -136,6 +137,7 @@ export const authService = {
       password,
       options: {
         data: metadata,
+        emailRedirectTo: `${await authRedirectBase()}/entrar`,
       },
     });
 

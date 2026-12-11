@@ -105,7 +105,13 @@ describe("cobrança Shopconect", () => {
     expect(sub.customer_settings.customer.code).toBe(STORE);
     const setup = buildSetupLink({ ...common, cents: 14900 });
     expect(setup.order_code).toBe(setupOrderCode(STORE));
-    expect(setup.cart_settings.items[0]?.amount).toBe(14900);
+    expect(setup.cart_settings.items[0]).toMatchObject({ amount: 14900, default_quantity: 1 });
+    expect(setup.order_code.length).toBeLessThanOrEqual(52);
+    expect(setup.payment_settings.credit_card_settings.installments).toEqual([
+      { number: 1, total: 14900 },
+      { number: 2, total: 14900 },
+      { number: 3, total: 14900 },
+    ]);
   });
 
   it("aviso do Tendidesk (mesma conta Stone) é ignorado sem tocar no banco", async () => {

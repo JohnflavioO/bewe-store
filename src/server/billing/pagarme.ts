@@ -48,16 +48,20 @@ function describeError(payload: unknown, status: number): string {
   return [message, errors].filter(Boolean).join(" · ") || `Erro ${status} da Stone.`;
 }
 
+/** Ambiente de testes da Stone: com chave sk_test_, os links de pagamento ficam aqui. */
+const SANDBOX = "https://sdx-api.pagar.me/core/v5";
+
 export function createPagarmeClient(
   secretKey: string,
   fetchImpl: typeof fetch = fetch,
 ): PagarmeRequest {
   const authorization = `Basic ${btoa(`${secretKey}:`)}`;
-  return async <T>(
+  const call = async (
+    base: string,
     path: string,
-    init: { method?: string; body?: unknown; timeoutMs?: number } = {},
+    init: { method?: string; body?: unknown; timeoutMs?: number },
   ) => {
-    const response = await fetchImpl(`${BASE}${path}`, {
+    const response = await fetchImpl(`${base}${path}`, {
       method: init.method ?? "GET",
       headers: {
         authorization,
@@ -68,6 +72,16 @@ export function createPagarmeClient(
       signal: AbortSignal.timeout(init.timeoutMs ?? 20_000),
     });
     const payload: unknown = await response.json().catch(() => null);
+    return { response, payload };
+  };
+  return async <T>(
+    path: string,
+    init: { method?: string; body?: unknown; timeoutMs?: number } = {},
+  ) => {
+    let { response, payload } = await call(BASE, path, init);
+    // Chave de teste recusada no endereço principal (ex.: links de pagamento): tenta o de testes.
+    if (isTestKey(secretKey) && (response.status === 401 || response.status === 404))
+      ({ response, payload } = await call(SANDBOX, path, init));
     if (!response.ok)
       throw new PagarmeError(describeError(payload, response.status), response.status);
     return payload as T;

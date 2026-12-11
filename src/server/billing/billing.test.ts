@@ -133,3 +133,38 @@ describe("cobrança Shopconect", () => {
     expect(validateSecretKey("sk_test_123456789012345")).toBeNull();
   });
 });
+
+describe("cliente da Stone", () => {
+  it("chave de teste recusada no endereço principal tenta o ambiente de testes", async () => {
+    const { createPagarmeClient } = await import("./pagarme");
+    const calls: string[] = [];
+    const fake = (async (url: string) => {
+      calls.push(url);
+      return url.includes("sdx-api")
+        ? new Response(JSON.stringify({ id: "pl_1", url: "https://link" }), { status: 200 })
+        : new Response(JSON.stringify({ message: "Unauthorized" }), { status: 401 });
+    }) as unknown as typeof fetch;
+    const out = await createPagarmeClient("sk_test_1234567890abcdef", fake)<{ id: string }>(
+      "/paymentlinks",
+      { method: "POST", body: {} },
+    );
+    expect(out.id).toBe("pl_1");
+    expect(calls).toEqual([
+      "https://api.pagar.me/core/v5/paymentlinks",
+      "https://sdx-api.pagar.me/core/v5/paymentlinks",
+    ]);
+  });
+
+  it("chave de produção não tenta o ambiente de testes", async () => {
+    const { createPagarmeClient, PagarmeError } = await import("./pagarme");
+    const calls: string[] = [];
+    const fake = (async (url: string) => {
+      calls.push(url);
+      return new Response("{}", { status: 401 });
+    }) as unknown as typeof fetch;
+    await expect(
+      createPagarmeClient("sk_live1234567890abcdef", fake)("/paymentlinks"),
+    ).rejects.toBeInstanceOf(PagarmeError);
+    expect(calls).toHaveLength(1);
+  });
+});

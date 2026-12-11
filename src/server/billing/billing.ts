@@ -207,7 +207,10 @@ export function readSubscription(sub: unknown): Snapshot {
   const c = isRecord(s["customer"]) ? s["customer"] : {};
   const card = isRecord(s["card"]) ? s["card"] : {};
   const cycle = isRecord(s["current_cycle"]) ? s["current_cycle"] : {};
-  const code = str(c["code"]);
+  // O link de pagamento grava o id da loja no código da assinatura; o cliente pode ter sido
+  // recriado pelo formulário da Stone sem o nosso código.
+  const subCode = str(s["code"]);
+  const code = subCode && UUID_RE.test(subCode) ? subCode : str(c["code"]);
   const last = str(card["last_four_digits"]);
   return {
     id: String(s["id"] ?? ""),
@@ -252,7 +255,14 @@ const SUBSCRIPTION_EVENTS = [
 
 type Outcome = { status: number; body: Json };
 
-async function syncSubscription(db: Db, api: PagarmeRequest, subscriptionId: string, type: string) {
+async function syncSubscription(
+  db: Db,
+  api: PagarmeRequest,
+  subscriptionId: string,
+  type: string,
+  /** Loja já identificada pela busca (código da assinatura ou do cliente). */
+  storeHint?: string,
+) {
   const snap = readSubscription(await api(`/subscriptions/${encodeURIComponent(subscriptionId)}`));
   // Só assinaturas de planos da Shopconect (a conta é a mesma do Tendidesk).
   const plan = snap.planId
@@ -266,7 +276,7 @@ async function syncSubscription(db: Db, api: PagarmeRequest, subscriptionId: str
     .select("store_id")
     .eq("pagarme_subscription_id", snap.id)
     .maybeSingle();
-  const storeId = (known.data?.store_id as string | undefined) ?? snap.storeId;
+  const storeId = (known.data?.store_id as string | undefined) ?? snap.storeId ?? storeHint ?? null;
   if (!storeId) return { storeId: null, reason: "without_store" };
   const current = await db
     .from("store_subscriptions")
@@ -463,31 +473,50 @@ export async function syncStore(
   }
 
   if (!row.data.pagarme_subscription_id) {
-    for (const api of apis) {
-      const customers = listOf(
-        await api<Listed>(`/customers?code=${encodeURIComponent(storeId)}&size=10`).catch(
-          () => null,
-        ),
-      );
-      const subs: Json[] = [];
-      for (const c of customers) {
-        const id = str(c["id"]);
-        if (!id) continue;
-        subs.push(
-          ...listOf(
-            await api<Listed>(`/subscriptions?customer_id=${encodeURIComponent(id)}&size=10`).catch(
-              () => null,
-            ),
-          ),
+    for (const [i, api] of apis.entries()) {
+      const env = i === 0 ? "principal" : "testes";
+      const get = (path: string) => api<Listed>(path).then(listOf);
+      const found = new Map<string, Json>();
+      try {
+        for (const x of await get(`/subscriptions?code=${encodeURIComponent(storeId)}&size=10`))
+          found.set(String(x["id"]), x);
+        for (const c of await get(`/customers?code=${encodeURIComponent(storeId)}&size=10`)) {
+          const id = str(c["id"]);
+          if (!id) continue;
+          for (const x of await get(`/subscriptions?customer_id=${encodeURIComponent(id)}&size=10`))
+            found.set(String(x["id"]), x);
+        }
+        // Último recurso: assinaturas recentes com o id da loja no código.
+        if (!found.size)
+          for (const x of await get("/subscriptions?size=30"))
+            if (readSubscription(x).storeId === storeId) found.set(String(x["id"]), x);
+        notes.push(`Stone (${env}): ${found.size} assinatura(s) da loja.`);
+        if (!found.size) {
+          const recent = await get("/subscriptions?size=5");
+          notes.push(
+            `Stone (${env}): assinaturas recentes: ${
+              recent
+                .map((x) => {
+                  const c = isRecord(x["customer"]) ? x["customer"] : {};
+                  return `${String(x["id"])} · código ${String(x["code"] ?? "-")} · cliente ${String(c["code"] ?? "-")} · ${String(x["status"])}`;
+                })
+                .join("; ") || "nenhuma"
+            }.`,
+          );
+        }
+      } catch (e) {
+        notes.push(
+          `Stone (${env}): erro ao consultar assinaturas: ${e instanceof Error ? e.message : String(e)}`,
         );
       }
-      const latest = subs
+      const latest = [...found.values()]
         .filter((x) => x["status"] !== "canceled" && str(x["id"])?.startsWith("sub_"))
-        .sort((a, b) =>
-          String(b["created_at"] ?? "").localeCompare(String(a["created_at"] ?? "")),
+        .sort((x, y) =>
+          String(y["created_at"] ?? "").localeCompare(String(x["created_at"] ?? "")),
         )[0];
       if (latest) {
-        const result = await syncSubscription(db, api, String(latest["id"]), "sync");
+        const result = await syncSubscription(db, api, String(latest["id"]), "sync", storeId);
+        notes.push(`Assinatura ${String(latest["id"])}: ${result.reason ?? "registrada"}.`);
         if (result.reason === null) subscription = "synced";
         break;
       }

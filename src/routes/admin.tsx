@@ -1,20 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { PortalLayout } from "@/components/portal/PortalLayout";
 import { portals } from "@/components/portal/portals";
 import { AdminGate } from "@/components/portal/AdminGate";
+import { currentHost } from "@/lib/currentStore";
+import { PLATFORM_ORIGIN, panelMovesToPlatform } from "@/lib/platformHost";
 
+/** Painel da loja. Funciona na Shopconect; no site de uma loja, leva para lá. */
 export const Route = createFileRoute("/admin")({
+  loader: ({ location }) => {
+    if (panelMovesToPlatform(currentHost() ?? ""))
+      throw redirect({ href: `${PLATFORM_ORIGIN}${location.pathname}` });
+  },
   head: () => ({
     meta: [
-      { title: "Central Administrativa | Bewê" },
-      { name: "description", content: "Central Administrativa da Bewê Acessórios." },
-      { property: "og:title", content: "Central Administrativa | Bewê" },
-      {
-        property: "og:description",
-        content: "Central Administrativa da Bewê Acessórios.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { title: "Painel da loja | Shopconect" },
+      { name: "robots", content: "noindex,nofollow" },
     ],
   }),
   component: () => (

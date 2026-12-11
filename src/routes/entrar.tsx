@@ -54,7 +54,7 @@ function Login() {
     onError: () => setPassword(""),
     gcTime: 0,
   });
-  if (admin) return <Navigate to="/admin-login" replace />;
+  if (admin) return <Navigate to="/painel" replace />;
 
   return (
     <SiteShell>

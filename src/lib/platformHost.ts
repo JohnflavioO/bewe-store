@@ -41,7 +41,28 @@ export function allowedOnPlatform(pathname: string): boolean {
     pathname.startsWith("/central/") ||
     pathname.startsWith("/api/") ||
     pathname === "/criar-loja" ||
+    pathname === "/painel" ||
+    pathname === "/admin-login" ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
     pathname === "/recuperar-senha" ||
     pathname === "/redefinir-senha"
   );
+}
+
+/** Endereço principal da plataforma (landing, Central e painel dos lojistas). */
+export const PLATFORM_ORIGIN = "https://www.shopconect.com.br";
+
+/** Entrada única dos lojistas: o sistema descobre a loja pela conta. */
+export const PANEL_LOGIN_URL = `${PLATFORM_ORIGIN}/painel`;
+
+/**
+ * O painel da loja aberto neste endereço deve ir para a Shopconect? Sim nos sites das lojas
+ * (subdomínio ou domínio próprio). Não na própria plataforma, no computador local e nos
+ * endereços da Vercel (versões de teste), onde o painel segue funcionando para testes.
+ */
+export function panelMovesToPlatform(host: string): boolean {
+  const name = host.trim().toLowerCase().split(":")[0] ?? "";
+  if (!name || isPlatformHost(host)) return false;
+  return !(name === "localhost" || name === "127.0.0.1" || name.endsWith(".vercel.app"));
 }

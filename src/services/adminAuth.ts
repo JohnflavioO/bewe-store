@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api";
-import { currentStoreId, myAdminStoreId } from "@/lib/currentStore";
+import { myAdminStoreId } from "@/lib/currentStore";
 import { getSupabase } from "@/lib/supabase";
 
 /**
@@ -27,12 +27,5 @@ export async function loginAdmin(email: string, password: string): Promise<void>
   if (!store) {
     await supabase.auth.signOut();
     throw new ApiError("Esta conta não possui permissão de administrador.", 403);
-  }
-
-  // A conta precisa administrar a loja deste endereço (cada loja entra pelo próprio site).
-  const site = await currentStoreId().catch(() => null);
-  if (site && site !== store) {
-    await supabase.auth.signOut();
-    throw new ApiError("Esta conta administra outra loja. Entre pelo endereço da sua loja.", 403);
   }
 }

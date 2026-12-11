@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { SubscriptionStatus } from "@/lib/plans";
+import { onPlatformHost, storeAddress } from "@/lib/platformHost";
 
 export type MyStorePlan = {
   store_id: string;
@@ -77,4 +78,14 @@ export function planAlert(
     default:
       return null;
   }
+}
+
+/**
+ * Início dos links do painel para o site da loja. No site da própria loja, links relativos
+ * (""); na Shopconect, o endereço automático da loja (https://<endereço>.shopconect.com.br).
+ */
+export function useStoreSiteUrl(): string {
+  const { data } = useMyStorePlan();
+  if (!onPlatformHost()) return "";
+  return data?.store_slug ? `https://${storeAddress(data.store_slug)}` : "";
 }

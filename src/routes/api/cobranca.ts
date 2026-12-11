@@ -117,7 +117,7 @@ export const Route = createFileRoute("/api/cobranca")({
           storeId,
           storeName: String(store.data.name),
           customer,
-          logoUrl: `${origin}/shopconect/logo-shopconect.png`,
+          logoUrl: `${origin}/shopconect/logo-shopconect-escuro.png`,
         };
         const trialLeft =
           s.status === "trialing" && s.trial_ends_at

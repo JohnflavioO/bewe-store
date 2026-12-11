@@ -401,7 +401,7 @@ function Created({ slug }: { slug: string }) {
         primeiros produtos.
       </p>
       <a
-        href={`https://${address}/admin-login`}
+        href="/painel"
         className="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-emerald-500 px-6 font-semibold text-slate-950 hover:bg-emerald-400"
       >
         Ir para o painel da loja

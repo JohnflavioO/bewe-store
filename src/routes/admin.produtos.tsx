@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProductCategoryField } from "@/components/portal/ProductCategoryField";
 import { Label } from "@/components/ui/label";
+import { useStoreSiteUrl } from "@/lib/myStorePlan";
 
 export const Route = createFileRoute("/admin/produtos")({
   head: () => ({
@@ -88,6 +89,7 @@ const priceNumber = (v: string): number | null => {
 };
 
 function ProductsPage() {
+  const siteUrl = useStoreSiteUrl();
   const qc = useQueryClient();
   const catalog = useMemo(() => createSupabaseCatalog(), []);
   const q = useQuery({
@@ -829,13 +831,14 @@ function ProductsPage() {
                     </td>
                     <td className="px-5 py-3 text-right">
                       <div className="inline-flex gap-2">
-                        <Link
-                          to="/produto/$slug"
-                          params={{ slug: p.slug }}
+                        <a
+                          href={`${siteUrl}/produto/${encodeURIComponent(p.slug)}`}
+                          target="_blank"
+                          rel="noreferrer"
                           className="rounded-md border px-3 py-1.5 text-xs hover:bg-muted"
                         >
                           Visualizar
-                        </Link>
+                        </a>
                         <Button
                           variant="outline"
                           size="sm"

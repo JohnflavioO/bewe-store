@@ -21,7 +21,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
         const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
 
         if (sessionError || !sessionData.session) {
-          if (active) void navigate({ to: "/admin-login", replace: true });
+          if (active) void navigate({ to: "/painel", replace: true });
           return;
         }
 
@@ -29,13 +29,13 @@ export function AdminGate({ children }: { children: ReactNode }) {
 
         if (!store) {
           await supabase.auth.signOut();
-          if (active) void navigate({ to: "/admin-login", replace: true });
+          if (active) void navigate({ to: "/painel", replace: true });
           return;
         }
 
         if (active) setAllowed(true);
       } catch {
-        if (active) void navigate({ to: "/admin-login", replace: true });
+        if (active) void navigate({ to: "/painel", replace: true });
       }
     };
 

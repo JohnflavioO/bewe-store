@@ -23,6 +23,7 @@ import { Route as FavoritosRouteImport } from './routes/favoritos'
 import { Route as MeusPedidosRouteImport } from './routes/meus-pedidos'
 import { Route as MeusPontosRouteImport } from './routes/meus-pontos'
 import { Route as PagamentoRetornoRouteImport } from './routes/pagamento-retorno'
+import { Route as PainelRouteImport } from './routes/painel'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
@@ -120,6 +121,11 @@ const MeusPontosRoute = MeusPontosRouteImport.update({
 const PagamentoRetornoRoute = PagamentoRetornoRouteImport.update({
   id: '/pagamento-retorno',
   path: '/pagamento-retorno',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PainelRoute = PainelRouteImport.update({
+  id: '/painel',
+  path: '/painel',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RecuperarSenhaRoute = RecuperarSenhaRouteImport.update({
@@ -284,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/meus-pedidos': typeof MeusPedidosRoute
   '/meus-pontos': typeof MeusPontosRoute
   '/pagamento-retorno': typeof PagamentoRetornoRoute
+  '/painel': typeof PainelRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/admin/$secao': typeof AdminSecaoRoute
@@ -326,6 +333,7 @@ export interface FileRoutesByTo {
   '/meus-pedidos': typeof MeusPedidosRoute
   '/meus-pontos': typeof MeusPontosRoute
   '/pagamento-retorno': typeof PagamentoRetornoRoute
+  '/painel': typeof PainelRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/admin/$secao': typeof AdminSecaoRoute
@@ -371,6 +379,7 @@ export interface FileRoutesById {
   '/meus-pedidos': typeof MeusPedidosRoute
   '/meus-pontos': typeof MeusPontosRoute
   '/pagamento-retorno': typeof PagamentoRetornoRoute
+  '/painel': typeof PainelRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/admin/$secao': typeof AdminSecaoRoute
@@ -417,6 +426,7 @@ export interface FileRouteTypes {
     | '/meus-pedidos'
     | '/meus-pontos'
     | '/pagamento-retorno'
+    | '/painel'
     | '/recuperar-senha'
     | '/redefinir-senha'
     | '/admin/$secao'
@@ -459,6 +469,7 @@ export interface FileRouteTypes {
     | '/meus-pedidos'
     | '/meus-pontos'
     | '/pagamento-retorno'
+    | '/painel'
     | '/recuperar-senha'
     | '/redefinir-senha'
     | '/admin/$secao'
@@ -503,6 +514,7 @@ export interface FileRouteTypes {
     | '/meus-pedidos'
     | '/meus-pontos'
     | '/pagamento-retorno'
+    | '/painel'
     | '/recuperar-senha'
     | '/redefinir-senha'
     | '/admin/$secao'
@@ -548,6 +560,7 @@ export interface RootRouteChildren {
   MeusPedidosRoute: typeof MeusPedidosRoute
   MeusPontosRoute: typeof MeusPontosRoute
   PagamentoRetornoRoute: typeof PagamentoRetornoRoute
+  PainelRoute: typeof PainelRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   ApiLoyaltyRoute: typeof ApiLoyaltyRoute
@@ -664,6 +677,13 @@ declare module '@tanstack/react-router' {
       path: '/pagamento-retorno'
       fullPath: '/pagamento-retorno'
       preLoaderRoute: typeof PagamentoRetornoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/painel': {
+      id: '/painel'
+      path: '/painel'
+      fullPath: '/painel'
+      preLoaderRoute: typeof PainelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recuperar-senha': {
@@ -941,6 +961,7 @@ const rootRouteChildren: RootRouteChildren = {
   MeusPedidosRoute: MeusPedidosRoute,
   MeusPontosRoute: MeusPontosRoute,
   PagamentoRetornoRoute: PagamentoRetornoRoute,
+  PainelRoute: PainelRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   ApiLoyaltyRoute: ApiLoyaltyRoute,

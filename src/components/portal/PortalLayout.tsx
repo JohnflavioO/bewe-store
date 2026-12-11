@@ -14,7 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { BEWE_STORE_ID } from "@/lib/currentStore";
-import { planAlert, useMyStorePlan } from "@/lib/myStorePlan";
+import { planAlert, useMyStorePlan, useStoreSiteUrl } from "@/lib/myStorePlan";
 
 export type PortalSection = {
   slug: string;
@@ -59,6 +59,7 @@ export function PortalLayout({
     retry: false,
   });
   const myPlan = useMyStorePlan();
+  const siteUrl = useStoreSiteUrl();
   const alert = planAlert(myPlan.data);
   // Sem a atualização do banco (null) o painel segue com a marca da Bewê, como antes.
   const isBewe = !myPlan.data || myPlan.data.store_id === BEWE_STORE_ID;
@@ -69,7 +70,7 @@ export function PortalLayout({
     await qc.cancelQueries();
     qc.clear();
     if (isSupabaseConfigured()) await getSupabase().auth.signOut();
-    await navigate({ to: "/", replace: true });
+    await navigate({ to: "/painel", replace: true });
   };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const current = sections.find((s) => path.startsWith(`${base}/${s.slug}`));
@@ -91,7 +92,7 @@ export function PortalLayout({
       >
         <div className="flex h-24 items-center justify-between gap-2 border-b border-sidebar-border px-7">
           <Link
-            to="/"
+            to={base}
             className="flex min-w-0 items-center gap-3 px-1 py-2"
             aria-label={`${storeName} — início`}
             title={storeName}
@@ -246,12 +247,14 @@ export function PortalLayout({
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <Link
-                to="/"
+              <a
+                href={`${siteUrl}/`}
+                target={siteUrl ? "_blank" : undefined}
+                rel={siteUrl ? "noreferrer" : undefined}
                 className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-slate-700 shadow-xs hover:bg-secondary"
               >
-                <Store className="size-4" /> Voltar para a loja
-              </Link>
+                <Store className="size-4" /> Ver minha loja
+              </a>
               <button
                 onClick={() => void signOut()}
                 className="inline-flex h-9 items-center gap-2 rounded-lg bg-graphite px-3 text-sm font-semibold text-graphite-foreground hover:bg-sidebar-primary"

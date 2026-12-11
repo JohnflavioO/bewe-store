@@ -6,9 +6,9 @@ import type { PagarmeRequest } from "./pagarme";
  *
  * - Assinatura: a Central publica os planos (POST /plans). O lojista assina por um link de
  *   pagamento hospedado pela Stone (a Shopconect nunca vê o cartão), com customer.code = id da loja.
- * - Implantação: link de pagamento de um pedido com order_code SHOPCONECT-SETUP-<loja>.
+ * - Implantação: link de pagamento de um pedido com order_code SC-SETUP-<loja>.
  * - Avisos (webhook): a mesma conta recebe também os eventos do Tendidesk. Só tratamos assinaturas
- *   de planos da Shopconect e pedidos SHOPCONECT-SETUP-; o resto é ignorado. O corpo do aviso só diz
+ *   de planos da Shopconect e pedidos SC-SETUP-; o resto é ignorado. O corpo do aviso só diz
  *   O QUE mudou: o estado verdadeiro vem sempre da API.
  */
 
@@ -20,7 +20,8 @@ const isRecord = (v: unknown): v is Json => !!v && typeof v === "object" && !Arr
 const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
 
 export const DESCRIPTOR = "SHOPCONECT";
-export const SETUP_PREFIX = "SHOPCONECT-SETUP-";
+// A Stone aceita order_code de até 52 caracteres: prefixo curto + id da loja (36).
+export const SETUP_PREFIX = "SC-SETUP-";
 export const setupOrderCode = (storeId: string) => `${SETUP_PREFIX}${storeId}`;
 
 export type Customer = { name: string; email: string | null };
@@ -106,10 +107,21 @@ export function buildSetupLink(input: {
     payment_settings: {
       accepted_payment_methods: ["credit_card"],
       statement_descriptor: DESCRIPTOR,
-      credit_card_settings: { operation_type: "auth_and_capture" },
+      credit_card_settings: {
+        operation_type: "auth_and_capture",
+        // Até 3x sem juros: o total é o mesmo em qualquer parcela.
+        installments: [1, 2, 3].map((number) => ({ number, total: input.cents })),
+      },
     },
     cart_settings: {
-      items: [{ name: "Implantação da loja Shopconect", amount: input.cents, quantity: 1 }],
+      items: [
+        {
+          name: "Implantação da loja Shopconect",
+          amount: input.cents,
+          quantity: 1,
+          default_quantity: 1,
+        },
+      ],
     },
     customer_settings: { customer: customer(input.storeId, input.customer) },
     layout_settings: { primary_color: "#0b1220", image_url: input.logoUrl },

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
-import type { SubscriptionStatus } from "@/lib/plans";
+import type { SetupFeeStatus, SubscriptionStatus } from "@/lib/plans";
 import { onPlatformHost, storeAddress } from "@/lib/platformHost";
 
 export type MyStorePlan = {
@@ -14,6 +14,13 @@ export type MyStorePlan = {
   subscription_status: SubscriptionStatus | null;
   trial_ends_at: string | null;
   current_period_end: string | null;
+  /** Campos da cobrança Stone (migração 20261222120000); ausentes antes dela. */
+  setup_fee_status?: SetupFeeStatus;
+  setup_fee_amount?: number | null;
+  subscribed?: boolean;
+  next_billing_at?: string | null;
+  card_brand?: string | null;
+  card_last_digits?: string | null;
 };
 
 /** Loja e plano de quem está no painel. Sem a atualização do banco, devolve null (painel segue normal). */
@@ -26,7 +33,14 @@ export function useMyStorePlan() {
       if (error) return null;
       const row = (data as MyStorePlan[] | null)?.[0];
       return row
-        ? { ...row, price_monthly: row.price_monthly === null ? null : Number(row.price_monthly) }
+        ? {
+            ...row,
+            price_monthly: row.price_monthly === null ? null : Number(row.price_monthly),
+            setup_fee_amount:
+              row.setup_fee_amount === null || row.setup_fee_amount === undefined
+                ? null
+                : Number(row.setup_fee_amount),
+          }
         : null;
     },
     staleTime: 5 * 60_000,
@@ -65,7 +79,7 @@ export function planAlert(
       if (days < 0)
         return {
           tone: "danger",
-          text: "Seu teste grátis terminou. Fale com a equipe Shopconect para ativar o plano.",
+          text: "Seu teste grátis terminou. Assine o plano na visão geral do painel para manter a loja no ar.",
         };
       return {
         tone: "warn",

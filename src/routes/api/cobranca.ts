@@ -1,0 +1,170 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { buildSetupLink, buildSubscriptionLink } from "@/server/billing/billing";
+import { getSecret, reply, requestUser, siteOrigin } from "@/server/billing/context";
+import { createPagarmeClient, toCents } from "@/server/billing/pagarme";
+
+/**
+ * Pagamentos do lojista para a Shopconect. POST {action:"setup"} paga a implantação;
+ * POST {action:"subscribe"} assina o plano. Devolve {url} do pagamento hospedado pela Stone.
+ * A loja vem só da sessão (my_admin_store_id), nunca do pedido.
+ */
+
+const REUSE_MS = 30 * 60_000;
+const DAY = 86_400_000;
+
+export const Route = createFileRoute("/api/cobranca")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const ctx = await requestUser(request);
+        if ("error" in ctx) return ctx.error;
+        const { data: storeId, error: storeError } = await ctx.user.rpc("my_admin_store_id");
+        if (storeError || typeof storeId !== "string")
+          return reply({ error: "Acesso restrito à equipe da loja." }, 403);
+        const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+        const kind =
+          body?.["action"] === "setup"
+            ? "setup"
+            : body?.["action"] === "subscribe"
+              ? "subscription"
+              : null;
+        if (!kind) return reply({ error: "Ação inválida." }, 400);
+
+        const db = ctx.admin;
+        const [store, sub] = await Promise.all([
+          db.from("stores").select("name").eq("id", storeId).maybeSingle(),
+          db
+            .from("store_subscriptions")
+            .select(
+              "plan_id,status,trial_ends_at,setup_fee_status,setup_fee_amount,pagarme_subscription_id",
+            )
+            .eq("store_id", storeId)
+            .maybeSingle(),
+        ]);
+        if (!store.data || !sub.data) return reply({ error: "Loja não encontrada." }, 404);
+        const s = sub.data as {
+          plan_id: string | null;
+          status: string;
+          trial_ends_at: string | null;
+          setup_fee_status: string;
+          setup_fee_amount: number | null;
+          pagarme_subscription_id: string | null;
+        };
+
+        let planId: string | null = null;
+        let pagarmePlanId: string | null = null;
+        let planName = "";
+        if (kind === "setup") {
+          if (s.setup_fee_status !== "pending" || !s.setup_fee_amount)
+            return reply({ error: "Não há taxa de implantação a pagar." }, 409);
+        } else {
+          if (s.status === "courtesy")
+            return reply({ error: "Sua loja é cortesia: não há o que pagar." }, 409);
+          if (s.pagarme_subscription_id && ["active", "past_due", "trialing"].includes(s.status))
+            return reply(
+              {
+                error:
+                  "Sua loja já tem uma assinatura. Fale com a Shopconect para trocar o cartão.",
+              },
+              409,
+            );
+          const plan = s.plan_id
+            ? await db
+                .from("plans")
+                .select("id,name,pagarme_plan_id")
+                .eq("id", s.plan_id)
+                .maybeSingle()
+            : null;
+          planId = plan?.data?.id ?? null;
+          pagarmePlanId = (plan?.data?.pagarme_plan_id as string | null | undefined) ?? null;
+          planName = (plan?.data?.name as string | undefined) ?? "";
+          if (!pagarmePlanId)
+            return reply(
+              {
+                error:
+                  "Este plano ainda não está disponível para assinatura. Fale com a Shopconect.",
+              },
+              409,
+            );
+        }
+
+        // Reaproveita um link recente (cliques repetidos não criam vários).
+        const recent = await db
+          .from("billing_checkouts")
+          .select("url")
+          .eq("store_id", storeId)
+          .eq("kind", kind)
+          .gte("created_at", new Date(Date.now() - REUSE_MS).toISOString())
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (recent.data?.url) return reply({ url: recent.data.url });
+
+        const key = await getSecret(db, "pagarme_secret_key");
+        if (!key)
+          return reply({ error: "Pagamentos ainda não configurados. Fale com a Shopconect." }, 503);
+
+        const origin = siteOrigin(request);
+        const customer = {
+          name: String(
+            ctx.auth.user_metadata?.["full_name"] ??
+              ctx.auth.user_metadata?.["name"] ??
+              store.data.name,
+          ),
+          email: ctx.auth.email ?? null,
+        };
+        const common = {
+          storeId,
+          storeName: String(store.data.name),
+          customer,
+          logoUrl: `${origin}/shopconect/logo-shopconect.png`,
+        };
+        const trialLeft =
+          s.status === "trialing" && s.trial_ends_at
+            ? Math.ceil((new Date(s.trial_ends_at).getTime() - Date.now()) / DAY)
+            : 0;
+        try {
+          const link = await createPagarmeClient(key)<{ id?: string; url?: string }>(
+            "/paymentlinks",
+            {
+              method: "POST",
+              body:
+                kind === "setup"
+                  ? buildSetupLink({
+                      ...common,
+                      cents: toCents(Number(s.setup_fee_amount)),
+                      successUrl: `${origin}/admin?pagamento=implantacao`,
+                    })
+                  : buildSubscriptionLink({
+                      ...common,
+                      planName,
+                      pagarmePlanId: pagarmePlanId!,
+                      startInDays: trialLeft,
+                      successUrl: `${origin}/admin?pagamento=assinatura`,
+                    }),
+            },
+          );
+          if (!link.id || !link.url) throw new Error("A Stone não devolveu o link de pagamento.");
+          await db.from("billing_checkouts").insert({
+            store_id: storeId,
+            kind,
+            plan_id: planId,
+            provider_link_id: link.id,
+            url: link.url,
+          });
+          return reply({ url: link.url });
+        } catch (e) {
+          console.error("[cobrança] link", {
+            storeId,
+            kind,
+            message: e instanceof Error ? e.message : String(e),
+          });
+          return reply(
+            { error: "Não foi possível abrir o pagamento agora. Tente de novo em instantes." },
+            502,
+          );
+        }
+      },
+    },
+  },
+});

@@ -1,12 +1,52 @@
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { CreditCard, Headset, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useMyStorePlan, daysUntil } from "@/lib/myStorePlan";
 import { brl, SUBSCRIPTION } from "@/lib/plans";
+import { openShopconectPayment } from "@/lib/billingApi";
 
 const date = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 
 /** Cartão "Seu plano" na visão geral do painel da loja. Some se não houver plano a mostrar. */
 export function MyPlanCard() {
-  const { data: plan } = useMyStorePlan();
+  const { data: plan, refetch } = useMyStorePlan();
+  const [paying, setPaying] = useState<"setup" | "subscribe" | null>(null);
+
+  // Volta do pagamento da Stone (?pagamento=...): avisa e atualiza a situação.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const back = params.get("pagamento");
+    if (!back) return;
+    toast.success(
+      back === "implantacao"
+        ? "Pagamento da implantação enviado. A confirmação chega em instantes."
+        : "Assinatura enviada. A confirmação chega em instantes.",
+    );
+    params.delete("pagamento");
+    const query = params.toString();
+    window.history.replaceState(null, "", window.location.pathname + (query ? `?${query}` : ""));
+    const timer = setTimeout(() => void refetch(), 4000);
+    return () => clearTimeout(timer);
+  }, [refetch]);
+
   if (!plan || !plan.subscription_status) return null;
+
+  const pay = async (action: "setup" | "subscribe") => {
+    setPaying(action);
+    try {
+      await openShopconectPayment(action);
+    } catch (e) {
+      toast.error((e as Error).message);
+      setPaying(null);
+    }
+  };
+  const canSubscribe =
+    plan.subscribed === false &&
+    plan.subscription_status !== "courtesy" &&
+    plan.price_monthly !== null &&
+    plan.price_monthly > 0;
+  const setupPending = plan.setup_fee_status === "pending" && !!plan.setup_fee_amount;
 
   const status = SUBSCRIPTION[plan.subscription_status];
   const trialDays = daysUntil(plan.trial_ends_at);
@@ -16,11 +56,13 @@ export function MyPlanCard() {
       ? trialDays !== null && trialDays >= 0
         ? `Teste grátis até ${date(plan.trial_ends_at)} (${trialDays} dia${trialDays === 1 ? "" : "s"})`
         : `Teste grátis terminou em ${date(plan.trial_ends_at)}`
-      : plan.subscription_status === "active" && plan.current_period_end
-        ? `Pago até ${date(plan.current_period_end)}`
-        : plan.subscription_status === "courtesy"
-          ? "Sem cobrança"
-          : null;
+      : plan.subscribed && plan.next_billing_at
+        ? `Próxima cobrança em ${date(plan.next_billing_at)}${plan.card_last_digits ? ` no cartão final ${plan.card_last_digits}` : ""}`
+        : plan.subscription_status === "active" && plan.current_period_end
+          ? `Pago até ${date(plan.current_period_end)}`
+          : plan.subscription_status === "courtesy"
+            ? "Sem cobrança"
+            : null;
 
   return (
     <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
@@ -73,6 +115,46 @@ export function MyPlanCard() {
           )}
         </div>
       </div>
+      {(setupPending || canSubscribe) && (
+        <div className="flex flex-wrap items-center gap-3 border-t bg-secondary/40 px-5 py-3">
+          {canSubscribe && (
+            <Button
+              size="sm"
+              className="gap-2"
+              disabled={paying !== null}
+              onClick={() => void pay("subscribe")}
+            >
+              {paying === "subscribe" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <CreditCard className="size-4" />
+              )}
+              Assinar plano
+            </Button>
+          )}
+          {setupPending && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-2"
+              disabled={paying !== null}
+              onClick={() => void pay("setup")}
+            >
+              {paying === "setup" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Headset className="size-4" />
+              )}
+              Pagar implantação · {brl(plan.setup_fee_amount!)}
+            </Button>
+          )}
+          <p className="text-xs text-muted-foreground">
+            {canSubscribe && plan.subscription_status === "trialing"
+              ? "Assinando agora, a primeira cobrança só acontece quando o teste grátis acabar."
+              : "Pagamento seguro pela Stone, com cartão de crédito."}
+          </p>
+        </div>
+      )}
     </section>
   );
 }

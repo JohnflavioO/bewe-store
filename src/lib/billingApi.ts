@@ -1,0 +1,25 @@
+import { getSupabase } from "@/lib/supabase";
+
+/** Chama uma rota de cobrança do servidor com a sessão de quem está logado. */
+export async function billingFetch<T>(path: string, body?: object): Promise<T> {
+  const { data } = await getSupabase().auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("Sua sessão expirou. Entre de novo.");
+  const res = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body ? JSON.stringify(body) : null,
+  });
+  const json = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new Error(json.error ?? "Não foi possível falar com o servidor.");
+  return json as T;
+}
+
+/** Abre o pagamento hospedado pela Stone (implantação ou assinatura). */
+export async function openShopconectPayment(action: "setup" | "subscribe") {
+  const { url } = await billingFetch<{ url: string }>("/api/cobranca", { action });
+  window.location.assign(url);
+}

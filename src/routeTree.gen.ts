@@ -32,6 +32,7 @@ import { Route as AdminBannersRouteImport } from './routes/admin.banners'
 import { Route as AdminConfiguracoesRouteImport } from './routes/admin.configuracoes'
 import { Route as AdminPedidosRouteImport } from './routes/admin.pedidos'
 import { Route as AdminProdutosRouteImport } from './routes/admin.produtos'
+import { Route as ApiCobrancaRouteImport } from './routes/api/cobranca'
 import { Route as ApiLoyaltyRouteImport } from './routes/api/loyalty'
 import { Route as ApiOrdersRouteImport } from './routes/api/orders'
 import { Route as ApiShippingRouteImport } from './routes/api/shipping'
@@ -43,12 +44,14 @@ import { Route as ApiAdminDomainRouteImport } from './routes/api/admin/domain'
 import { Route as ApiAdminLoyaltyRouteImport } from './routes/api/admin/loyalty'
 import { Route as ApiAdminPaymentSettingsRouteImport } from './routes/api/admin/payment-settings'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin/users'
+import { Route as ApiCentralCobrancaRouteImport } from './routes/api/central/cobranca'
 import { Route as ApiOrdersOrderIdRouteImport } from './routes/api/orders/$orderId'
 import { Route as ApiPublicInfinitepayConfirmRouteImport } from './routes/api/public/infinitepay-confirm'
 import { Route as ApiPublicInfinitepayHealthRouteImport } from './routes/api/public/infinitepay-health'
 import { Route as ApiPublicInfinitepayWebhookRouteImport } from './routes/api/public/infinitepay-webhook'
 import { Route as ApiPublicPagarmeWebhookRouteImport } from './routes/api/public/pagarme-webhook'
 import { Route as ApiAdminOrdersOrderIdRouteImport } from './routes/api/admin/orders/$orderId'
+import { Route as ApiPublicCobrancaSecretRouteImport } from './routes/api/public/cobranca.$secret'
 import { Route as ApiShippingMelhorEnvioCallbackRouteImport } from './routes/api/shipping/melhor-envio/callback'
 import { Route as ApiShippingMelhorEnvioConnectRouteImport } from './routes/api/shipping/melhor-envio/connect'
 import { Route as ApiShippingMelhorEnvioStatusRouteImport } from './routes/api/shipping/melhor-envio/status'
@@ -168,6 +171,11 @@ const AdminProdutosRoute = AdminProdutosRouteImport.update({
   path: '/produtos',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiCobrancaRoute = ApiCobrancaRouteImport.update({
+  id: '/api/cobranca',
+  path: '/api/cobranca',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLoyaltyRoute = ApiLoyaltyRouteImport.update({
   id: '/api/loyalty',
   path: '/api/loyalty',
@@ -223,6 +231,11 @@ const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
   path: '/api/admin/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCentralCobrancaRoute = ApiCentralCobrancaRouteImport.update({
+  id: '/api/central/cobranca',
+  path: '/api/central/cobranca',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOrdersOrderIdRoute = ApiOrdersOrderIdRouteImport.update({
   id: '/$orderId',
   path: '/$orderId',
@@ -254,6 +267,11 @@ const ApiPublicPagarmeWebhookRoute = ApiPublicPagarmeWebhookRouteImport.update({
 const ApiAdminOrdersOrderIdRoute = ApiAdminOrdersOrderIdRouteImport.update({
   id: '/api/admin/orders/$orderId',
   path: '/api/admin/orders/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicCobrancaSecretRoute = ApiPublicCobrancaSecretRouteImport.update({
+  id: '/api/public/cobranca/$secret',
+  path: '/api/public/cobranca/$secret',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiShippingMelhorEnvioCallbackRoute =
@@ -298,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
   '/admin/pedidos': typeof AdminPedidosRoute
   '/admin/produtos': typeof AdminProdutosRoute
+  '/api/cobranca': typeof ApiCobrancaRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
   '/api/shipping': typeof ApiShippingRouteWithChildren
@@ -310,12 +329,14 @@ export interface FileRoutesByFullPath {
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/central/cobranca': typeof ApiCentralCobrancaRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
   '/api/public/infinitepay-health': typeof ApiPublicInfinitepayHealthRoute
   '/api/public/infinitepay-webhook': typeof ApiPublicInfinitepayWebhookRoute
   '/api/public/pagarme-webhook': typeof ApiPublicPagarmeWebhookRoute
   '/api/admin/orders/$orderId': typeof ApiAdminOrdersOrderIdRoute
+  '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
   '/api/shipping/melhor-envio/callback': typeof ApiShippingMelhorEnvioCallbackRoute
   '/api/shipping/melhor-envio/connect': typeof ApiShippingMelhorEnvioConnectRoute
   '/api/shipping/melhor-envio/status': typeof ApiShippingMelhorEnvioStatusRoute
@@ -341,6 +362,7 @@ export interface FileRoutesByTo {
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
   '/admin/pedidos': typeof AdminPedidosRoute
   '/admin/produtos': typeof AdminProdutosRoute
+  '/api/cobranca': typeof ApiCobrancaRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
   '/api/shipping': typeof ApiShippingRouteWithChildren
@@ -353,12 +375,14 @@ export interface FileRoutesByTo {
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/central/cobranca': typeof ApiCentralCobrancaRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
   '/api/public/infinitepay-health': typeof ApiPublicInfinitepayHealthRoute
   '/api/public/infinitepay-webhook': typeof ApiPublicInfinitepayWebhookRoute
   '/api/public/pagarme-webhook': typeof ApiPublicPagarmeWebhookRoute
   '/api/admin/orders/$orderId': typeof ApiAdminOrdersOrderIdRoute
+  '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
   '/api/shipping/melhor-envio/callback': typeof ApiShippingMelhorEnvioCallbackRoute
   '/api/shipping/melhor-envio/connect': typeof ApiShippingMelhorEnvioConnectRoute
   '/api/shipping/melhor-envio/status': typeof ApiShippingMelhorEnvioStatusRoute
@@ -387,6 +411,7 @@ export interface FileRoutesById {
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
   '/admin/pedidos': typeof AdminPedidosRoute
   '/admin/produtos': typeof AdminProdutosRoute
+  '/api/cobranca': typeof ApiCobrancaRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
   '/api/shipping': typeof ApiShippingRouteWithChildren
@@ -399,12 +424,14 @@ export interface FileRoutesById {
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/central/cobranca': typeof ApiCentralCobrancaRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
   '/api/public/infinitepay-health': typeof ApiPublicInfinitepayHealthRoute
   '/api/public/infinitepay-webhook': typeof ApiPublicInfinitepayWebhookRoute
   '/api/public/pagarme-webhook': typeof ApiPublicPagarmeWebhookRoute
   '/api/admin/orders/$orderId': typeof ApiAdminOrdersOrderIdRoute
+  '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
   '/api/shipping/melhor-envio/callback': typeof ApiShippingMelhorEnvioCallbackRoute
   '/api/shipping/melhor-envio/connect': typeof ApiShippingMelhorEnvioConnectRoute
   '/api/shipping/melhor-envio/status': typeof ApiShippingMelhorEnvioStatusRoute
@@ -434,6 +461,7 @@ export interface FileRouteTypes {
     | '/admin/configuracoes'
     | '/admin/pedidos'
     | '/admin/produtos'
+    | '/api/cobranca'
     | '/api/loyalty'
     | '/api/orders'
     | '/api/shipping'
@@ -446,12 +474,14 @@ export interface FileRouteTypes {
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/users'
+    | '/api/central/cobranca'
     | '/api/orders/$orderId'
     | '/api/public/infinitepay-confirm'
     | '/api/public/infinitepay-health'
     | '/api/public/infinitepay-webhook'
     | '/api/public/pagarme-webhook'
     | '/api/admin/orders/$orderId'
+    | '/api/public/cobranca/$secret'
     | '/api/shipping/melhor-envio/callback'
     | '/api/shipping/melhor-envio/connect'
     | '/api/shipping/melhor-envio/status'
@@ -477,6 +507,7 @@ export interface FileRouteTypes {
     | '/admin/configuracoes'
     | '/admin/pedidos'
     | '/admin/produtos'
+    | '/api/cobranca'
     | '/api/loyalty'
     | '/api/orders'
     | '/api/shipping'
@@ -489,12 +520,14 @@ export interface FileRouteTypes {
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/users'
+    | '/api/central/cobranca'
     | '/api/orders/$orderId'
     | '/api/public/infinitepay-confirm'
     | '/api/public/infinitepay-health'
     | '/api/public/infinitepay-webhook'
     | '/api/public/pagarme-webhook'
     | '/api/admin/orders/$orderId'
+    | '/api/public/cobranca/$secret'
     | '/api/shipping/melhor-envio/callback'
     | '/api/shipping/melhor-envio/connect'
     | '/api/shipping/melhor-envio/status'
@@ -522,6 +555,7 @@ export interface FileRouteTypes {
     | '/admin/configuracoes'
     | '/admin/pedidos'
     | '/admin/produtos'
+    | '/api/cobranca'
     | '/api/loyalty'
     | '/api/orders'
     | '/api/shipping'
@@ -534,12 +568,14 @@ export interface FileRouteTypes {
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/users'
+    | '/api/central/cobranca'
     | '/api/orders/$orderId'
     | '/api/public/infinitepay-confirm'
     | '/api/public/infinitepay-health'
     | '/api/public/infinitepay-webhook'
     | '/api/public/pagarme-webhook'
     | '/api/admin/orders/$orderId'
+    | '/api/public/cobranca/$secret'
     | '/api/shipping/melhor-envio/callback'
     | '/api/shipping/melhor-envio/connect'
     | '/api/shipping/melhor-envio/status'
@@ -563,6 +599,7 @@ export interface RootRouteChildren {
   PainelRoute: typeof PainelRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
+  ApiCobrancaRoute: typeof ApiCobrancaRoute
   ApiLoyaltyRoute: typeof ApiLoyaltyRoute
   ApiOrdersRoute: typeof ApiOrdersRouteWithChildren
   ApiShippingRoute: typeof ApiShippingRouteWithChildren
@@ -572,11 +609,13 @@ export interface RootRouteChildren {
   ApiAdminLoyaltyRoute: typeof ApiAdminLoyaltyRoute
   ApiAdminPaymentSettingsRoute: typeof ApiAdminPaymentSettingsRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
+  ApiCentralCobrancaRoute: typeof ApiCentralCobrancaRoute
   ApiPublicInfinitepayConfirmRoute: typeof ApiPublicInfinitepayConfirmRoute
   ApiPublicInfinitepayHealthRoute: typeof ApiPublicInfinitepayHealthRoute
   ApiPublicInfinitepayWebhookRoute: typeof ApiPublicInfinitepayWebhookRoute
   ApiPublicPagarmeWebhookRoute: typeof ApiPublicPagarmeWebhookRoute
   ApiAdminOrdersOrderIdRoute: typeof ApiAdminOrdersOrderIdRoute
+  ApiPublicCobrancaSecretRoute: typeof ApiPublicCobrancaSecretRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -742,6 +781,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProdutosRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/cobranca': {
+      id: '/api/cobranca'
+      path: '/api/cobranca'
+      fullPath: '/api/cobranca'
+      preLoaderRoute: typeof ApiCobrancaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/loyalty': {
       id: '/api/loyalty'
       path: '/api/loyalty'
@@ -819,6 +865,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/central/cobranca': {
+      id: '/api/central/cobranca'
+      path: '/api/central/cobranca'
+      fullPath: '/api/central/cobranca'
+      preLoaderRoute: typeof ApiCentralCobrancaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/orders/$orderId': {
       id: '/api/orders/$orderId'
       path: '/$orderId'
@@ -859,6 +912,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/orders/$orderId'
       fullPath: '/api/admin/orders/$orderId'
       preLoaderRoute: typeof ApiAdminOrdersOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/cobranca/$secret': {
+      id: '/api/public/cobranca/$secret'
+      path: '/api/public/cobranca/$secret'
+      fullPath: '/api/public/cobranca/$secret'
+      preLoaderRoute: typeof ApiPublicCobrancaSecretRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/shipping/melhor-envio/callback': {
@@ -964,6 +1024,7 @@ const rootRouteChildren: RootRouteChildren = {
   PainelRoute: PainelRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
+  ApiCobrancaRoute: ApiCobrancaRoute,
   ApiLoyaltyRoute: ApiLoyaltyRoute,
   ApiOrdersRoute: ApiOrdersRouteWithChildren,
   ApiShippingRoute: ApiShippingRouteWithChildren,
@@ -973,11 +1034,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminLoyaltyRoute: ApiAdminLoyaltyRoute,
   ApiAdminPaymentSettingsRoute: ApiAdminPaymentSettingsRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,
+  ApiCentralCobrancaRoute: ApiCentralCobrancaRoute,
   ApiPublicInfinitepayConfirmRoute: ApiPublicInfinitepayConfirmRoute,
   ApiPublicInfinitepayHealthRoute: ApiPublicInfinitepayHealthRoute,
   ApiPublicInfinitepayWebhookRoute: ApiPublicInfinitepayWebhookRoute,
   ApiPublicPagarmeWebhookRoute: ApiPublicPagarmeWebhookRoute,
   ApiAdminOrdersOrderIdRoute: ApiAdminOrdersOrderIdRoute,
+  ApiPublicCobrancaSecretRoute: ApiPublicCobrancaSecretRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

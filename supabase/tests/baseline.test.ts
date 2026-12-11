@@ -815,3 +815,51 @@ describe("domínio próprio (fase 4)", () => {
     ).rejects.toThrow(/row-level security/);
   });
 });
+
+describe("cobrança Stone: implantação e segredos", () => {
+  const LOJISTA = "13131313-1313-4131-8131-131313131313";
+
+  it("quem marca a implantação no cadastro fica com a taxa do plano pendente", async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${LOJISTA}', 'implantacao@x.test')`);
+    const [plan] = (await as<{ id: string }>(
+      OTHER,
+      "insert into public.plans (name, price_monthly, setup_fee) values ('Com implantação', 59.9, 149) returning id",
+    )) as [{ id: string }];
+    await as(LOJISTA, "select public.create_my_store('Loja Implantada', 'loja-implantada', $1, true)", [
+      plan.id,
+    ]);
+    const rows = await as<{ setup_fee_status: string; setup_fee_amount: string; subscribed: boolean }>(
+      LOJISTA,
+      "select setup_fee_status, setup_fee_amount::text, subscribed from public.my_store_plan()",
+    );
+    expect(rows).toEqual([{ setup_fee_status: "pending", setup_fee_amount: "149.00", subscribed: false }]);
+    // Sem marcar a opção (chamada antiga, 3 argumentos), não há taxa.
+    expect(
+      await as(
+        "12121212-1212-4121-8121-121212121212",
+        "select setup_fee_status from public.my_store_plan()",
+      ),
+    ).toEqual([{ setup_fee_status: "none" }]);
+    // O lojista não marca a própria taxa como paga.
+    expect(
+      await as(
+        LOJISTA,
+        "update public.store_subscriptions set setup_fee_status = 'paid' returning store_id",
+      ),
+    ).toEqual([]);
+  });
+
+  it("segredos e avisos da cobrança ficam fora do alcance do site", async () => {
+    await db.exec(
+      "insert into public.platform_secrets (name, value) values ('pagarme_secret_key', 'sk_test_x')",
+    );
+    for (const who of ["anon", OTHER, LOJISTA])
+      await expect(as(who, "select value from public.platform_secrets")).rejects.toThrow(
+        /permission denied/,
+      );
+    await expect(as(OTHER, "select id from public.billing_events")).rejects.toThrow(/permission denied/);
+    await expect(as(LOJISTA, "select url from public.billing_checkouts")).rejects.toThrow(
+      /permission denied/,
+    );
+  });
+});

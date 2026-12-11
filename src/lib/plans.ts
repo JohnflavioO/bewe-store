@@ -10,10 +10,14 @@ export type Plan = {
   trial_days: number;
   is_active: boolean;
   sort_order: number;
+  /** Taxa de implantação (única, opcional para o lojista). 0 = o plano não oferece. */
+  setup_fee: number;
+  /** Plano já publicado na Stone (Pagar.me). */
+  pagarme_plan_id: string | null;
 };
 
 export const PLANS_KEY = ["central", "plans"] as const;
-const MIGRATION = "20261219120000_planos_e_cadastro";
+const MIGRATION = "20261222120000_cobranca_stone";
 
 export const brl = (value: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
@@ -22,7 +26,9 @@ export const brl = (value: number) =>
 export async function fetchPlans(): Promise<Plan[]> {
   const { data, error } = await getSupabase()
     .from("plans")
-    .select("id,name,description,price_monthly,max_products,trial_days,is_active,sort_order")
+    .select(
+      "id,name,description,price_monthly,max_products,trial_days,is_active,sort_order,setup_fee,pagarme_plan_id",
+    )
     .order("sort_order")
     .order("price_monthly");
   if (error)
@@ -31,7 +37,11 @@ export async function fetchPlans(): Promise<Plan[]> {
         ? `Rode a atualização ${MIGRATION} no Supabase antes.`
         : error.message,
     );
-  return ((data ?? []) as Plan[]).map((p) => ({ ...p, price_monthly: Number(p.price_monthly) }));
+  return ((data ?? []) as Plan[]).map((p) => ({
+    ...p,
+    price_monthly: Number(p.price_monthly),
+    setup_fee: Number(p.setup_fee ?? 0),
+  }));
 }
 
 export function usePlans() {
@@ -46,4 +56,12 @@ export const SUBSCRIPTION: Record<SubscriptionStatus, { label: string; tone: str
   past_due: { label: "Pagamento atrasado", tone: "bg-amber-50 text-amber-800 ring-amber-200" },
   canceled: { label: "Assinatura cancelada", tone: "bg-slate-100 text-slate-600 ring-slate-200" },
   courtesy: { label: "Cortesia", tone: "bg-violet-50 text-violet-700 ring-violet-200" },
+};
+
+export type SetupFeeStatus = "none" | "pending" | "paid" | "waived";
+
+export const SETUP_FEE: Record<Exclude<SetupFeeStatus, "none">, { label: string; tone: string }> = {
+  pending: { label: "Implantação a pagar", tone: "bg-amber-50 text-amber-800 ring-amber-200" },
+  paid: { label: "Implantação paga", tone: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
+  waived: { label: "Implantação dispensada", tone: "bg-slate-100 text-slate-600 ring-slate-200" },
 };

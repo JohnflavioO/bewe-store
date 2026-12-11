@@ -1,6 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, CheckCircle2, Loader2, MailCheck, Store, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  Headset,
+  Loader2,
+  MailCheck,
+  Store,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,13 +17,16 @@ import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { brl, usePlans } from "@/lib/plans";
 import { slugify, validateSlug } from "@/lib/storeSlug";
 import { storeAddress } from "@/lib/platformHost";
+import { openShopconectPayment } from "@/lib/billingApi";
 
 /** Loja escolhida antes de confirmar o e-mail: volta preenchida depois da confirmação. */
 const PENDING_KEY = "shopconect:nova-loja";
-type Pending = { name: string; slug: string; plan: string };
+type Pending = { name: string; slug: string; plan: string; setup?: boolean };
 
 type SlugState = "idle" | "checking" | "free" | "taken" | "invalid";
-type Done = { kind: "created"; slug: string } | { kind: "confirm-email"; email: string };
+type Done =
+  | { kind: "created"; slug: string; setupFee: number | null }
+  | { kind: "confirm-email"; email: string };
 
 const MIN_PASSWORD = 8;
 
@@ -40,6 +52,7 @@ export function CreateStore() {
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [slugState, setSlugState] = useState<SlugState>("idle");
+  const [setup, setSetup] = useState(false);
 
   const [sessionEmail, setSessionEmail] = useState<string | null>(null);
   const [mode, setMode] = useState<"new" | "login">("new");
@@ -67,6 +80,7 @@ export function CreateStore() {
         setSlug(saved.slug);
         setSlugTouched(true);
         setPlan(saved.plan);
+        setSetup(saved.setup === true);
       }
     } catch {
       localStorage.removeItem(PENDING_KEY);
@@ -99,15 +113,20 @@ export function CreateStore() {
     return () => clearTimeout(timer);
   }, [slug]);
 
+  // Taxa de implantação do plano escolhido (0 = o plano não oferece).
+  const setupFee = activePlans.find((p) => p.id === plan)?.setup_fee ?? 0;
+  const wantsSetup = setup && setupFee > 0;
+
   const createStore = async () => {
     const { error: rpcError } = await getSupabase().rpc("create_my_store", {
       p_name: name.trim(),
       p_slug: slug,
       p_plan: plan,
+      p_setup: wantsSetup,
     });
     if (rpcError) throw new Error(rpcError.message);
     localStorage.removeItem(PENDING_KEY);
-    setDone({ kind: "created", slug });
+    setDone({ kind: "created", slug, setupFee: wantsSetup ? setupFee : null });
   };
 
   const submit = async (event: FormEvent) => {
@@ -137,7 +156,10 @@ export function CreateStore() {
           if (password.length < MIN_PASSWORD)
             throw new Error(`A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`);
           if (password !== confirmation) throw new Error("As senhas não coincidem.");
-          localStorage.setItem(PENDING_KEY, JSON.stringify({ name: name.trim(), slug, plan }));
+          localStorage.setItem(
+            PENDING_KEY,
+            JSON.stringify({ name: name.trim(), slug, plan, setup: wantsSetup }),
+          );
           const { data, error: signUpError } = await sb.auth.signUp({
             email: cleanEmail,
             password,
@@ -170,7 +192,7 @@ export function CreateStore() {
     return (
       <Shell>
         {done.kind === "created" ? (
-          <Created slug={done.slug} />
+          <Created slug={done.slug} setupFee={done.setupFee} />
         ) : (
           <ConfirmEmail email={done.email} />
         )}
@@ -225,6 +247,36 @@ export function CreateStore() {
               </label>
             ))}
           </div>
+          {setupFee > 0 && (
+            <label
+              className={`flex cursor-pointer gap-3 rounded-xl border-2 p-4 transition-colors ${setup ? "border-emerald-500 bg-emerald-50" : "border-dashed border-slate-300 hover:border-slate-400"}`}
+            >
+              <input
+                type="checkbox"
+                checked={setup}
+                onChange={(e) => setSetup(e.target.checked)}
+                className="mt-1 size-4 accent-emerald-600"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 font-semibold text-slate-900">
+                    <Headset className="size-4 text-emerald-600" /> Implantação assistida
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                      opcional
+                    </span>
+                  </span>
+                  <span className="font-bold text-slate-900">
+                    {brl(setupFee)}{" "}
+                    <span className="text-xs font-medium text-slate-500">única</span>
+                  </span>
+                </span>
+                <span className="mt-1 block text-sm text-slate-600">
+                  Nossa equipe deixa a loja pronta com você: aparência, primeiros produtos, frete e
+                  formas de pagamento.
+                </span>
+              </span>
+            </label>
+          )}
         </fieldset>
 
         <fieldset className="space-y-3">
@@ -365,7 +417,9 @@ export function CreateStore() {
           {saving ? <Loader2 className="size-5 animate-spin" /> : "Criar minha loja"}
         </Button>
         <p className="text-center text-xs text-slate-500">
-          Durante o teste grátis você não paga nada.
+          {wantsSetup
+            ? `A implantação (${brl(setupFee)}) é paga uma vez, logo depois de criar a loja. A mensalidade só começa depois do teste grátis.`
+            : "Durante o teste grátis você não paga nada."}
         </p>
       </form>
     </Shell>
@@ -390,8 +444,20 @@ function SlugHint({ state, slug }: { state: SlugState; slug: string }) {
   );
 }
 
-function Created({ slug }: { slug: string }) {
+function Created({ slug, setupFee }: { slug: string; setupFee: number | null }) {
   const address = storeAddress(slug);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState("");
+  const pay = async () => {
+    setPaying(true);
+    setPayError("");
+    try {
+      await openShopconectPayment("setup");
+    } catch (e) {
+      setPayError((e as Error).message);
+      setPaying(false);
+    }
+  };
   return (
     <div className="rounded-2xl bg-white p-8 text-center shadow-xl">
       <Store className="mx-auto size-10 text-emerald-600" />
@@ -400,9 +466,28 @@ function Created({ slug }: { slug: string }) {
         O endereço dela é <strong>{address}</strong>. Entre no painel para colocar logo, cores e os
         primeiros produtos.
       </p>
+      {setupFee !== null && (
+        <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-left">
+          <p className="flex items-center gap-2 font-semibold text-slate-900">
+            <Headset className="size-4 text-emerald-600" /> Implantação assistida · {brl(setupFee)}
+          </p>
+          <p className="mt-1 text-sm text-slate-600">
+            Pague agora pela Stone (cartão de crédito). Assim que o pagamento entrar, nossa equipe
+            fala com você. Se preferir, pague depois pelo painel.
+          </p>
+          <Button
+            onClick={() => void pay()}
+            disabled={paying}
+            className="mt-3 h-10 w-full bg-slate-900 font-semibold text-white hover:bg-slate-800"
+          >
+            {paying ? <Loader2 className="size-4 animate-spin" /> : "Pagar implantação"}
+          </Button>
+          {payError && <p className="mt-2 text-sm text-red-700">{payError}</p>}
+        </div>
+      )}
       <a
         href="/painel"
-        className="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-emerald-500 px-6 font-semibold text-slate-950 hover:bg-emerald-400"
+        className={`mt-6 inline-flex h-11 items-center justify-center rounded-lg px-6 font-semibold ${setupFee !== null ? "border border-slate-300 text-slate-700 hover:bg-slate-50" : "bg-emerald-500 text-slate-950 hover:bg-emerald-400"}`}
       >
         Ir para o painel da loja
       </a>

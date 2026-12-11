@@ -69,6 +69,17 @@ export function CentralPlans() {
               {plan.trial_days > 0 ? `${plan.trial_days} dias de teste` : "sem teste"}
               {!plan.is_active && " · inativo"}
             </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {plan.setup_fee > 0
+                ? `Implantação opcional: ${brl(plan.setup_fee)} (única)`
+                : "Sem implantação"}{" "}
+              ·{" "}
+              {plan.pagarme_plan_id ? (
+                <span className="font-semibold text-emerald-700">na Stone</span>
+              ) : (
+                <span className="font-semibold text-amber-700">falta publicar na Stone</span>
+              )}
+            </p>
             {plan.description && <p className="mt-2 text-sm text-slate-600">{plan.description}</p>}
           </li>
         ))}
@@ -93,6 +104,7 @@ function PlanForm({
     plan?.max_products ? String(plan.max_products) : "",
   );
   const [trialDays, setTrialDays] = useState(String(plan?.trial_days ?? 14));
+  const [setupFee, setSetupFee] = useState(String(plan?.setup_fee ?? 149).replace(".", ","));
   const [description, setDescription] = useState(plan?.description ?? "");
   const [active, setActive] = useState(plan?.is_active ?? true);
   const [saving, setSaving] = useState(false);
@@ -102,6 +114,7 @@ function PlanForm({
     const priceValue = Number(price.replace(/\./g, "").replace(",", "."));
     const max = maxProducts.trim() ? Number(maxProducts) : null;
     const trial = Number(trialDays);
+    const fee = setupFee.trim() ? Number(setupFee.replace(/\./g, "").replace(",", ".")) : 0;
     if (name.trim().length < 2) return void toast.error("Informe o nome do plano.");
     if (!Number.isFinite(priceValue) || priceValue < 0)
       return void toast.error("Informe o preço mensal (ex.: 49,90).");
@@ -109,6 +122,8 @@ function PlanForm({
       return void toast.error("Limite de produtos: número inteiro maior que zero, ou vazio.");
     if (!Number.isInteger(trial) || trial < 0 || trial > 90)
       return void toast.error("Dias de teste: de 0 a 90.");
+    if (!Number.isFinite(fee) || fee < 0)
+      return void toast.error("Taxa de implantação: valor em reais (ex.: 149,00) ou 0.");
     setSaving(true);
     const row = {
       name: name.trim(),
@@ -117,6 +132,9 @@ function PlanForm({
       trial_days: trial,
       description: description.trim(),
       is_active: active,
+      setup_fee: fee,
+      // Preço novo: o plano precisa ser publicado de novo na Stone (quem já assinou fica no antigo).
+      ...(plan && plan.price_monthly !== priceValue ? { pagarme_plan_id: null } : {}),
     };
     const sb = getSupabase().from("plans");
     const { error } = plan
@@ -174,7 +192,17 @@ function PlanForm({
           onChange={(e) => setTrialDays(e.target.value.replace(/\D/g, ""))}
         />
       </div>
-      <div className="space-y-1.5 md:col-span-3">
+      <div className="space-y-1.5">
+        <Label htmlFor="plan-setup">Taxa de implantação (R$)</Label>
+        <Input
+          id="plan-setup"
+          inputMode="decimal"
+          value={setupFee}
+          onChange={(e) => setSetupFee(e.target.value)}
+          placeholder="0 = sem implantação"
+        />
+      </div>
+      <div className="space-y-1.5 md:col-span-2">
         <Label htmlFor="plan-description">Descrição curta (aparece no cadastro)</Label>
         <Input
           id="plan-description"

@@ -21,6 +21,7 @@ import {
   Trash2,
   UserPlus,
   Users,
+  Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,8 +30,15 @@ import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { slugify, validateSlug } from "@/lib/storeSlug";
 import { storeAddress } from "@/lib/platformHost";
 import { CentralPlans } from "@/components/central/CentralPlans";
+import { CentralBilling } from "@/components/central/CentralBilling";
 import { StoreSubscription } from "@/components/central/StoreSubscription";
-import { SUBSCRIPTION, usePlans, type SubscriptionStatus } from "@/lib/plans";
+import {
+  SETUP_FEE,
+  SUBSCRIPTION,
+  usePlans,
+  type SetupFeeStatus,
+  type SubscriptionStatus,
+} from "@/lib/plans";
 
 type Member = { user_id: string; email: string; role: "owner" | "admin" };
 type StoreStatus = "active" | "suspended" | "canceled";
@@ -53,6 +61,10 @@ export type CentralStore = {
   current_period_end: string | null;
   /** Domínios próprios cadastrados que ainda esperam o DNS. */
   pending_domains: string[];
+  /** Taxa de implantação pedida no cadastro. */
+  setup_fee_status?: SetupFeeStatus;
+  /** Assinatura com cartão na Stone. */
+  subscribed?: boolean;
 };
 
 const MIGRATION = "20261218120000_central_da_plataforma";
@@ -163,11 +175,12 @@ function Notice({
   );
 }
 
-type Section = "visao" | "lojas" | "planos";
+type Section = "visao" | "lojas" | "planos" | "pagamentos";
 const SECTIONS: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: "visao", label: "Visão geral", icon: LayoutDashboard },
   { id: "lojas", label: "Lojas", icon: Store },
   { id: "planos", label: "Planos", icon: CreditCard },
+  { id: "pagamentos", label: "Pagamentos", icon: Wallet },
 ];
 const DAY = 86_400_000;
 
@@ -276,6 +289,7 @@ function CentralDashboard() {
           )}
           {stores.data && section === "lojas" && <StoresSection rows={stores.data} />}
           {section === "planos" && <CentralPlans />}
+          {section === "pagamentos" && <CentralBilling />}
         </main>
       </div>
     </div>
@@ -699,6 +713,18 @@ function StoreItem({ store }: { store: CentralStore }) {
                   ` até ${date(store.trial_ends_at)}`}
               </span>
             )}
+            {store.setup_fee_status && store.setup_fee_status !== "none" && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${SETUP_FEE[store.setup_fee_status].tone}`}
+              >
+                {SETUP_FEE[store.setup_fee_status].label}
+              </span>
+            )}
+            {store.subscribed && (
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                Cartão na Stone
+              </span>
+            )}
           </div>
           <p className="text-xs text-muted-foreground">
             {store.slug} · {store.plan_name ?? "sem plano"} · desde {date(store.created_at)}
@@ -751,12 +777,13 @@ function StoreItem({ store }: { store: CentralStore }) {
       {open && (
         <div className="mt-4 rounded-lg border bg-secondary/40 p-4">
           <StoreSubscription
-            key={`${store.plan_id}-${store.subscription_status}-${store.trial_ends_at}-${store.current_period_end}`}
+            key={`${store.plan_id}-${store.subscription_status}-${store.trial_ends_at}-${store.current_period_end}-${store.setup_fee_status}`}
             storeId={store.id}
             planId={store.plan_id}
             status={store.subscription_status}
             trialEndsAt={store.trial_ends_at}
             periodEnd={store.current_period_end}
+            setupFee={store.setup_fee_status ?? "none"}
           />
         </div>
       )}

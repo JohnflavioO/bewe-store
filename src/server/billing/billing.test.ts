@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  buildSetupLink,
+  buildSubscriptionLink,
+  extractSubscriptionId,
+  nextStatus,
+  processEvent,
+  readSubscription,
+  setupOrderCode,
+  setupOrderId,
+  verifySetupOrder,
+} from "./billing";
+import { validateSecretKey } from "./pagarme";
+
+const STORE = "12121212-1212-4121-8121-121212121212";
+const paidOrder = {
+  status: "paid",
+  code: setupOrderCode(STORE),
+  amount: 14900,
+  customer: { code: STORE },
+  items: [{ amount: 14900, quantity: 1 }],
+};
+
+describe("cobrança Shopconect", () => {
+  it("confere a implantação pela loja e pelo valor", () => {
+    expect(verifySetupOrder(paidOrder, { storeId: STORE, cents: 14900 })).toBe(true);
+    expect(
+      verifySetupOrder({ ...paidOrder, status: "pending" }, { storeId: STORE, cents: 14900 }),
+    ).toBe(false);
+    expect(
+      verifySetupOrder(
+        { ...paidOrder, amount: 100, items: [{ amount: 100, quantity: 1 }] },
+        { storeId: STORE, cents: 14900 },
+      ),
+    ).toBe(false);
+    expect(
+      verifySetupOrder(
+        { ...paidOrder, customer: { code: "outra" } },
+        { storeId: STORE, cents: 14900 },
+      ),
+    ).toBe(false);
+  });
+
+  it("reconhece só os pedidos de implantação da Shopconect", () => {
+    expect(setupOrderId("order.paid", { id: "or_abc123", code: setupOrderCode(STORE) })).toBe(
+      "or_abc123",
+    );
+    expect(setupOrderId("order.paid", { id: "or_abc123", code: "TENDI-SETUP-x" })).toBeNull();
+    expect(
+      setupOrderId("order.created", { id: "or_abc123", code: setupOrderCode(STORE) }),
+    ).toBeNull();
+  });
+
+  it("acha a assinatura em avisos de assinatura, fatura e cobrança", () => {
+    expect(extractSubscriptionId("subscription.created", { id: "sub_1" })).toBe("sub_1");
+    expect(extractSubscriptionId("invoice.paid", { subscription_id: "sub_2" })).toBe("sub_2");
+    expect(
+      extractSubscriptionId("charge.paid", { invoice: { subscription: { id: "sub_3" } } }),
+    ).toBe("sub_3");
+    expect(extractSubscriptionId("charge.paid", { id: "ch_1" })).toBeNull();
+  });
+
+  it("situação da loja segue a assinatura", () => {
+    expect(nextStatus("active", "invoice.paid", "trialing")).toBe("active");
+    expect(nextStatus("active", "invoice.payment_failed", "active")).toBe("past_due");
+    expect(nextStatus("canceled", "subscription.updated", "active")).toBe("canceled");
+    expect(nextStatus("future", "subscription.created", "trialing")).toBe("trialing");
+    expect(nextStatus("active", "subscription.updated", "past_due")).toBe("past_due");
+  });
+
+  it("lê a loja, o plano e o cartão da assinatura", () => {
+    expect(
+      readSubscription({
+        id: "sub_1",
+        status: "active",
+        customer: { id: "cus_1", code: STORE },
+        plan: { id: "plan_1" },
+        card: { brand: "visa", last_four_digits: "4242" },
+        current_cycle: { end_at: "2027-01-10T00:00:00Z" },
+      }),
+    ).toMatchObject({
+      storeId: STORE,
+      planId: "plan_1",
+      cardLastDigits: "4242",
+      currentPeriodEnd: "2027-01-10T00:00:00Z",
+    });
+  });
+
+  it("links: teste grátis adia a primeira cobrança; implantação no valor do plano", () => {
+    const common = {
+      storeId: STORE,
+      storeName: "Loja",
+      customer: { name: "Ana", email: "a@x.test" },
+      successUrl: "https://x/admin",
+      logoUrl: "https://x/logo.png",
+    };
+    const sub = buildSubscriptionLink({
+      ...common,
+      planName: "Essencial",
+      pagarmePlanId: "plan_1",
+      startInDays: 10,
+    });
+    expect(sub.cart_settings.recurrences).toEqual([{ plan_id: "plan_1", start_in: 10 }]);
+    expect(sub.customer_settings.customer.code).toBe(STORE);
+    const setup = buildSetupLink({ ...common, cents: 14900 });
+    expect(setup.order_code).toBe(setupOrderCode(STORE));
+    expect(setup.cart_settings.items[0]?.amount).toBe(14900);
+  });
+
+  it("aviso do Tendidesk (mesma conta Stone) é ignorado sem tocar no banco", async () => {
+    const db = new Proxy(
+      {},
+      {
+        get: () => {
+          throw new Error("não devia usar o banco");
+        },
+      },
+    ) as SupabaseClient;
+    const api = () => Promise.reject(new Error("não devia chamar a Stone"));
+    expect(
+      await processEvent(db, api, {
+        id: "hook_1",
+        type: "order.paid",
+        data: { id: "or_1", code: "TENDI-SETUP-x" },
+      }),
+    ).toEqual({ status: 200, body: { ok: true, ignored: true } });
+    expect((await processEvent(db, api, { type: "x" })).status).toBe(400);
+  });
+
+  it("valida o formato da chave secreta", () => {
+    expect(validateSecretKey("pk_test_123456789012345")).toMatch(/pública/);
+    expect(validateSecretKey("sk_test_123456789012345")).toBeNull();
+  });
+});

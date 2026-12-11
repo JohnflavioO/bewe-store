@@ -5,7 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getSupabase } from "@/lib/supabase";
-import { brl, SUBSCRIPTION, usePlans, type SubscriptionStatus } from "@/lib/plans";
+import {
+  brl,
+  SETUP_FEE,
+  SUBSCRIPTION,
+  usePlans,
+  type SetupFeeStatus,
+  type SubscriptionStatus,
+} from "@/lib/plans";
 
 /** Data do banco (ISO) -> valor do campo de data (AAAA-MM-DD), no fuso do navegador. */
 const toDateInput = (iso: string | null) => {
@@ -23,12 +30,14 @@ export function StoreSubscription({
   status,
   trialEndsAt,
   periodEnd,
+  setupFee,
 }: {
   storeId: string;
   planId: string | null;
   status: SubscriptionStatus | null;
   trialEndsAt: string | null;
   periodEnd: string | null;
+  setupFee: SetupFeeStatus;
 }) {
   const plans = usePlans();
   const qc = useQueryClient();
@@ -36,6 +45,7 @@ export function StoreSubscription({
   const [state, setState] = useState<SubscriptionStatus>(status ?? "trialing");
   const [trial, setTrial] = useState(toDateInput(trialEndsAt));
   const [period, setPeriod] = useState(toDateInput(periodEnd));
+  const [setup, setSetup] = useState<SetupFeeStatus>(setupFee);
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
@@ -49,6 +59,12 @@ export function StoreSubscription({
           status: state,
           trial_ends_at: fromDateInput(trial),
           current_period_end: fromDateInput(period),
+          ...(setup !== setupFee
+            ? {
+                setup_fee_status: setup,
+                ...(setup === "paid" ? { setup_paid_at: new Date().toISOString() } : {}),
+              }
+            : {}),
         },
         { onConflict: "store_id" },
       );
@@ -111,13 +127,30 @@ export function StoreSubscription({
             onChange={(e) => setPeriod(e.target.value)}
           />
         </div>
+        {setupFee !== "none" && (
+          <div className="space-y-1.5">
+            <Label htmlFor={`setup-${storeId}`}>Implantação</Label>
+            <select
+              id={`setup-${storeId}`}
+              value={setup}
+              onChange={(e) => setSetup(e.target.value as SetupFeeStatus)}
+              className="h-9 w-full rounded-lg border border-border bg-card px-2 text-sm"
+            >
+              {(Object.keys(SETUP_FEE) as Exclude<SetupFeeStatus, "none">[]).map((k) => (
+                <option key={k} value={k}>
+                  {SETUP_FEE[k].label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
       <div className="flex items-center gap-3">
         <Button size="sm" onClick={() => void save()} disabled={saving}>
           {saving ? "Salvando…" : "Salvar assinatura"}
         </Button>
         <p className="text-xs text-muted-foreground">
-          Até a cobrança automática entrar, marque aqui quando o lojista pagar.
+          Pagamentos pela Stone atualizam sozinhos. Use aqui para pagamentos por fora.
         </p>
       </div>
     </div>

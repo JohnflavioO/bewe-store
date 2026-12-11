@@ -1,0 +1,362 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PagarmeRequest } from "./pagarme";
+
+/**
+ * Cobrança da Shopconect pela Stone (Pagar.me), na mesma conta do Tendidesk.
+ *
+ * - Assinatura: a Central publica os planos (POST /plans). O lojista assina por um link de
+ *   pagamento hospedado pela Stone (a Shopconect nunca vê o cartão), com customer.code = id da loja.
+ * - Implantação: link de pagamento de um pedido com order_code SHOPCONECT-SETUP-<loja>.
+ * - Avisos (webhook): a mesma conta recebe também os eventos do Tendidesk. Só tratamos assinaturas
+ *   de planos da Shopconect e pedidos SHOPCONECT-SETUP-; o resto é ignorado. O corpo do aviso só diz
+ *   O QUE mudou: o estado verdadeiro vem sempre da API.
+ */
+
+type Db = SupabaseClient;
+type Json = Record<string, unknown>;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isRecord = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
+const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
+
+export const DESCRIPTOR = "SHOPCONECT";
+export const SETUP_PREFIX = "SHOPCONECT-SETUP-";
+export const setupOrderCode = (storeId: string) => `${SETUP_PREFIX}${storeId}`;
+
+export type Customer = { name: string; email: string | null };
+
+const customer = (storeId: string, c: Customer) => ({
+  name: c.name.slice(0, 64),
+  ...(c.email ? { email: c.email.slice(0, 64) } : {}),
+  // Liga o pagamento à loja: volta em customer.code.
+  code: storeId,
+});
+
+export function buildPlanPayload(
+  plan: { id: string; name: string; description: string },
+  cents: number,
+) {
+  return {
+    name: `Shopconect ${plan.name}`.slice(0, 64),
+    description: plan.description.slice(0, 250) || undefined,
+    currency: "BRL",
+    interval: "month",
+    interval_count: 1,
+    billing_type: "prepaid",
+    payment_methods: ["credit_card"],
+    installments: [1],
+    statement_descriptor: DESCRIPTOR,
+    items: [
+      {
+        name: `Shopconect ${plan.name}`.slice(0, 64),
+        description: plan.name.slice(0, 64),
+        quantity: 1,
+        pricing_scheme: { scheme_type: "unit", price: cents },
+      },
+    ],
+    metadata: { shopconect_plan_id: plan.id },
+  };
+}
+
+export function buildSubscriptionLink(input: {
+  storeId: string;
+  storeName: string;
+  planName: string;
+  pagarmePlanId: string;
+  startInDays: number;
+  customer: Customer;
+  successUrl: string;
+  logoUrl: string;
+}) {
+  return {
+    name: `Shopconect ${input.planName} · ${input.storeName}`.slice(0, 64),
+    type: "subscription",
+    order_code: input.storeId,
+    max_paid_sessions: 1,
+    expires_in: 24 * 60,
+    payment_settings: {
+      accepted_payment_methods: ["credit_card"],
+      statement_descriptor: DESCRIPTOR,
+      credit_card_settings: { operation_type: "auth_and_capture" },
+    },
+    // Quem ainda está no teste grátis só paga quando o teste acaba.
+    cart_settings: {
+      recurrences: [{ plan_id: input.pagarmePlanId, start_in: Math.max(1, input.startInDays) }],
+    },
+    customer_settings: { customer: customer(input.storeId, input.customer) },
+    layout_settings: { primary_color: "#0b1220", image_url: input.logoUrl },
+    flow_settings: { success_url: input.successUrl },
+  };
+}
+
+export function buildSetupLink(input: {
+  storeId: string;
+  storeName: string;
+  cents: number;
+  customer: Customer;
+  successUrl: string;
+  logoUrl: string;
+}) {
+  return {
+    name: `Implantação Shopconect · ${input.storeName}`.slice(0, 64),
+    type: "order",
+    order_code: setupOrderCode(input.storeId),
+    max_paid_sessions: 1,
+    expires_in: 24 * 60,
+    payment_settings: {
+      accepted_payment_methods: ["credit_card"],
+      statement_descriptor: DESCRIPTOR,
+      credit_card_settings: { operation_type: "auth_and_capture" },
+    },
+    cart_settings: {
+      items: [{ name: "Implantação da loja Shopconect", amount: input.cents, quantity: 1 }],
+    },
+    customer_settings: { customer: customer(input.storeId, input.customer) },
+    layout_settings: { primary_color: "#0b1220", image_url: input.logoUrl },
+    flow_settings: { success_url: input.successUrl },
+  };
+}
+
+/** Pedido de implantação pago, da loja certa e no valor certo (consultado na API, não no aviso). */
+export function verifySetupOrder(
+  order: unknown,
+  expected: { storeId: string; cents: number },
+): boolean {
+  if (!isRecord(order) || order["status"] !== "paid") return false;
+  if (order["code"] !== setupOrderCode(expected.storeId)) return false;
+  const c = isRecord(order["customer"]) ? order["customer"] : {};
+  if (c["code"] !== expected.storeId) return false;
+  const items = Array.isArray(order["items"]) ? order["items"] : [];
+  const total = items.reduce<number>((sum, item) => {
+    if (!isRecord(item)) return NaN;
+    const amount = Number(item["amount"]);
+    const quantity = Number(item["quantity"]);
+    return Number.isSafeInteger(amount) && Number.isSafeInteger(quantity)
+      ? sum + amount * quantity
+      : NaN;
+  }, 0);
+  return total === expected.cents && Number(order["amount"]) === expected.cents;
+}
+
+/** Id da assinatura (sub_...) num aviso de assinatura, fatura ou cobrança. */
+export function extractSubscriptionId(type: string, data: unknown): string | null {
+  if (!isRecord(data)) return null;
+  const invoice = isRecord(data["invoice"]) ? data["invoice"] : null;
+  const candidates: unknown[] = [
+    type.startsWith("subscription.") ? data["id"] : null,
+    data["subscription_id"],
+    isRecord(data["subscription"]) ? data["subscription"]["id"] : null,
+    invoice?.["subscription_id"],
+    invoice && isRecord(invoice["subscription"]) ? invoice["subscription"]["id"] : null,
+  ];
+  for (const c of candidates) {
+    const id = str(c);
+    if (id?.startsWith("sub_")) return id;
+  }
+  return null;
+}
+
+/** Id do pedido de implantação num aviso order.paid. */
+export function setupOrderId(type: string, data: unknown): string | null {
+  if (type !== "order.paid" || !isRecord(data)) return null;
+  const code = str(data["code"]);
+  const id = str(data["id"]);
+  return code?.startsWith(SETUP_PREFIX) && id && /^or_[A-Za-z0-9]+$/.test(id) ? id : null;
+}
+
+export type Snapshot = {
+  id: string;
+  status: string;
+  storeId: string | null;
+  customerId: string | null;
+  planId: string | null;
+  currentPeriodEnd: string | null;
+  nextBillingAt: string | null;
+  cardBrand: string | null;
+  cardLastDigits: string | null;
+};
+
+export function readSubscription(sub: unknown): Snapshot {
+  const s = isRecord(sub) ? sub : {};
+  const c = isRecord(s["customer"]) ? s["customer"] : {};
+  const card = isRecord(s["card"]) ? s["card"] : {};
+  const cycle = isRecord(s["current_cycle"]) ? s["current_cycle"] : {};
+  const code = str(c["code"]);
+  const last = str(card["last_four_digits"]);
+  return {
+    id: String(s["id"] ?? ""),
+    status: str(s["status"]) ?? "unknown",
+    storeId: code && UUID_RE.test(code) ? code : null,
+    customerId: str(c["id"]),
+    planId: isRecord(s["plan"]) ? str(s["plan"]["id"]) : null,
+    currentPeriodEnd: str(cycle["end_at"]),
+    nextBillingAt: str(s["next_billing_at"]),
+    cardBrand: str(card["brand"]),
+    cardLastDigits: last && /^\d{4}$/.test(last) ? last : null,
+  };
+}
+
+export type StoreStatus = "trialing" | "active" | "past_due" | "canceled" | "courtesy";
+
+/** Situação da loja a partir da assinatura na Stone e do aviso que chegou. */
+export function nextStatus(
+  pagarmeStatus: string,
+  eventType: string,
+  previous: StoreStatus | null,
+): StoreStatus {
+  if (pagarmeStatus === "canceled" || eventType === "subscription.canceled") return "canceled";
+  if (eventType === "charge.payment_failed" || eventType === "invoice.payment_failed")
+    return "past_due";
+  if (eventType === "charge.paid" || eventType === "invoice.paid") return "active";
+  if (previous === "past_due") return "past_due";
+  // Assinou durante o teste: continua "em teste" até a primeira cobrança.
+  if (previous === "trialing" && pagarmeStatus === "future") return "trialing";
+  return "active";
+}
+
+const SUBSCRIPTION_EVENTS = [
+  "subscription.created",
+  "subscription.updated",
+  "subscription.canceled",
+  "invoice.paid",
+  "invoice.payment_failed",
+  "charge.paid",
+  "charge.payment_failed",
+];
+
+type Outcome = { status: number; body: Json };
+
+async function syncSubscription(db: Db, api: PagarmeRequest, subscriptionId: string, type: string) {
+  const snap = readSubscription(await api(`/subscriptions/${encodeURIComponent(subscriptionId)}`));
+  // Só assinaturas de planos da Shopconect (a conta é a mesma do Tendidesk).
+  const plan = snap.planId
+    ? await db.from("plans").select("id").eq("pagarme_plan_id", snap.planId).maybeSingle()
+    : { data: null, error: null };
+  if (plan.error) throw new Error(`plans: ${plan.error.message}`);
+  if (!plan.data) return { storeId: null, reason: "not_shopconect" };
+
+  const known = await db
+    .from("store_subscriptions")
+    .select("store_id")
+    .eq("pagarme_subscription_id", snap.id)
+    .maybeSingle();
+  const storeId = (known.data?.store_id as string | undefined) ?? snap.storeId;
+  if (!storeId) return { storeId: null, reason: "without_store" };
+  const current = await db
+    .from("store_subscriptions")
+    .select("status,pagarme_subscription_id")
+    .eq("store_id", storeId)
+    .maybeSingle();
+  if (current.error) throw new Error(`store_subscriptions: ${current.error.message}`);
+  if (!current.data) return { storeId: null, reason: "store_not_found" };
+  const row = current.data as { status: StoreStatus; pagarme_subscription_id: string | null };
+
+  const same = row.pagarme_subscription_id === snap.id;
+  const status = nextStatus(
+    snap.status,
+    type,
+    same || !row.pagarme_subscription_id ? row.status : null,
+  );
+  // Aviso atrasado de uma assinatura antiga não derruba a atual.
+  if (row.pagarme_subscription_id && !same && row.status !== "canceled" && status === "canceled")
+    return { storeId, reason: "stale_subscription" };
+
+  const saved = await db
+    .from("store_subscriptions")
+    .update({
+      plan_id: plan.data.id,
+      status,
+      pagarme_subscription_id: snap.id,
+      pagarme_customer_id: snap.customerId,
+      current_period_end: snap.currentPeriodEnd,
+      next_billing_at: snap.nextBillingAt,
+      card_brand: snap.cardBrand,
+      card_last_digits: snap.cardLastDigits,
+      billing_synced_at: new Date().toISOString(),
+    })
+    .eq("store_id", storeId);
+  if (saved.error) throw new Error(`store_subscriptions.update: ${saved.error.message}`);
+  return { storeId, reason: null };
+}
+
+async function confirmSetup(db: Db, api: PagarmeRequest, orderId: string) {
+  const order = await api<Json>(`/orders/${encodeURIComponent(orderId)}`);
+  const code = str(order["code"]) ?? "";
+  const storeId = code.slice(SETUP_PREFIX.length);
+  if (!code.startsWith(SETUP_PREFIX) || !UUID_RE.test(storeId))
+    return { storeId: null, reason: "not_setup" };
+  const sub = await db
+    .from("store_subscriptions")
+    .select("setup_fee_status,setup_fee_amount")
+    .eq("store_id", storeId)
+    .maybeSingle();
+  if (sub.error) throw new Error(`store_subscriptions: ${sub.error.message}`);
+  if (!sub.data || sub.data.setup_fee_status !== "pending")
+    return { storeId, reason: "setup_not_pending" };
+  const cents = Math.round(Number(sub.data.setup_fee_amount) * 100);
+  if (!verifySetupOrder(order, { storeId, cents })) return { storeId, reason: "setup_unverified" };
+  const saved = await db
+    .from("store_subscriptions")
+    .update({
+      setup_fee_status: "paid",
+      setup_paid_at: new Date().toISOString(),
+      setup_order_id: orderId,
+    })
+    .eq("store_id", storeId)
+    .eq("setup_fee_status", "pending");
+  if (saved.error) throw new Error(`store_subscriptions.update: ${saved.error.message}`);
+  return { storeId, reason: null };
+}
+
+/** Processa um aviso da Stone. Avisos repetidos são ignorados; falha real devolve 500 (a Stone reenvia). */
+export async function processEvent(
+  db: Db,
+  api: PagarmeRequest,
+  payload: unknown,
+): Promise<Outcome> {
+  if (!isRecord(payload)) return { status: 400, body: { error: "Corpo inválido." } };
+  const eventId = str(payload["id"]);
+  const type = str(payload["type"]);
+  if (!eventId || !type) return { status: 400, body: { error: "Aviso sem id ou tipo." } };
+
+  const orderId = setupOrderId(type, payload["data"]);
+  const subscriptionId = SUBSCRIPTION_EVENTS.includes(type)
+    ? extractSubscriptionId(type, payload["data"])
+    : null;
+  if (!orderId && !subscriptionId) return { status: 200, body: { ok: true, ignored: true } };
+
+  const known = await db
+    .from("billing_events")
+    .select("processed_at")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (known.data?.processed_at) return { status: 200, body: { ok: true, duplicate: true } };
+  if (!known.data) {
+    const inserted = await db
+      .from("billing_events")
+      .insert({ id: eventId, type, subscription_id: subscriptionId });
+    if (inserted.error && inserted.error.code !== "23505")
+      throw new Error(`billing_events.insert: ${inserted.error.message}`);
+  }
+  try {
+    const result = orderId
+      ? await confirmSetup(db, api, orderId)
+      : await syncSubscription(db, api, subscriptionId!, type);
+    await db
+      .from("billing_events")
+      .update({
+        processed_at: new Date().toISOString(),
+        store_id: result.storeId,
+        error: result.reason,
+      })
+      .eq("id", eventId);
+    return { status: 200, body: { ok: true, reason: result.reason } };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await db
+      .from("billing_events")
+      .update({ error: message.slice(0, 500) })
+      .eq("id", eventId);
+    throw error;
+  }
+}

@@ -200,6 +200,8 @@ export type Snapshot = {
   nextBillingAt: string | null;
   cardBrand: string | null;
   cardLastDigits: string | null;
+  /** Código da assinatura na Stone (vindo de link de pagamento, é o id do link: pl_...). */
+  code: string | null;
 };
 
 export function readSubscription(sub: unknown): Snapshot {
@@ -222,6 +224,7 @@ export function readSubscription(sub: unknown): Snapshot {
     nextBillingAt: str(s["next_billing_at"]),
     cardBrand: str(card["brand"]),
     cardLastDigits: last && /^\d{4}$/.test(last) ? last : null,
+    code: subCode,
   };
 }
 
@@ -276,7 +279,17 @@ async function syncSubscription(
     .select("store_id")
     .eq("pagarme_subscription_id", snap.id)
     .maybeSingle();
-  const storeId = (known.data?.store_id as string | undefined) ?? snap.storeId ?? storeHint ?? null;
+  let storeId = (known.data?.store_id as string | undefined) ?? snap.storeId ?? storeHint ?? null;
+  // Assinatura feita pelo link de pagamento: o código é o id do link, que a Shopconect registrou.
+  if (!storeId && snap.code?.startsWith("pl_")) {
+    const link = await db
+      .from("billing_checkouts")
+      .select("store_id")
+      .eq("provider_link_id", snap.code)
+      .maybeSingle();
+    if (link.error) throw new Error(`billing_checkouts: ${link.error.message}`);
+    storeId = (link.data?.store_id as string | undefined) ?? null;
+  }
   if (!storeId) return { storeId: null, reason: "without_store" };
   const current = await db
     .from("store_subscriptions")
@@ -478,6 +491,21 @@ export async function syncStore(
       const get = (path: string) => api<Listed>(path).then(listOf);
       const found = new Map<string, Json>();
       try {
+        // Links de assinatura criados para a loja: a Stone usa o id do link como código.
+        const links = await db
+          .from("billing_checkouts")
+          .select("provider_link_id")
+          .eq("store_id", storeId)
+          .eq("kind", "subscription");
+        if (links.error) throw new Error(`billing_checkouts: ${links.error.message}`);
+        const linkIds = new Set(
+          (links.data ?? []).map((l) =>
+            String((l as { provider_link_id: string }).provider_link_id),
+          ),
+        );
+        for (const link of linkIds)
+          for (const x of await get(`/subscriptions?code=${encodeURIComponent(link)}&size=10`))
+            found.set(String(x["id"]), x);
         for (const x of await get(`/subscriptions?code=${encodeURIComponent(storeId)}&size=10`))
           found.set(String(x["id"]), x);
         for (const c of await get(`/customers?code=${encodeURIComponent(storeId)}&size=10`)) {
@@ -489,7 +517,8 @@ export async function syncStore(
         // Último recurso: assinaturas recentes com o id da loja no código.
         if (!found.size)
           for (const x of await get("/subscriptions?size=30"))
-            if (readSubscription(x).storeId === storeId) found.set(String(x["id"]), x);
+            if (readSubscription(x).storeId === storeId || linkIds.has(String(x["code"] ?? "")))
+              found.set(String(x["id"]), x);
         notes.push(`Stone (${env}): ${found.size} assinatura(s) da loja.`);
         if (!found.size) {
           const recent = await get("/subscriptions?size=5");

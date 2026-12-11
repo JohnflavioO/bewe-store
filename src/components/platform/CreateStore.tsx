@@ -18,6 +18,7 @@ import { brl, usePlans } from "@/lib/plans";
 import { slugify, validateSlug } from "@/lib/storeSlug";
 import { storeAddress } from "@/lib/platformHost";
 import { openShopconectPayment } from "@/lib/billingApi";
+import { PasswordField, PasswordMatchHint } from "@/components/auth/PasswordField";
 
 /** Loja escolhida antes de confirmar o e-mail: volta preenchida depois da confirmação. */
 const PENDING_KEY = "shopconect:nova-loja";
@@ -370,30 +371,42 @@ export function CreateStore() {
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="owner-password">Senha</Label>
-                  <Input
+              {mode === "new" ? (
+                <div className="space-y-3">
+                  <PasswordField
                     id="owner-password"
-                    type="password"
+                    label="Senha"
                     value={password}
-                    autoComplete={mode === "new" ? "new-password" : "current-password"}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={setPassword}
+                    minLength={MIN_PASSWORD}
+                    placeholder={`Pelo menos ${MIN_PASSWORD} caracteres`}
+                    showGenerator
+                    onGenerated={setConfirmation}
                   />
-                </div>
-                {mode === "new" && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="owner-confirm">Confirmar senha</Label>
-                    <Input
+                  <div>
+                    <PasswordField
                       id="owner-confirm"
-                      type="password"
+                      label="Confirmar senha"
                       value={confirmation}
-                      autoComplete="new-password"
-                      onChange={(e) => setConfirmation(e.target.value)}
+                      onChange={setConfirmation}
+                      minLength={MIN_PASSWORD}
+                      placeholder="Repita a senha"
+                      showStrength={false}
                     />
+                    <PasswordMatchHint password={password} confirmation={confirmation} />
                   </div>
-                )}
-              </div>
+                </div>
+              ) : (
+                <PasswordField
+                  id="owner-password"
+                  label="Senha"
+                  value={password}
+                  onChange={setPassword}
+                  autoComplete="current-password"
+                  placeholder="Sua senha"
+                  showStrength={false}
+                />
+              )}
               {mode === "login" && (
                 <Link to="/recuperar-senha" className="text-sm text-emerald-700 hover:underline">
                   Esqueci minha senha

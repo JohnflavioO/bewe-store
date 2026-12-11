@@ -186,135 +186,322 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </p>
       </div>
       <header className="sticky top-0 z-30 shadow-sm">
-        <div className="sc-header bg-sand text-graphite">
-          <div className="mx-auto flex min-h-[76px] max-w-7xl items-center gap-5 px-4 py-3 sm:px-6 lg:gap-8">
-            <Logo onLight />
-            <form
-              action="/catalogo"
-              method="get"
-              className="hidden min-w-0 max-w-[520px] flex-1 md:flex"
-            >
-              <label className="flex h-11 w-full items-center rounded-lg border border-brand bg-white px-4 text-slate-700 shadow-inner focus-within:ring-2 focus-within:ring-brand">
-                <input
-                  name="q"
-                  type="search"
-                  placeholder="Digite o que você procura"
-                  className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
-                />
-                <button
-                  type="submit"
-                  aria-label="Buscar produtos"
-                  className="ml-2 grid size-8 shrink-0 place-items-center rounded-md text-slate-700 transition hover:bg-slate-100"
+        {store.template === "moderno" ? (
+          <div className="sc-header border-b border-graphite/10 bg-background text-graphite">
+            {/* Moderno: logo no centro, busca e ícones nos cantos, menu em pílulas embaixo. */}
+            <div className="mx-auto grid min-h-[72px] max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 sm:px-6">
+              <form action="/catalogo" method="get" className="hidden md:flex">
+                <label className="flex h-10 w-full max-w-[260px] items-center gap-2 rounded-full bg-secondary px-4 text-slate-600 focus-within:ring-2 focus-within:ring-brand">
+                  <Search className="size-4 shrink-0" />
+                  <input
+                    name="q"
+                    type="search"
+                    placeholder="Buscar"
+                    className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                  />
+                </label>
+              </form>
+              <span className="md:hidden" />
+              <div className="justify-self-center">
+                <Logo onLight />
+              </div>
+              <div className="flex items-center justify-end gap-1">
+                <Link
+                  to={accountTo}
+                  className="grid size-10 place-items-center rounded-full text-graphite transition hover:bg-graphite/5"
+                  title={account.user ? "Acessar minha conta" : "Entrar"}
+                  aria-label={accountLabel}
                 >
-                  <Search className="size-5" />
-                </button>
-              </label>
-            </form>
-            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-5">
-              <Link
-                to={accountTo}
-                className="flex h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-graphite transition hover:bg-graphite/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                title={account.user ? "Acessar minha conta" : "Entrar"}
-              >
-                <span className="grid size-9 place-items-center rounded-full border border-graphite/60 text-brand">
                   {accountIcon}
-                </span>
-                <span className="hidden max-w-[105px] truncate sm:inline">{accountLabel}</span>
-              </Link>
-              <Link
-                to="/favoritos"
-                className="hidden size-10 place-items-center rounded-lg text-graphite/90 transition hover:bg-graphite/5 hover:text-brand sm:grid"
-                aria-label="Meus favoritos"
-              >
-                <Heart className="size-5" />
-              </Link>
-              {account.user && !account.loading && (
+                </Link>
+                <Link
+                  to="/favoritos"
+                  className="hidden size-10 place-items-center rounded-full text-graphite transition hover:bg-graphite/5 sm:grid"
+                  aria-label="Meus favoritos"
+                >
+                  <Heart className="size-5" />
+                </Link>
+                <Link
+                  to="/carrinho"
+                  className="relative grid size-10 place-items-center rounded-full text-graphite transition hover:bg-graphite/5"
+                  aria-label={
+                    count > 0 ? `Carrinho, ${count} ${count === 1 ? "item" : "itens"}` : "Carrinho"
+                  }
+                >
+                  <ShoppingBag className="size-5" strokeWidth={1.8} />
+                  {count > 0 && (
+                    <span className="absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold leading-4 text-white">
+                      {count}
+                    </span>
+                  )}
+                </Link>
                 <button
                   type="button"
-                  onClick={() => void signOut()}
-                  className="hidden h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-graphite/90 transition hover:bg-graphite/5 lg:inline-flex"
-                  aria-label="Sair da conta"
+                  className="grid size-10 place-items-center rounded-full text-graphite transition hover:bg-graphite/5 md:hidden"
+                  onClick={() => setOpen(!open)}
+                  aria-label={open ? "Fechar menu" : "Abrir menu"}
+                  aria-expanded={open}
+                  aria-controls="menu-mobile"
                 >
-                  <LogOut className="size-4" /> Sair
+                  {open ? <X className="size-5" /> : <Menu className="size-5" />}
                 </button>
-              )}
-              <Link
-                to="/carrinho"
-                className="relative flex h-11 items-center gap-2 rounded-lg px-2 text-graphite transition hover:bg-graphite/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                aria-label={
-                  count > 0 ? `Carrinho, ${count} ${count === 1 ? "item" : "itens"}` : "Carrinho"
-                }
-              >
-                <span className="relative">
-                  <ShoppingBag className="size-6" strokeWidth={1.8} />
-                  <span className="absolute -right-2 -top-2 grid min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] font-extrabold leading-5 text-white">
-                    {count}
-                  </span>
-                </span>
-                <span className="hidden text-left sm:block">
-                  <span className="block text-sm font-semibold leading-4">Carrinho</span>
-                  <span className="text-[11px] text-muted-foreground">Suas compras</span>
-                </span>
-              </Link>
-              <button
-                type="button"
-                className="grid size-10 place-items-center rounded-lg border border-graphite/25 text-graphite transition hover:bg-graphite/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:hidden"
-                onClick={() => setOpen(!open)}
-                aria-label={open ? "Fechar menu" : "Abrir menu"}
-                aria-expanded={open}
-                aria-controls="menu-mobile"
-              >
-                {open ? <X className="size-5" /> : <Menu className="size-5" />}
-              </button>
+              </div>
             </div>
+            <nav
+              aria-label="Principal"
+              className="mx-auto hidden max-w-7xl flex-wrap items-center justify-center gap-2 px-4 pb-3 md:flex"
+            >
+              <Link
+                to="/"
+                activeOptions={{ exact: true }}
+                className="rounded-full px-4 py-1.5 text-sm font-medium text-graphite/80 transition hover:bg-secondary hover:text-graphite data-[status=active]:bg-graphite data-[status=active]:text-graphite-foreground"
+              >
+                Início
+              </Link>
+              {nav.map((n) => (
+                <Link
+                  key={n.label}
+                  to="/catalogo"
+                  search={n.search}
+                  className="rounded-full px-4 py-1.5 text-sm font-medium text-graphite/80 transition hover:bg-secondary hover:text-graphite data-[status=active]:bg-graphite data-[status=active]:text-graphite-foreground"
+                >
+                  {n.label}
+                </Link>
+              ))}
+              <Link
+                to="/catalogo"
+                className="rounded-full px-4 py-1.5 text-sm font-medium text-graphite/80 transition hover:bg-secondary hover:text-graphite data-[status=active]:bg-graphite data-[status=active]:text-graphite-foreground"
+              >
+                Ver tudo
+              </Link>
+            </nav>
+            <form action="/catalogo" method="get" className="flex px-4 pb-3 md:hidden">
+              <input
+                name="q"
+                type="search"
+                placeholder="Buscar produto"
+                className="h-10 min-w-0 flex-1 rounded-full bg-secondary px-4 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+              />
+            </form>
           </div>
-          <div className="border-t border-graphite/10 bg-white">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        ) : store.template === "minimalista" ? (
+          <div className="sc-header border-b border-graphite/10 bg-background text-graphite">
+            {/* Minimalista: barra fina, logo à esquerda, menu em texto no meio, ícones à direita. */}
+            <div className="mx-auto flex min-h-[64px] max-w-7xl items-center gap-6 px-4 sm:px-8">
+              <Logo onLight />
               <nav
                 aria-label="Principal"
-                className="hidden min-h-12 flex-1 flex-wrap items-center justify-center gap-x-1 md:flex"
+                className="hidden flex-1 items-center justify-center gap-7 md:flex"
               >
                 <Link
                   to="/"
                   activeOptions={{ exact: true }}
-                  className={navLink}
-                  activeProps={{ className: navLinkActive }}
+                  className="text-[13px] uppercase tracking-[0.14em] text-graphite/70 transition hover:text-graphite data-[status=active]:text-graphite data-[status=active]:underline data-[status=active]:underline-offset-8"
                 >
-                  <Menu className="size-4" aria-hidden="true" /> Início
+                  Início
                 </Link>
                 {nav.map((n) => (
                   <Link
                     key={n.label}
                     to="/catalogo"
                     search={n.search}
-                    className={navLink}
-                    activeProps={{ className: navLinkActive }}
+                    className="text-[13px] uppercase tracking-[0.14em] text-graphite/70 transition hover:text-graphite data-[status=active]:text-graphite data-[status=active]:underline data-[status=active]:underline-offset-8"
                   >
                     {n.label}
                   </Link>
                 ))}
-                <Link to="/catalogo" className={navLink}>
+                <Link
+                  to="/catalogo"
+                  className="text-[13px] uppercase tracking-[0.14em] text-graphite/70 transition hover:text-graphite data-[status=active]:text-graphite data-[status=active]:underline data-[status=active]:underline-offset-8"
+                >
                   Ver tudo
                 </Link>
               </nav>
-              <form action="/catalogo" method="get" className="flex min-w-0 flex-1 py-2 md:hidden">
-                <input
-                  name="q"
-                  type="search"
-                  placeholder="Buscar produto"
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-graphite/15 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400"
-                />
-                <button
-                  type="submit"
-                  aria-label="Buscar"
-                  className="ml-2 grid size-9 place-items-center rounded-lg bg-brand text-white"
+              <div className="ml-auto flex items-center gap-1 md:ml-0">
+                <Link
+                  to="/catalogo"
+                  className="grid size-10 place-items-center rounded-full text-graphite transition hover:bg-graphite/5"
+                  aria-label="Buscar produtos"
                 >
-                  <Search className="size-4" />
+                  <Search className="size-5" />
+                </Link>
+                <Link
+                  to={accountTo}
+                  className="grid size-10 place-items-center rounded-full text-graphite transition hover:bg-graphite/5"
+                  title={account.user ? "Acessar minha conta" : "Entrar"}
+                  aria-label={accountLabel}
+                >
+                  {accountIcon}
+                </Link>
+                <Link
+                  to="/favoritos"
+                  className="hidden size-10 place-items-center rounded-full text-graphite transition hover:bg-graphite/5 sm:grid"
+                  aria-label="Meus favoritos"
+                >
+                  <Heart className="size-5" />
+                </Link>
+                <Link
+                  to="/carrinho"
+                  className="relative grid size-10 place-items-center rounded-full text-graphite transition hover:bg-graphite/5"
+                  aria-label={
+                    count > 0 ? `Carrinho, ${count} ${count === 1 ? "item" : "itens"}` : "Carrinho"
+                  }
+                >
+                  <ShoppingBag className="size-5" strokeWidth={1.8} />
+                  {count > 0 && (
+                    <span className="absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold leading-4 text-white">
+                      {count}
+                    </span>
+                  )}
+                </Link>
+                <button
+                  type="button"
+                  className="grid size-10 place-items-center rounded-full text-graphite transition hover:bg-graphite/5 md:hidden"
+                  onClick={() => setOpen(!open)}
+                  aria-label={open ? "Fechar menu" : "Abrir menu"}
+                  aria-expanded={open}
+                  aria-controls="menu-mobile"
+                >
+                  {open ? <X className="size-5" /> : <Menu className="size-5" />}
                 </button>
-              </form>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="sc-header bg-sand text-graphite">
+            <div className="mx-auto flex min-h-[76px] max-w-7xl items-center gap-5 px-4 py-3 sm:px-6 lg:gap-8">
+              <Logo onLight />
+              <form
+                action="/catalogo"
+                method="get"
+                className="hidden min-w-0 max-w-[520px] flex-1 md:flex"
+              >
+                <label className="flex h-11 w-full items-center rounded-lg border border-brand bg-white px-4 text-slate-700 shadow-inner focus-within:ring-2 focus-within:ring-brand">
+                  <input
+                    name="q"
+                    type="search"
+                    placeholder="Digite o que você procura"
+                    className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Buscar produtos"
+                    className="ml-2 grid size-8 shrink-0 place-items-center rounded-md text-slate-700 transition hover:bg-slate-100"
+                  >
+                    <Search className="size-5" />
+                  </button>
+                </label>
+              </form>
+              <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-5">
+                <Link
+                  to={accountTo}
+                  className="flex h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-graphite transition hover:bg-graphite/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  title={account.user ? "Acessar minha conta" : "Entrar"}
+                >
+                  <span className="grid size-9 place-items-center rounded-full border border-graphite/60 text-brand">
+                    {accountIcon}
+                  </span>
+                  <span className="hidden max-w-[105px] truncate sm:inline">{accountLabel}</span>
+                </Link>
+                <Link
+                  to="/favoritos"
+                  className="hidden size-10 place-items-center rounded-lg text-graphite/90 transition hover:bg-graphite/5 hover:text-brand sm:grid"
+                  aria-label="Meus favoritos"
+                >
+                  <Heart className="size-5" />
+                </Link>
+                {account.user && !account.loading && (
+                  <button
+                    type="button"
+                    onClick={() => void signOut()}
+                    className="hidden h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-graphite/90 transition hover:bg-graphite/5 lg:inline-flex"
+                    aria-label="Sair da conta"
+                  >
+                    <LogOut className="size-4" /> Sair
+                  </button>
+                )}
+                <Link
+                  to="/carrinho"
+                  className="relative flex h-11 items-center gap-2 rounded-lg px-2 text-graphite transition hover:bg-graphite/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  aria-label={
+                    count > 0 ? `Carrinho, ${count} ${count === 1 ? "item" : "itens"}` : "Carrinho"
+                  }
+                >
+                  <span className="relative">
+                    <ShoppingBag className="size-6" strokeWidth={1.8} />
+                    <span className="absolute -right-2 -top-2 grid min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] font-extrabold leading-5 text-white">
+                      {count}
+                    </span>
+                  </span>
+                  <span className="hidden text-left sm:block">
+                    <span className="block text-sm font-semibold leading-4">Carrinho</span>
+                    <span className="text-[11px] text-muted-foreground">Suas compras</span>
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  className="grid size-10 place-items-center rounded-lg border border-graphite/25 text-graphite transition hover:bg-graphite/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:hidden"
+                  onClick={() => setOpen(!open)}
+                  aria-label={open ? "Fechar menu" : "Abrir menu"}
+                  aria-expanded={open}
+                  aria-controls="menu-mobile"
+                >
+                  {open ? <X className="size-5" /> : <Menu className="size-5" />}
+                </button>
+              </div>
+            </div>
+            <div className="border-t border-graphite/10 bg-white">
+              <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+                <nav
+                  aria-label="Principal"
+                  className="hidden min-h-12 flex-1 flex-wrap items-center justify-center gap-x-1 md:flex"
+                >
+                  <Link
+                    to="/"
+                    activeOptions={{ exact: true }}
+                    className={navLink}
+                    activeProps={{ className: navLinkActive }}
+                  >
+                    <Menu className="size-4" aria-hidden="true" /> Início
+                  </Link>
+                  {nav.map((n) => (
+                    <Link
+                      key={n.label}
+                      to="/catalogo"
+                      search={n.search}
+                      className={navLink}
+                      activeProps={{ className: navLinkActive }}
+                    >
+                      {n.label}
+                    </Link>
+                  ))}
+                  <Link to="/catalogo" className={navLink}>
+                    Ver tudo
+                  </Link>
+                </nav>
+                <form
+                  action="/catalogo"
+                  method="get"
+                  className="flex min-w-0 flex-1 py-2 md:hidden"
+                >
+                  <input
+                    name="q"
+                    type="search"
+                    placeholder="Buscar produto"
+                    className="h-9 min-w-0 flex-1 rounded-lg border border-graphite/15 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Buscar"
+                    className="ml-2 grid size-9 place-items-center rounded-lg bg-brand text-white"
+                  >
+                    <Search className="size-4" />
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
         {open && (
           <nav
             id="menu-mobile"

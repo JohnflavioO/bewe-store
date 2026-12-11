@@ -359,78 +359,26 @@
 }
 
 /*
- * Templates da vitrine (plano Venda+). O "classico" é o visual padrão, sem regras aqui.
- * As cores continuam as de Aparência; os templates mudam fonte, formas e o peso das faixas.
+ * Templates da vitrine (plano Venda+). Cada template tem o próprio cabeçalho, página
+ * inicial e cartão de produto (components/shop/templates); aqui ficam só fonte e faixa do topo.
  */
-.sc-shop[data-template="moderno"] {
+.sc-shop[data-template="moderno"],
+.sc-shop[data-template="minimalista"] {
   --font-sans: "Inter", system-ui, sans-serif;
   --font-display: "Inter", system-ui, sans-serif;
-}
-.sc-shop[data-template="moderno"] h1,
-.sc-shop[data-template="moderno"] h2 {
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-family: var(--font-sans);
 }
 .sc-shop[data-template="moderno"] .sc-topbar {
   background: var(--brand);
   color: var(--brand-foreground);
-}
-.sc-shop[data-template="moderno"] .sc-header {
-  background: var(--background);
-  border-bottom: 1px solid color-mix(in srgb, var(--graphite) 10%, transparent);
-}
-.sc-shop[data-template="moderno"] .sc-card {
-  border-color: transparent;
-  border-radius: 1.25rem;
-  box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--graphite) 25%, transparent);
-}
-.sc-shop[data-template="moderno"] .sc-card-media {
-  border-radius: 1rem;
-  background: var(--secondary);
-}
-.sc-shop[data-template="moderno"] a.rounded-md,
-.sc-shop[data-template="moderno"] button.rounded-md {
-  border-radius: 9999px;
-}
-
-.sc-shop[data-template="minimalista"] {
-  --font-sans: "Inter", system-ui, sans-serif;
-  --font-display: "Inter", system-ui, sans-serif;
-}
-.sc-shop[data-template="minimalista"] h1,
-.sc-shop[data-template="minimalista"] h2 {
-  font-weight: 400;
-  letter-spacing: 0;
 }
 .sc-shop[data-template="minimalista"] .sc-topbar {
   background: var(--background);
   color: var(--graphite);
   border-bottom: 1px solid color-mix(in srgb, var(--graphite) 10%, transparent);
 }
-.sc-shop[data-template="minimalista"] .sc-header,
-.sc-shop[data-template="minimalista"] .bg-sand,
-.sc-shop[data-template="minimalista"] .bg-secondary {
-  background: var(--background);
-}
-.sc-shop[data-template="minimalista"] .sc-card {
-  border-color: transparent;
-  border-radius: 0;
-  box-shadow: none;
-  padding: 0;
-  transform: none;
-}
-.sc-shop[data-template="minimalista"] .sc-card-media {
-  border-radius: 0;
-  background: var(--secondary);
-}
-.sc-shop[data-template="minimalista"] .border-b-2.border-brand {
-  border-bottom-width: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 0.95rem;
-}
-.sc-shop[data-template="minimalista"] a.rounded-md,
-.sc-shop[data-template="minimalista"] button.rounded-md,
-.sc-shop[data-template="minimalista"] .rounded-lg {
-  border-radius: 0;
+.sc-shop[data-template="minimalista"] h1,
+.sc-shop[data-template="minimalista"] h2 {
+  font-weight: 300;
+  letter-spacing: 0;
 }

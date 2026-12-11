@@ -145,7 +145,7 @@ export const portals = {
         label: "Usuários",
         icon: Users,
         group: "Administração",
-        description: "Contas com acesso à plataforma.",
+        description: "Equipe e clientes da loja.",
       },
       {
         slug: "permissoes",

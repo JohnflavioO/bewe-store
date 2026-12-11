@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 
-type UserAction = "suspend" | "reactivate";
+/**
+ * Contas da loja de quem está no painel: a equipe (store_members) e os clientes que compraram
+ * ou têm pontos nela. A loja vem só da sessão (my_admin_store_id), nunca do pedido.
+ * O login é um só para todas as lojas, então suspender ou reativar uma conta é só para o
+ * administrador da plataforma (is_platform_admin).
+ */
 
 function getServerConfig() {
   return {
@@ -12,17 +17,15 @@ function getServerConfig() {
   };
 }
 
+const reply = (body: object, status = 200) =>
+  Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
+
 async function authorize(request: Request) {
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   const { url, publishableKey, serviceRoleKey } = getServerConfig();
-  if (!url || !publishableKey)
-    return {
-      response: Response.json({ error: "Servidor Supabase não configurado." }, { status: 503 }),
-    } as const;
-  if (!token)
-    return {
-      response: Response.json({ error: "Autenticação necessária." }, { status: 401 }),
-    } as const;
+  if (!url || !publishableKey || !serviceRoleKey)
+    return { response: reply({ error: "Servidor Supabase não configurado." }, 503) } as const;
+  if (!token) return { response: reply({ error: "Autenticação necessária." }, 401) } as const;
 
   const userClient = createClient(url, publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -30,32 +33,33 @@ async function authorize(request: Request) {
   });
   const { data: authData, error: authError } = await userClient.auth.getUser(token);
   if (authError || !authData.user)
-    return {
-      response: Response.json({ error: "Sessão inválida ou expirada." }, { status: 401 }),
-    } as const;
+    return { response: reply({ error: "Sessão inválida ou expirada." }, 401) } as const;
 
-  const { data: isAdmin, error: roleError } = await userClient.rpc("has_role", { _role: "admin" });
-  if (roleError || isAdmin !== true)
-    return {
-      response: Response.json({ error: "Acesso restrito ao Super Admin." }, { status: 403 }),
-    } as const;
-  if (!serviceRoleKey)
-    return {
-      response: Response.json(
-        { error: "Configure SUPABASE_SERVICE_ROLE_KEY nas variáveis privadas do servidor." },
-        { status: 503 },
-      ),
-    } as const;
+  const { data: storeId, error: storeError } = await userClient.rpc("my_admin_store_id");
+  if (storeError || typeof storeId !== "string")
+    return { response: reply({ error: "Acesso restrito à equipe da loja." }, 403) } as const;
+  const platform = await userClient.rpc("is_platform_admin");
 
   return {
     actorId: authData.user.id,
-    url,
-    serviceRoleKey,
+    storeId,
+    isPlatformAdmin: platform.data === true,
     adminClient: createClient(url, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     }),
   } as const;
 }
+
+type AccountRow = {
+  user_id: string;
+  email: string | null;
+  full_name: string | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+  email_confirmed_at: string | null;
+  banned_until: string | null;
+  team_role: string | null;
+};
 
 export const Route = createFileRoute("/api/admin/users")({
   server: {
@@ -63,69 +67,42 @@ export const Route = createFileRoute("/api/admin/users")({
       GET: async ({ request }) => {
         const auth = await authorize(request);
         if ("response" in auth) return auth.response;
-
-        const urlObj = new URL(request.url);
-        const page = Math.max(1, Math.min(1000, Number(urlObj.searchParams.get("page") || 1)));
-        const perPage = Math.max(
-          1,
-          Math.min(100, Number(urlObj.searchParams.get("perPage") || 100)),
-        );
-        const { data, error } = await auth.adminClient.auth.admin.listUsers({ page, perPage });
+        const { data, error } = await auth.adminClient.rpc("store_accounts", {
+          p_store: auth.storeId,
+        });
         if (error)
-          return Response.json(
-            { error: "Não foi possível consultar as contas no Supabase Auth." },
-            { status: 502 },
-          );
-
-        const ids = data.users.map((user) => user.id);
-        const rolesResult = ids.length
-          ? await auth.adminClient.from("user_roles").select("user_id,role").in("user_id", ids)
-          : { data: [], error: null };
-        if (rolesResult.error) {
-          return Response.json(
+          return reply(
             {
               error:
-                "Não foi possível identificar os perfis. Verifique a estrutura de public.user_roles.",
+                "Não foi possível carregar as contas da loja. Confira se o SQL de usuários por loja foi aplicado.",
             },
-            { status: 502 },
+            503,
           );
-        }
-        // A ausência de um papel explícito significa Cliente; não inferimos privilégios a partir de nome/e-mail.
-        const roleMap = new Map<string, string[]>();
-        for (const item of rolesResult.data ?? []) {
-          const existing = roleMap.get(item.user_id) ?? [];
-          existing.push(String(item.role));
-          roleMap.set(item.user_id, existing);
-        }
-        const users = data.users.map((user) => {
-          const roles = roleMap.get(user.id) ?? [];
-          const role = roles.includes("admin")
-            ? "admin"
-            : roles.includes("gestor")
-              ? "gestor"
-              : roles.includes("vendedor")
-                ? "vendedor"
-                : "cliente";
-          return {
-            id: user.id,
-            email: user.email ?? "",
-            fullName: String(
-              user.user_metadata?.["full_name"] ?? user.user_metadata?.["name"] ?? "",
-            ),
-            createdAt: user.created_at,
-            lastSignInAt: user.last_sign_in_at ?? null,
-            emailConfirmedAt: user.email_confirmed_at ?? null,
-            bannedUntil: user.banned_until ?? null,
-            role,
-            roles,
-          };
-        });
-        return Response.json({ users, page, perPage, total: data.total ?? null });
+        const users = ((data ?? []) as AccountRow[]).map((row) => ({
+          id: row.user_id,
+          email: row.email ?? "",
+          fullName: row.full_name ?? "",
+          createdAt: row.created_at,
+          lastSignInAt: row.last_sign_in_at,
+          emailConfirmedAt: row.email_confirmed_at,
+          bannedUntil: row.banned_until,
+          // Dono ou administrador da loja; quem não é da equipe é cliente.
+          role: row.team_role,
+        }));
+        return reply({ users, total: users.length, canManageAccess: auth.isPlatformAdmin });
       },
 
       POST: async ({ request }) => {
         const auth = await authorize(request);
         if ("response" in auth) return auth.response;
+        if (!auth.isPlatformAdmin)
+          return reply(
+            {
+              error:
+                "Suspender ou reativar uma conta vale para todas as lojas da plataforma, por isso só o administrador do Shopconect pode fazer isso.",
+            },
+            403,
+          );
 
         const body = (await request.json().catch(() => null)) as {
           userId?: unknown;
@@ -138,72 +115,50 @@ export const Route = createFileRoute("/api/admin/users")({
         const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
         if (
           !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)
-        ) {
-          return Response.json({ error: "Identificador de usuário inválido." }, { status: 400 });
-        }
+        )
+          return reply({ error: "Identificador de usuário inválido." }, 400);
         if (action !== "suspend" && action !== "reactivate")
-          return Response.json({ error: "Ação inválida." }, { status: 400 });
+          return reply({ error: "Ação inválida." }, 400);
         if (reason.length < 5 || reason.length > 1000)
-          return Response.json(
-            { error: "Informe um motivo entre 5 e 1000 caracteres." },
-            { status: 400 },
-          );
+          return reply({ error: "Informe um motivo entre 5 e 1000 caracteres." }, 400);
         const allowedDurations = ["1h", "24h", "7d", "30d", "permanent"] as const;
         const duration = body?.duration;
         if (
           action === "suspend" &&
           !allowedDurations.includes(duration as (typeof allowedDurations)[number])
-        ) {
-          return Response.json(
-            { error: "Selecione um período de suspensão válido." },
-            { status: 400 },
-          );
-        }
-        if (action === "suspend" && userId === auth.actorId) {
-          return Response.json(
-            { error: "Você não pode suspender a própria conta administrativa." },
-            { status: 409 },
-          );
-        }
+        )
+          return reply({ error: "Selecione um período de suspensão válido." }, 400);
+        if (action === "suspend" && userId === auth.actorId)
+          return reply({ error: "Você não pode suspender a própria conta administrativa." }, 409);
 
-        const { data: target, error: targetError } =
-          await auth.adminClient.auth.admin.getUserById(userId);
-        if (targetError || !target.user)
-          return Response.json({ error: "Usuário não encontrado." }, { status: 404 });
-        const { data: targetRoles, error: targetRoleError } = await auth.adminClient
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", userId);
-        if (targetRoleError)
-          return Response.json(
-            { error: "Não foi possível validar o perfil da conta de destino." },
-            { status: 502 },
-          );
-        const isAdmin = (targetRoles ?? []).some((item) =>
-          ["admin", "super_admin"].includes(String(item.role)),
+        // Só contas desta loja; as de outras lojas respondem como inexistentes.
+        const { data: accounts, error: accountsError } = await auth.adminClient.rpc(
+          "store_accounts",
+          { p_store: auth.storeId },
         );
+        if (accountsError)
+          return reply({ error: "Não foi possível validar a conta de destino." }, 503);
+        const target = ((accounts ?? []) as AccountRow[]).find((row) => row.user_id === userId);
+        if (!target) return reply({ error: "Usuário não encontrado." }, 404);
+
+        const [{ data: targetRoles, error: targetRoleError }, platformTarget] = await Promise.all([
+          auth.adminClient.from("user_roles").select("role").eq("user_id", userId),
+          auth.adminClient.from("platform_admins").select("user_id").eq("user_id", userId),
+        ]);
+        if (targetRoleError || platformTarget.error)
+          return reply({ error: "Não foi possível validar o perfil da conta de destino." }, 502);
+        const isAdmin =
+          target.team_role !== null ||
+          (platformTarget.data ?? []).length > 0 ||
+          (targetRoles ?? []).some((item) => ["admin", "super_admin"].includes(String(item.role)));
         // Protege todas as contas administrativas até existir uma regra explícita para delegação e recuperação.
-        if (action === "suspend" && isAdmin) {
-          return Response.json(
+        if (action === "suspend" && isAdmin)
+          return reply(
             {
               error:
                 "Contas administrativas não podem ser suspensas por esta tela. Use o fluxo de recuperação administrativa.",
             },
-            { status: 409 },
-          );
-        }
-
-        const { error: auditTableError } = await auth.adminClient
-          .from("admin_user_access_audit")
-          .select("id")
-          .limit(1);
-        if (auditTableError)
-          return Response.json(
-            {
-              error:
-                "A auditoria ainda não está preparada. Aplique a migration base (supabase/migrations) antes de habilitar ações de acesso.",
-            },
-            { status: 503 },
+            409,
           );
 
         const banDuration = duration === "permanent" ? "876000h" : String(duration ?? "7d");
@@ -215,30 +170,27 @@ export const Route = createFileRoute("/api/admin/users")({
           ban_duration: action === "suspend" ? banDuration : "none",
         });
         if (updateError)
-          return Response.json(
-            { error: "Não foi possível alterar o acesso desta conta." },
-            { status: 502 },
-          );
+          return reply({ error: "Não foi possível alterar o acesso desta conta." }, 502);
 
         const { error: auditError } = await auth.adminClient
           .from("admin_user_access_audit")
           .insert({
+            store_id: auth.storeId,
             actor_user_id: auth.actorId,
             target_user_id: userId,
             action,
             reason: auditReason,
           });
-        if (auditError) {
+        if (auditError)
           // Não desfaz o bloqueio se a auditoria falhar; sinaliza explicitamente para correção operacional.
-          return Response.json(
+          return reply(
             {
               error:
                 "O acesso foi atualizado, mas não foi possível registrar a auditoria. Verifique a migração admin_user_access_audit.",
             },
-            { status: 500 },
+            500,
           );
-        }
-        return Response.json({ success: true, userId, action });
+        return reply({ success: true, userId, action });
       },
     },
   },

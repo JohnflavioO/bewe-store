@@ -9,6 +9,7 @@ import { useCart } from "@/lib/cart";
 import { trackAddToCart } from "@/lib/analytics";
 import { canSell } from "@/lib/cart";
 import { formatPrice, slugifyProductName, type CatalogProduct } from "@/services/catalog";
+import { useStoreIdentity } from "@/services/storeIdentity";
 
 export function ProductImage({
   src,
@@ -112,6 +113,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
     onError: (error: Error) => toast.error(error.message),
   });
   const favorite = favoriteQuery.data === true;
+  const template = useStoreIdentity().template;
 
   const secondImage = product.images.length > 1 ? product.images[1] : undefined;
   const addToCart = () => {
@@ -141,6 +143,88 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
       );
     } else toast.error("Quantidade máxima em estoque já está no carrinho.");
   };
+
+  if (template === "minimalista")
+    return (
+      <article className="group relative flex h-full flex-col">
+        <Link
+          to="/produto/$slug"
+          params={productParams}
+          className="flex flex-1 flex-col outline-none"
+        >
+          <div className="relative overflow-hidden bg-secondary">
+            <ProductImage
+              src={product.images[0]}
+              alt={product.name}
+              className="aspect-[4/5] w-full object-contain p-6 mix-blend-multiply transition-opacity duration-500"
+            />
+            {secondImage && (
+              <ProductImage
+                src={secondImage}
+                alt={product.name + " — segunda imagem"}
+                className="pointer-events-none absolute inset-0 aspect-[4/5] w-full bg-secondary object-contain p-6 opacity-0 mix-blend-multiply transition-opacity duration-500 group-hover:opacity-100"
+              />
+            )}
+            {unavailable && (
+              <span className="absolute left-3 top-3 text-[11px] uppercase tracking-[0.16em] text-graphite/70">
+                Esgotado
+              </span>
+            )}
+          </div>
+          <p className="mt-4 text-sm font-normal text-graphite">{product.name}</p>
+          <p className="mt-1 text-sm text-graphite/60">{priceLabel(product)}</p>
+        </Link>
+        <button
+          type="button"
+          disabled={!canSell(product)}
+          onClick={addToCart}
+          className="mt-3 w-fit border-b border-graphite pb-0.5 text-[11px] uppercase tracking-[0.18em] text-graphite opacity-100 transition-opacity disabled:opacity-40 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+        >
+          {unavailable ? "Esgotado" : needsColor ? "Escolher cor" : "Adicionar à sacola"}
+        </button>
+      </article>
+    );
+
+  if (template === "moderno")
+    return (
+      <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-card p-3 shadow-[0_10px_30px_-15px_rgba(0,0,0,0.25)] transition-transform duration-300 hover:-translate-y-1">
+        <Link
+          to="/produto/$slug"
+          params={productParams}
+          className="flex flex-1 flex-col outline-none"
+        >
+          <div className="relative overflow-hidden rounded-2xl bg-secondary">
+            <ProductImage
+              src={product.images[0]}
+              alt={product.name}
+              className="aspect-square w-full object-contain p-5 mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
+            />
+            {unavailable && (
+              <span className="absolute left-3 top-3 rounded-full bg-graphite px-3 py-1 text-[10px] font-bold uppercase text-graphite-foreground">
+                Esgotado
+              </span>
+            )}
+          </div>
+          <div className="flex flex-1 flex-col px-1 pt-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-brand">
+              {product.category}
+            </p>
+            <p className="mt-1 line-clamp-2 font-semibold leading-snug text-graphite">
+              {product.name}
+            </p>
+            <p className="mt-auto pt-3 text-xl font-bold text-graphite">{priceLabel(product)}</p>
+          </div>
+        </Link>
+        <button
+          type="button"
+          disabled={!canSell(product)}
+          onClick={addToCart}
+          className="mt-3 h-11 w-full rounded-full bg-brand text-sm font-semibold text-white transition hover:bg-brand-strong disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+        >
+          {unavailable ? "Esgotado" : needsColor ? "Escolher cor" : "Comprar"}
+        </button>
+      </article>
+    );
 
   return (
     <article className="sc-card group relative flex h-full flex-col overflow-hidden rounded-xl border border-border/70 bg-card p-2 shadow-sm sm:min-h-[420px] sm:p-3 transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-lg focus-within:border-brand/50">

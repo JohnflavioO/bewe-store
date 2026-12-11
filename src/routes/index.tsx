@@ -3,14 +3,16 @@ import { onPlatformHost } from "@/lib/platformHost";
 import { PlatformLanding } from "@/components/platform/PlatformLanding";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ChevronLeft, ChevronRight, Package } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { fetchHomeBanners } from "@/lib/homeBanners";
 import { SiteShell } from "@/components/shop/SiteShell";
 import { ProductCard } from "@/components/shop/ProductCard";
+import { HomeModern } from "@/components/shop/templates/HomeModern";
+import { HomeMinimal } from "@/components/shop/templates/HomeMinimal";
 import { catalogService } from "@/services";
 import { categoriesOf } from "@/services/catalog";
 import { useCategoryOrder } from "@/lib/useCategoryOrder";
-import { splitInternalUrl } from "@/lib/bannerLink";
+import { BannerLink, type HeroSlide } from "@/components/shop/homeParts";
 import { storeNameFrom, useStoreIdentity } from "@/services/storeIdentity";
 
 const PLATFORM_META = [
@@ -72,56 +74,6 @@ function HomePage() {
   return platform ? <PlatformLanding /> : <Index />;
 }
 
-type HeroSlide = {
-  id: string;
-  eyebrow: string;
-  title: string;
-  description: string | null;
-  image_url: string;
-  mobile_image_url: string | null;
-  button_label: string;
-  button_url: string;
-  open_in_new_tab: boolean;
-  sort_order: number;
-  is_mini_banner: boolean;
-  is_active: boolean;
-  /** Título e botão por cima da arte. Ausente antes da migração 20261213120000. */
-  show_text?: boolean;
-};
-
-/** Link do banner: página da loja (com filtro de categoria) ou endereço externo. */
-function BannerLink({
-  slide,
-  className,
-  children,
-  "aria-label": ariaLabel,
-}: {
-  slide: HeroSlide;
-  className: string;
-  children: ReactNode;
-  "aria-label"?: string;
-}) {
-  const newTab = slide.open_in_new_tab ? { target: "_blank", rel: "noreferrer" } : {};
-  const internal = splitInternalUrl(slide.button_url);
-  if (!internal)
-    return (
-      <a href={slide.button_url} className={className} aria-label={ariaLabel} {...newTab}>
-        {children}
-      </a>
-    );
-  return (
-    <Link
-      to={internal.to as "/catalogo"}
-      search={internal.search}
-      className={className}
-      aria-label={ariaLabel}
-      {...newTab}
-    >
-      {children}
-    </Link>
-  );
-}
-
 function Index() {
   const [slideIndex, setSlideIndex] = useState(0);
   const store = useStoreIdentity();
@@ -156,7 +108,7 @@ function Index() {
       ? categories.map((category) => ({
           title: category,
           category,
-          items: products.filter((p) => p.category === category).slice(0, 4),
+          items: products.filter((p) => p.category === category).slice(0, 6),
         }))
       : [{ title: "Produtos em destaque", category: null, items: products.slice(0, 8) }]
   )
@@ -164,6 +116,26 @@ function Index() {
     .slice(0, 6);
   const coverOf = (category: string) =>
     products.find((p) => p.category === category && p.images[0])?.images[0];
+
+  if (store.template !== "classico") {
+    const data = {
+      store,
+      slides,
+      activeSlide,
+      slideIndex,
+      setSlideIndex,
+      miniBanner,
+      categories,
+      coverOf,
+      shelves,
+      loading: catalog.isPending,
+    };
+    return (
+      <SiteShell>
+        {store.template === "moderno" ? <HomeModern {...data} /> : <HomeMinimal {...data} />}
+      </SiteShell>
+    );
+  }
 
   return (
     <SiteShell>
@@ -365,7 +337,7 @@ function Index() {
                 </Link>
               </div>
               <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-7 sm:gap-5 lg:grid-cols-4 xl:gap-6">
-                {shelf.items.map((product) => (
+                {shelf.items.slice(0, 4).map((product) => (
                   <ProductCard key={product.slug} product={product} />
                 ))}
               </div>

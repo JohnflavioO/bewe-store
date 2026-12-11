@@ -1,25 +1,60 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  BarChart3,
+  Loader2,
+  LockKeyhole,
+  Package,
+  Palette,
+  Store,
+  type LucideIcon,
+} from "lucide-react";
 import { PasswordField } from "@/components/auth/PasswordField";
-import { AlertCircle, ArrowLeft, Loader2, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authService } from "@/services";
+import { currentHost, currentStoreId } from "@/lib/currentStore";
+import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 
 export const Route = createFileRoute("/admin-login")({
   head: () => ({
     meta: [
-      { title: "Acesso administrativo | Bewê" },
+      { title: "Entrar no painel da loja | Shopconect" },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
   component: AdminLogin,
 });
 
+const HIGHLIGHTS: { icon: LucideIcon; text: string }[] = [
+  { icon: BarChart3, text: "Vendas, pedidos e estoque em um só lugar" },
+  { icon: Package, text: "Produtos, promoções e cupons em poucos cliques" },
+  { icon: Palette, text: "A cara da sua loja do seu jeito" },
+];
+
+/** Nome da loja deste endereço, para o lojista saber em qual painel está entrando. */
+function useStoreName() {
+  return useQuery({
+    queryKey: ["admin-login", "store-name"],
+    enabled: isSupabaseConfigured(),
+    queryFn: async () => {
+      const id = await currentStoreId();
+      const { data } = await getSupabase().from("stores").select("name").eq("id", id).single();
+      return (data?.name as string | undefined) ?? null;
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
 function AdminLogin() {
   const navigate = useNavigate();
+  const storeName = useStoreName();
+  const host = typeof window === "undefined" ? (currentHost() ?? "") : window.location.host;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const mutation = useMutation({
@@ -33,37 +68,84 @@ function AdminLogin() {
   });
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-sand px-4 py-10 text-graphite">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(255,255,255,0.6),transparent_45%)]"
-      />
-      <div className="relative w-full max-w-md">
-        <Link
-          to="/"
-          className="mb-8 inline-flex items-center gap-2 text-sm text-graphite/70 transition hover:text-graphite"
-        >
-          <ArrowLeft className="size-4" /> Voltar para a loja pública
-        </Link>
-        <section className="rounded-2xl border border-graphite/10 bg-white p-7 shadow-xl sm:p-9">
-          <div className="mb-8 flex items-center gap-3">
-            <img src="/bewe-icone-192.png" alt="" className="size-11 rounded-lg" />
-            <div>
-              <p className="font-display text-lg font-bold">
-                Bewê <span className="text-brand">Acessórios</span>
-              </p>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                Central administrativa
-              </p>
-            </div>
+    <main className="platform-site grid min-h-screen bg-white text-slate-900 antialiased lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      {/* Lado da marca: só em telas largas. */}
+      <aside className="relative hidden overflow-hidden bg-[#0b1220] p-12 text-white lg:flex lg:flex-col">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-40 -left-24 size-[520px] rounded-full bg-[#1fcf96]/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:48px_48px]"
+        />
+        <a href="https://www.shopconect.com.br" className="relative" aria-label="Shopconect">
+          <img
+            src="/shopconect/logo-shopconect.png"
+            alt="Shopconect"
+            width={1058}
+            height={236}
+            className="h-8 w-auto"
+          />
+        </a>
+        <div className="relative mt-auto max-w-md">
+          <h2 className="text-4xl font-bold leading-tight tracking-tight">
+            O painel da sua loja, <span className="text-[#1fcf96]">pronto para vender.</span>
+          </h2>
+          <ul className="mt-8 space-y-4">
+            {HIGHLIGHTS.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-center gap-3 text-slate-300">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/10 text-[#1fcf96]">
+                  <Icon className="size-[18px]" />
+                </span>
+                {text}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="relative mt-16 text-xs text-slate-500">
+          © {new Date().getFullYear()} Shopconect · Plataforma de lojas virtuais
+        </p>
+      </aside>
+
+      {/* Formulário. */}
+      <section className="flex flex-col px-6 py-8 sm:px-12">
+        <div className="flex items-center justify-between">
+          <a href="https://www.shopconect.com.br" className="lg:hidden" aria-label="Shopconect">
+            <span className="grid size-10 place-items-center rounded-xl bg-[#0b1220]">
+              <img
+                src="/shopconect-icone.svg"
+                alt=""
+                width={22}
+                height={22}
+                className="size-[22px]"
+              />
+            </span>
+          </a>
+          <Link
+            to="/"
+            className="ml-auto inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-slate-900"
+          >
+            <ArrowLeft className="size-4" /> Ver a loja
+          </Link>
+        </div>
+
+        <div className="mx-auto my-auto w-full max-w-sm py-10">
+          <div className="mb-8 inline-flex max-w-full items-center gap-3 rounded-xl border bg-slate-50 px-3 py-2">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-slate-600 shadow-sm">
+              <Store className="size-[18px]" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">
+                {storeName.data ?? (storeName.isLoading ? "Carregando loja…" : "Sua loja")}
+              </span>
+              <span className="block truncate text-xs text-slate-500">{host}</span>
+            </span>
           </div>
-          <div className="mb-6 grid size-12 place-items-center rounded-xl border border-brand/25 bg-brand/10 text-brand">
-            <ShieldCheck className="size-6" />
-          </div>
-          <h1 className="font-display text-2xl font-bold tracking-tight">Acesso Super Admin</h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Área restrita à equipe administrativa da Bewê. Entre com suas credenciais autorizadas.
-          </p>
+
+          <h1 className="text-3xl font-bold tracking-tight">Entrar no painel</h1>
+          <p className="mt-2 text-slate-500">Use o e-mail e a senha da equipe da loja.</p>
+
           <form
             className="mt-8 space-y-5"
             onSubmit={(event) => {
@@ -72,9 +154,7 @@ function AdminLogin() {
             }}
           >
             <div className="space-y-2">
-              <Label htmlFor="admin-email" className="text-muted-foreground">
-                E-mail administrativo
-              </Label>
+              <Label htmlFor="admin-email">E-mail</Label>
               <Input
                 id="admin-email"
                 type="email"
@@ -83,8 +163,8 @@ function AdminLogin() {
                 disabled={mutation.isPending}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="h-11 border-input bg-white text-graphite placeholder:text-muted-foreground focus-visible:ring-brand/40"
-                placeholder="admin@empresa.com.br"
+                className="h-11 bg-white focus-visible:ring-[#1fcf96]/40"
+                placeholder="voce@sualoja.com.br"
               />
             </div>
             <div className="space-y-2">
@@ -96,7 +176,7 @@ function AdminLogin() {
                 disabled={mutation.isPending}
                 value={password}
                 onChange={setPassword}
-                className="border-input bg-white text-graphite focus-visible:ring-brand/40"
+                className="bg-white focus-visible:ring-[#1fcf96]/40"
                 placeholder="Sua senha"
                 showGenerator={false}
                 showStrength={false}
@@ -105,7 +185,7 @@ function AdminLogin() {
             <div className="-mt-2 text-right">
               <Link
                 to="/recuperar-senha"
-                className="text-sm font-medium text-brand-strong underline-offset-4 hover:underline"
+                className="text-sm font-medium text-emerald-700 underline-offset-4 hover:underline"
               >
                 Esqueci minha senha
               </Link>
@@ -121,29 +201,36 @@ function AdminLogin() {
             )}
             <Button
               type="submit"
-              className="h-11 w-full bg-graphite font-semibold text-white hover:bg-brand-strong"
+              className="h-11 w-full bg-[#0b1220] font-semibold text-white hover:bg-[#16233b]"
               disabled={mutation.isPending}
             >
               {mutation.isPending ? (
                 <>
-                  <Loader2 className="size-4 animate-spin" /> Verificando acesso…
+                  <Loader2 className="size-4 animate-spin" /> Entrando…
                 </>
               ) : (
                 <>
-                  <LockKeyhole className="size-4" /> Entrar na central administrativa
+                  <LockKeyhole className="size-4" /> Entrar
                 </>
               )}
             </Button>
           </form>
-          <div className="mt-6 flex items-start gap-2 border-t border-graphite/10 pt-5 text-xs leading-5 text-muted-foreground">
-            <LockKeyhole className="mt-0.5 size-3.5 shrink-0" /> Acesso validado pelo sistema de
-            autenticação e pela função de autorização administrativa.
-          </div>
-        </section>
-        <p className="mt-5 text-center text-xs text-graphite/50">
-          Ambiente administrativo separado da navegação pública.
+
+          <p className="mt-8 text-center text-sm text-slate-500">
+            Ainda não tem loja?{" "}
+            <a
+              href="https://www.shopconect.com.br/criar-loja"
+              className="font-semibold text-emerald-700 hover:underline"
+            >
+              Crie a sua na Shopconect
+            </a>
+          </p>
+        </div>
+
+        <p className="flex items-center justify-center gap-1.5 text-xs text-slate-400">
+          <LockKeyhole className="size-3" /> Acesso protegido · só a equipe da loja entra aqui
         </p>
-      </div>
+      </section>
     </main>
   );
 }

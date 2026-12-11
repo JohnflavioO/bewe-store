@@ -20,19 +20,20 @@ import {
   Search,
   UserRound,
 } from "lucide-react";
+import { pageTitle } from "@/services/storeIdentity";
 
 export const Route = createFileRoute("/cadastro")({
   validateSearch: (search: Record<string, unknown>): { redirect?: "/checkout" } => ({
     ...(search["redirect"] === "/checkout" ? { redirect: "/checkout" } : {}),
   }),
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
-      { title: "Cadastro | Bewê" },
+      { title: pageTitle("Cadastro", matches) },
       {
         name: "description",
         content: "Crie sua conta para comprar na loja.",
       },
-      { property: "og:title", content: "Cadastro | Bewê" },
+      { property: "og:title", content: pageTitle("Cadastro", matches) },
       {
         property: "og:description",
         content: "Crie sua conta para comprar na loja.",

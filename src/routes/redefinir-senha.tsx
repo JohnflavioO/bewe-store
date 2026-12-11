@@ -6,10 +6,14 @@ import { AlertCircle, CheckCircle2, KeyRound, Loader2 } from "lucide-react";
 import { SiteShell } from "@/components/shop/SiteShell";
 import { Button } from "@/components/ui/button";
 import { authService } from "@/services";
+import { pageTitle } from "@/services/storeIdentity";
 
 export const Route = createFileRoute("/redefinir-senha")({
-  head: () => ({
-    meta: [{ title: "Criar nova senha | Bewê" }, { name: "robots", content: "noindex,nofollow" }],
+  head: ({ matches }) => ({
+    meta: [
+      { title: pageTitle("Criar nova senha", matches) },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
   }),
   component: ResetPassword,
 });

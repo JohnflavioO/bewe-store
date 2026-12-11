@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authService } from "@/services";
 import { getSupabase } from "@/lib/supabase";
+import { pageTitle } from "@/services/storeIdentity";
 
 export const Route = createFileRoute("/entrar")({
   validateSearch: (
@@ -17,14 +18,14 @@ export const Route = createFileRoute("/entrar")({
     ...(search["admin"] === true || search["admin"] === "true" ? { admin: true } : {}),
     ...(search["redirect"] === "/checkout" ? { redirect: "/checkout" } : {}),
   }),
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
-      { title: "Entrar | Bewê" },
+      { title: pageTitle("Entrar", matches) },
       {
         name: "description",
         content: "Acesse sua conta de cliente.",
       },
-      { property: "og:title", content: "Entrar | Bewê" },
+      { property: "og:title", content: pageTitle("Entrar", matches) },
       {
         property: "og:description",
         content: "Acesse sua conta de cliente.",
@@ -68,7 +69,7 @@ function Login() {
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {admin
-              ? "Acesso exclusivo para a equipe Bewê."
+              ? "Acesso exclusivo para a equipe da loja."
               : "Use o e-mail e a senha cadastrados para acessar seu portal."}
           </p>
           <form

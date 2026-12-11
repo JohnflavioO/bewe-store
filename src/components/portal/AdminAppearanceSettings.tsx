@@ -23,7 +23,7 @@ import {
   themeVariables,
   type StoreTheme,
 } from "@/lib/storeTheme";
-import { STORE_THEME_KEY } from "@/services/storeTheme";
+import { fallbackTheme, STORE_THEME_KEY } from "@/services/storeTheme";
 import { Button } from "@/components/ui/button";
 
 const MIGRATION = "20261210120000_tema_da_loja.sql";
@@ -41,15 +41,19 @@ export function AdminAppearanceSettings() {
   const current = useQuery({
     queryKey: ["admin", "store-theme"],
     queryFn: async () => {
+      const storeId = await adminStoreId();
       const { data, error } = await getSupabase()
         .from("storefront_theme")
         .select("colors,updated_at")
-        .eq("store_id", await adminStoreId())
+        .eq("store_id", storeId)
         .maybeSingle();
       if (isMissingTable(error)) return "missing" as const;
       if (error) throw error;
       const row = data as { colors: unknown; updated_at: string } | null;
-      return { theme: parseTheme(row?.colors), updatedAt: row?.updated_at ?? null };
+      return {
+        theme: row ? parseTheme(row.colors) : fallbackTheme(storeId),
+        updatedAt: row?.updated_at ?? null,
+      };
     },
     retry: false,
   });

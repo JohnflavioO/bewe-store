@@ -1,6 +1,10 @@
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
-import { currentStoreId } from "@/lib/currentStore";
-import { DEFAULT_THEME, parseTheme, type StoreTheme } from "@/lib/storeTheme";
+import { BEWE_STORE_ID, currentStoreId } from "@/lib/currentStore";
+import { DEFAULT_THEME, NEUTRAL_THEME, parseTheme, type StoreTheme } from "@/lib/storeTheme";
+
+/** Tema de quem ainda não escolheu cores: a Bewê mantém o dela; loja nova nasce neutra. */
+export const fallbackTheme = (storeId: string) =>
+  storeId === BEWE_STORE_ID ? DEFAULT_THEME : NEUTRAL_THEME;
 
 export const STORE_THEME_KEY = ["store-theme"] as const;
 
@@ -10,15 +14,17 @@ export const STORE_THEME_KEY = ["store-theme"] as const;
  */
 export async function fetchStoreTheme(): Promise<StoreTheme> {
   if (!isSupabaseConfigured()) return DEFAULT_THEME;
+  let storeId = BEWE_STORE_ID;
   try {
+    storeId = await currentStoreId();
     const { data, error } = await getSupabase()
       .from("storefront_theme")
       .select("colors")
-      .eq("store_id", await currentStoreId())
+      .eq("store_id", storeId)
       .maybeSingle();
-    if (error || !data) return DEFAULT_THEME;
+    if (error || !data) return fallbackTheme(storeId);
     return parseTheme((data as { colors: unknown }).colors);
   } catch {
-    return DEFAULT_THEME;
+    return fallbackTheme(storeId);
   }
 }

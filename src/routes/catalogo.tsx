@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { catalogService } from "@/services";
 import { categoriesOf, filterCatalog } from "@/services/catalog";
 import { useCategoryOrder } from "@/lib/useCategoryOrder";
+import { pageTitle } from "@/services/storeIdentity";
 
 type Search = {
   q?: string | undefined;
@@ -20,17 +21,17 @@ export const Route = createFileRoute("/catalogo")({
     categoria: typeof s["categoria"] === "string" ? s["categoria"] : undefined,
     disponivel: s["disponivel"] === true || s["disponivel"] === "true" ? true : undefined,
   }),
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
-      { title: "Catálogo | Bewê" },
+      { title: pageTitle("Catálogo", matches) },
       {
         name: "description",
-        content: "Pesquise e filtre os produtos da Bewê por categoria e disponibilidade.",
+        content: "Pesquise e filtre os produtos por categoria e disponibilidade.",
       },
-      { property: "og:title", content: "Catálogo | Bewê" },
+      { property: "og:title", content: pageTitle("Catálogo", matches) },
       {
         property: "og:description",
-        content: "Pesquise e filtre os produtos da Bewê por categoria e disponibilidade.",
+        content: "Pesquise e filtre os produtos por categoria e disponibilidade.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

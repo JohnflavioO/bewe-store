@@ -20,6 +20,12 @@ import { StorefrontNotifications } from "@/components/shop/StorefrontNotificatio
 import { StorefrontWebchat } from "@/components/shop/StorefrontWebchat";
 import { AnalyticsConsent } from "@/components/shop/AnalyticsConsent";
 import { DEFAULT_THEME, themeCss } from "@/lib/storeTheme";
+import {
+  fetchStoreIdentity,
+  STORE_IDENTITY_KEY,
+  useStoreIdentity,
+  type StoreIdentity,
+} from "@/services/storeIdentity";
 import { fetchStoreTheme, STORE_THEME_KEY } from "@/services/storeTheme";
 import { fetchStoreContact, STORE_CONTACT_KEY } from "@/services/storeContact";
 import { WhatsAppBubble } from "@/components/shop/WhatsAppBubble";
@@ -83,18 +89,22 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: (ctx) => {
-    const platform = (ctx.loaderData as { platform?: boolean } | undefined)?.platform === true;
+    const loaded = ctx.loaderData as { platform?: boolean; store?: StoreIdentity } | undefined;
+    const platform = loaded?.platform === true;
+    const store = loaded?.store;
+    const bewe = !store || store.isBewe;
     return {
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { title: "Bewê Acessórios" },
+        { title: bewe ? "Bewê Acessórios" : store.name },
         {
           name: "description",
-          content:
-            "Bewê Acessórios: acessórios com estilo, compra segura e entrega para todo o Brasil.",
+          content: bewe
+            ? "Bewê Acessórios: acessórios com estilo, compra segura e entrega para todo o Brasil."
+            : `${store.name}: compra segura e entrega para todo o Brasil.`,
         },
-        { name: "theme-color", content: platform ? "#0b1220" : "#3b2a20" },
+        { name: "theme-color", content: platform ? "#0b1220" : bewe ? "#3b2a20" : "#111827" },
       ],
       links: [
         { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -107,7 +117,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           rel: "stylesheet",
           href: appCss,
         },
-        ...(platform
+        ...(platform || !bewe
           ? [{ rel: "icon", href: "/shopconect-icone.svg", type: "image/svg+xml" }]
           : [
               { rel: "icon", href: "/favicon.ico", sizes: "any" },
@@ -127,7 +137,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       if (!allowedOnPlatform(location.pathname)) throw redirect({ to: "/" });
       return { platform: true };
     }
-    await Promise.all([
+    const [store] = await Promise.all([
+      context.queryClient.ensureQueryData({
+        queryKey: STORE_IDENTITY_KEY,
+        queryFn: fetchStoreIdentity,
+        staleTime: 5 * 60_000,
+      }),
       context.queryClient.ensureQueryData({
         queryKey: STORE_THEME_KEY,
         queryFn: fetchStoreTheme,
@@ -139,7 +154,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         staleTime: 5 * 60_000,
       }),
     ]);
-    return { platform: false };
+    return { platform: false, store };
   },
   shellComponent: RootShell,
   component: RootComponent,
@@ -163,6 +178,13 @@ function RootShell({ children }: { children: ReactNode }) {
 
 /** Carregamento entre páginas com o B da Bewê (ver .route-loader em styles.css). */
 function RouteLoadingIndicator() {
+  const store = useStoreIdentity();
+  if (!store.isBewe)
+    return (
+      <div className="route-loader" role="status" aria-label="Carregando página">
+        <span className="size-8 animate-spin rounded-full border-2 border-graphite/20 border-t-graphite" />
+      </div>
+    );
   return (
     <div className="route-loader" role="status" aria-label="Carregando página">
       <div className="route-loader__mark" aria-hidden="true">

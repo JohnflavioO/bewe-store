@@ -7,14 +7,16 @@ import { Button } from "@/components/ui/button";
 import { cartKey, useCart } from "@/lib/cart";
 import { useCartPricing } from "@/lib/useCartPricing";
 import { formatPrice } from "@/services/catalog";
+import { pageTitle } from "@/services/storeIdentity";
+import { StoreName } from "@/services/storeIdentity";
 
 export const Route = createFileRoute("/carrinho")({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
-      { title: "Carrinho | Bewê" },
-      { name: "description", content: "Revise os itens do seu carrinho na Bewê." },
-      { property: "og:title", content: "Carrinho | Bewê" },
-      { property: "og:description", content: "Revise os itens do seu carrinho na Bewê." },
+      { title: pageTitle("Carrinho", matches) },
+      { name: "description", content: "Revise os itens do seu carrinho." },
+      { property: "og:title", content: pageTitle("Carrinho", matches) },
+      { property: "og:description", content: "Revise os itens do seu carrinho." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -35,7 +37,9 @@ function CartPage() {
             <ShoppingBag className="size-6" aria-hidden />
           </span>
           <div>
-            <p className="text-xs font-bold uppercase tracking-[.16em] text-brand">Bewê</p>
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-brand">
+              <StoreName />
+            </p>
             <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Seu carrinho</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {count} {count === 1 ? "unidade selecionada" : "unidades selecionadas"}

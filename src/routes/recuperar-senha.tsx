@@ -7,10 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authService } from "@/services";
+import { pageTitle } from "@/services/storeIdentity";
 
 export const Route = createFileRoute("/recuperar-senha")({
-  head: () => ({
-    meta: [{ title: "Recuperar senha | Bewê" }, { name: "robots", content: "noindex,nofollow" }],
+  head: ({ matches }) => ({
+    meta: [
+      { title: pageTitle("Recuperar senha", matches) },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
   }),
   component: RecoverPassword,
 });

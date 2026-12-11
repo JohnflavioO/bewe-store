@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BellRing, CheckCircle2, ShoppingBag, Tag, X } from "lucide-react";
 import { useRouterState } from "@tanstack/react-router";
 import { getSupabase } from "@/lib/supabase";
+import { StoreName } from "@/services/storeIdentity";
 
 type Campaign = {
   id: string;
@@ -345,11 +346,13 @@ export function StorefrontNotifications() {
             )}
             {!current.cta_url && (
               <p className="mt-1.5 text-[10px] text-slate-400">
-                {current.source === "sale"
-                  ? "Pedido com pagamento confirmado"
-                  : current.demo
-                    ? "Conteúdo ilustrativo"
-                    : "Bewê"}
+                {current.source === "sale" ? (
+                  "Pedido com pagamento confirmado"
+                ) : current.demo ? (
+                  "Conteúdo ilustrativo"
+                ) : (
+                  <StoreName />
+                )}
               </p>
             )}
           </div>

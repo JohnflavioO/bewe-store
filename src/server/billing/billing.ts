@@ -299,7 +299,7 @@ async function confirmSetup(db: Db, api: PagarmeRequest, orderId: string) {
 async function applySetupOrder(db: Db, order: Json) {
   const orderId = str(order["id"]) ?? "";
   const code = str(order["code"]) ?? "";
-  const storeId = code.slice(SETUP_PREFIX.length);
+  const storeId = code.startsWith(SETUP_PREFIX) ? code.slice(SETUP_PREFIX.length) : "";
   if (!code.startsWith(SETUP_PREFIX) || !UUID_RE.test(storeId))
     return { storeId: null, reason: "not_setup" };
   const sub = await db
@@ -386,23 +386,62 @@ const listOf = (r: Listed | null | undefined) =>
  * Confere direto na Stone (sem depender do aviso) a implantação e a assinatura de uma loja.
  * apis: o endereço principal e, com chave de teste, também o ambiente de testes.
  */
-export async function syncStore(db: Db, apis: PagarmeRequest[], storeId: string) {
+export async function syncStore(
+  db: Db,
+  apis: PagarmeRequest[],
+  storeId: string,
+  /** Anotações do que foi encontrado (para a Central diagnosticar). Sem dados de cartão. */
+  notes: string[] = [],
+) {
   const row = await db
     .from("store_subscriptions")
     .select("setup_fee_status,pagarme_subscription_id")
     .eq("store_id", storeId)
     .maybeSingle();
   if (row.error) throw new Error(`store_subscriptions: ${row.error.message}`);
-  if (!row.data) return { setup: null, subscription: null };
+  if (!row.data) {
+    notes.push("A loja não tem assinatura cadastrada.");
+    return { setup: null, subscription: null };
+  }
+  notes.push(`Implantação no banco: ${String(row.data.setup_fee_status)}.`);
   let setup: string | null = null;
   let subscription: string | null = null;
 
   if (row.data.setup_fee_status === "pending") {
     const code = encodeURIComponent(setupOrderCode(storeId));
-    for (const api of apis) {
-      const orders = listOf(await api<Listed>(`/orders?code=${code}&size=10`).catch(() => null));
-      for (const order of orders.filter((o) => o["status"] === "paid")) {
+    for (const [i, api] of apis.entries()) {
+      const env = i === 0 ? "principal" : "testes";
+      let orders: Json[] = [];
+      try {
+        orders = listOf(await api<Listed>(`/orders?code=${code}&size=10`));
+        // Pedido de link de pagamento pode vir com outro código: procura o id da loja nos pagos recentes.
+        if (!orders.length)
+          orders = listOf(await api<Listed>("/orders?status=paid&size=30")).filter((o) =>
+            String(o["code"] ?? "").includes(storeId),
+          );
+        notes.push(`Stone (${env}): ${orders.length} pedido(s) da implantação.`);
+        if (!orders.length) {
+          const recent = listOf(await api<Listed>("/orders?status=paid&size=5"));
+          notes.push(
+            `Stone (${env}): pagos recentes: ${
+              recent
+                .map((o) => `${String(o["code"] ?? "sem código")} · ${String(o["amount"] ?? "?")}`)
+                .join("; ") || "nenhum"
+            }.`,
+          );
+        }
+      } catch (e) {
+        notes.push(
+          `Stone (${env}): erro ao consultar pedidos: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+      for (const order of orders) {
+        if (order["status"] !== "paid") {
+          notes.push(`Pedido ${String(order["id"])}: situação ${String(order["status"])}.`);
+          continue;
+        }
         const result = await applySetupOrder(db, order);
+        notes.push(`Pedido ${String(order["id"])}: ${result.reason ?? "marcado como pago"}.`);
         if (result.reason === null) setup = "paid";
       }
       if (setup) break;

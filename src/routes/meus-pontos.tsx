@@ -3,15 +3,16 @@ import { CalendarClock, Clock3, Coins, Gift, ShoppingBag, ArrowRight, Wallet } f
 import { SiteShell } from "@/components/shop/SiteShell";
 import { ErrorState } from "@/components/shop/states";
 import { useLoyalty } from "@/hooks/useLoyalty";
-import { discountForPoints, pointsForAmount, LEDGER_LABEL, LOYALTY_NAME } from "@/lib/loyalty";
+import { discountForPoints, pointsForAmount, LEDGER_LABEL } from "@/lib/loyalty";
+import { pageTitle, useStoreIdentity } from "@/services/storeIdentity";
 
 export const Route = createFileRoute("/meus-pontos")({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
-      { title: `Meus pontos | ${LOYALTY_NAME}` },
+      { title: pageTitle("Meus pontos", matches) },
       {
         name: "description",
-        content: "Acompanhe seu saldo do Bewê Pontos e use como desconto nas próximas compras.",
+        content: "Acompanhe seu saldo de pontos e use como desconto nas próximas compras.",
       },
     ],
   }),
@@ -25,6 +26,7 @@ const date = (value: string | null) =>
 
 function MyPoints() {
   const query = useLoyalty();
+  const store = useStoreIdentity();
   const d = query.data;
   const s = d?.settings;
   const rate = s?.real_per_100_points ?? 1;
@@ -43,7 +45,8 @@ function MyPoints() {
                 Clube de fidelidade
               </p>
               <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
-                Bewê <span className="text-brand-strong">Pontos</span>
+                {store.isBewe ? "Bewê" : "Programa de"}{" "}
+                <span className="text-brand-strong">{store.isBewe ? "Pontos" : "pontos"}</span>
               </h1>
               <p className="mt-4 max-w-xl text-base leading-7 text-graphite/80">
                 Compre, acumule pontos e aproveite os benefícios do nosso programa de fidelidade.
@@ -207,7 +210,7 @@ function MyPoints() {
         ) : !d.eligible ? (
           <div className="mt-8 rounded-xl border bg-card p-8 text-sm text-muted-foreground">
             {s?.enabled === false
-              ? "O Bewê Pontos está pausado no momento. Seu saldo continua guardado."
+              ? "O programa de pontos está pausado no momento. Seu saldo continua guardado."
               : "Sua conta ainda não participa do programa de pontos."}
           </div>
         ) : (

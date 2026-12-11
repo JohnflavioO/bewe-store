@@ -11,6 +11,7 @@ import { catalogService } from "@/services";
 import { categoriesOf } from "@/services/catalog";
 import { useCategoryOrder } from "@/lib/useCategoryOrder";
 import { splitInternalUrl } from "@/lib/bannerLink";
+import { storeNameFrom, useStoreIdentity } from "@/services/storeIdentity";
 
 const PLATFORM_META = [
   { title: "Shopconect | Sua loja online, pronta para vender" },
@@ -34,6 +35,17 @@ export const Route = createFileRoute("/")({
   head: (ctx) => {
     if ((ctx.loaderData as { platform?: boolean } | undefined)?.platform)
       return { meta: PLATFORM_META };
+    const name = storeNameFrom(ctx.matches);
+    if (name && name !== "Bewê Acessórios")
+      return {
+        meta: [
+          { title: name },
+          { name: "description", content: `${name}: compra segura e entrega para todo o Brasil.` },
+          { property: "og:title", content: name },
+          { property: "og:type", content: "website" },
+          { name: "twitter:card", content: "summary" },
+        ],
+      };
     return {
       meta: [
         { title: "Bewê Acessórios | Acessórios para compor o seu estilo" },
@@ -112,6 +124,7 @@ function BannerLink({
 
 function Index() {
   const [slideIndex, setSlideIndex] = useState(0);
+  const store = useStoreIdentity();
   const heroSlides = useQuery({
     queryKey: ["homepage-hero-slides"],
     queryFn: async () => (await fetchHomeBanners()) as unknown as HeroSlide[],
@@ -244,18 +257,27 @@ function Index() {
                 aria-hidden="true"
                 className="pointer-events-none absolute right-[-6%] top-1/2 hidden aspect-square h-[118%] -translate-y-1/2 place-items-center rounded-full bg-background/60 ring-1 ring-graphite/10 sm:grid"
               >
-                <img src="/bewe-logo-oficial.png" alt="" className="w-[42%]" />
+                {store.isBewe ? (
+                  <img src="/bewe-logo-oficial.png" alt="" className="w-[42%]" />
+                ) : (
+                  <span className="text-[7rem] font-bold leading-none text-graphite/15">
+                    {store.name.slice(0, 1).toUpperCase()}
+                  </span>
+                )}
               </div>
               <div className="relative mx-auto w-full max-w-7xl px-5 py-6 sm:px-10 lg:px-12">
                 <p className="relative text-xs font-bold uppercase tracking-[0.18em] text-brand-strong">
-                  Bewê · Nova coleção
+                  {store.isBewe ? "Bewê · Nova coleção" : store.name}
                 </p>
                 <h2 className="relative mt-2 max-w-xl text-2xl font-semibold leading-tight text-graphite lg:text-3xl">
-                  Óculos e acessórios para o seu estilo.
+                  {store.isBewe
+                    ? "Óculos e acessórios para o seu estilo."
+                    : "Boas-vindas à nossa loja."}
                 </h2>
                 <p className="relative mt-2 hidden max-w-lg text-sm leading-6 text-graphite/75 lg:block">
-                  Armações, óculos de sol e acessórios escolhidos com carinho, com entrega para todo
-                  o Brasil.
+                  {store.isBewe
+                    ? "Armações, óculos de sol e acessórios escolhidos com carinho, com entrega para todo o Brasil."
+                    : "Confira os nossos produtos, com compra segura e entrega para todo o Brasil."}
                 </p>
                 <Link
                   to="/catalogo"
@@ -291,8 +313,10 @@ function Index() {
                         loading="lazy"
                         className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
-                    ) : (
+                    ) : store.isBewe ? (
                       <img src="/bewe-monograma-oficial.png" alt="" className="w-1/2 opacity-60" />
+                    ) : (
+                      <Package className="size-1/3 text-graphite/30" />
                     )}
                   </span>
                   <span className="text-sm font-medium text-graphite group-hover:text-brand">

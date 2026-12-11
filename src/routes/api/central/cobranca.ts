@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildPlanPayload } from "@/server/billing/billing";
+import { buildPlanPayload, syncStore } from "@/server/billing/billing";
 import { getSecret, reply, requestUser, setSecret, siteOrigin } from "@/server/billing/context";
 import {
   createPagarmeClient,
   isTestKey,
   PagarmeError,
+  pagarmeClients,
   toCents,
   validateSecretKey,
 } from "@/server/billing/pagarme";
@@ -84,7 +85,16 @@ export const Route = createFileRoute("/api/central/cobranca")({
         const action = body?.["action"];
         const db = ctx.admin;
         try {
-          if (action === "save-key") {
+          if (action === "sync-store") {
+            // Confere na Stone uma loja e devolve o que foi encontrado (diagnóstico para a Central).
+            const storeId = typeof body?.["storeId"] === "string" ? body["storeId"] : "";
+            if (!/^[0-9a-f-]{36}$/i.test(storeId)) return reply({ error: "Loja inválida." }, 400);
+            const key = await getSecret(db, "pagarme_secret_key");
+            if (!key) return reply({ error: "Salve a chave da Stone primeiro." }, 409);
+            const notes: string[] = [];
+            const result = await syncStore(db, pagarmeClients(key), storeId, notes);
+            return reply({ ...result, notes });
+          } else if (action === "save-key") {
             const key = typeof body?.["key"] === "string" ? body["key"].trim() : "";
             const invalid = validateSecretKey(key);
             if (invalid) return reply({ error: invalid }, 400);

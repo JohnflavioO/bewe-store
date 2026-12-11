@@ -81,7 +81,9 @@ export function buildSubscriptionLink(input: {
     type: "subscription",
     order_code: input.storeId,
     max_paid_sessions: 1,
-    expires_in: 24 * 60,
+    // A Stone não aceita start_at junto com expires_in: com teste grátis o link fica sem validade
+    // (só pode ser pago uma vez, e a Shopconect só o reaproveita por 30 minutos).
+    ...(input.startInDays > 0 ? {} : { expires_in: 24 * 60 }),
     payment_settings: {
       accepted_payment_methods: ["credit_card"],
       statement_descriptor: DESCRIPTOR,

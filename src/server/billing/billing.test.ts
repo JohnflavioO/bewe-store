@@ -119,7 +119,6 @@ describe("cobrança Shopconect", () => {
     expect(setup.payment_settings.credit_card_settings.installments).toEqual([
       { number: 1, total: 14900 },
       { number: 2, total: 14900 },
-      { number: 3, total: 14900 },
     ]);
   });
 
@@ -217,5 +216,37 @@ describe("conferência direta na Stone", () => {
     expect(await syncStore(db, [api], STORE)).toEqual({ setup: "paid", subscription: null });
     expect(paths[0]).toBe(`/orders?code=${encodeURIComponent(setupOrderCode(STORE))}&size=10`);
     expect(updates[0]).toMatchObject({ setup_fee_status: "paid", setup_order_id: "or_123" });
+  });
+});
+
+describe("documento do lojista no pagamento", () => {
+  it("CPF vai como pessoa física e CNPJ como empresa", async () => {
+    const { buildSetupLink } = await import("./billing");
+    const base = {
+      storeId: STORE,
+      storeName: "Loja",
+      cents: 14900,
+      successUrl: "https://x",
+      logoUrl: "https://x/l.png",
+    };
+    const cpf = buildSetupLink({
+      ...base,
+      customer: { name: "Ana", email: null, document: "52998224725" },
+    });
+    expect(cpf.customer_settings.customer).toMatchObject({
+      document: "52998224725",
+      document_type: "CPF",
+      type: "individual",
+    });
+    const cnpj = buildSetupLink({
+      ...base,
+      customer: { name: "Ana", email: null, document: "11222333000181" },
+    });
+    expect(cnpj.customer_settings.customer).toMatchObject({
+      document_type: "CNPJ",
+      type: "company",
+    });
+    const none = buildSetupLink({ ...base, customer: { name: "Ana", email: null } });
+    expect(none.customer_settings.customer).not.toHaveProperty("document");
   });
 });

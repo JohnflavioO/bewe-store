@@ -124,7 +124,14 @@ export const Route = createFileRoute("/api/cobranca")({
           return reply({ error: "Pagamentos ainda não configurados. Fale com a Shopconect." }, 503);
 
         const origin = siteOrigin(request);
+        // CPF/CNPJ do cadastro (sem a migração 20261223120000 a coluna não existe: segue sem).
+        const doc = await db
+          .from("store_subscriptions")
+          .select("billing_document")
+          .eq("store_id", storeId)
+          .maybeSingle();
         const customer = {
+          document: doc.error ? null : ((doc.data?.billing_document as string | null) ?? null),
           name: String(
             ctx.auth.user_metadata?.["full_name"] ??
               ctx.auth.user_metadata?.["name"] ??

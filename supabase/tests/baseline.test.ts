@@ -825,9 +825,20 @@ describe("cobrança Stone: implantação e segredos", () => {
       OTHER,
       "insert into public.plans (name, price_monthly, setup_fee) values ('Com implantação', 59.9, 149) returning id",
     )) as [{ id: string }];
-    await as(LOJISTA, "select public.create_my_store('Loja Implantada', 'loja-implantada', $1, true)", [
-      plan.id,
-    ]);
+    // Documento inválido é recusado; o válido é gravado só com números.
+    await expect(
+      as(LOJISTA, "select public.create_my_store('Loja Implantada', 'loja-implantada', $1, true, '123')", [
+        plan.id,
+      ]),
+    ).rejects.toThrow(/CPF ou CNPJ/);
+    await as(
+      LOJISTA,
+      "select public.create_my_store('Loja Implantada', 'loja-implantada', $1, true, '11.222.333/0001-81')",
+      [plan.id],
+    );
+    expect(
+      await as(LOJISTA, "select billing_document from public.store_subscriptions"),
+    ).toEqual([{ billing_document: "11222333000181" }]);
     const rows = await as<{ setup_fee_status: string; setup_fee_amount: string; subscribed: boolean }>(
       LOJISTA,
       "select setup_fee_status, setup_fee_amount::text, subscribed from public.my_store_plan()",

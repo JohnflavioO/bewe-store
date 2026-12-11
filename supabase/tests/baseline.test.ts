@@ -787,3 +787,31 @@ describe("plano no painel do lojista", () => {
     expect(await as("anon", "select * from public.my_store_plan()").catch(() => [])).toEqual([]);
   });
 });
+
+describe("domínio próprio (fase 4)", () => {
+  it("domínio cadastrado abre a própria loja antes da verificação e aparece como pendente na Central", async () => {
+    const [{ id }] = (await as<{ id: string }>(
+      OTHER,
+      "select id from public.stores where slug = 'loja-nova'",
+    )) as [{ id: string }];
+    await db.exec(
+      `insert into public.store_domains (hostname, store_id, kind) values ('lojanova.com.br', '${id}', 'custom')`,
+    );
+    expect(await as("anon", "select public.storefront_store_id('lojanova.com.br') as id")).toEqual([
+      { id },
+    ]);
+    expect(
+      await as(
+        OTHER,
+        "select pending_domains, domains from public.platform_stores_overview() where slug = 'loja-nova'",
+      ),
+    ).toEqual([{ pending_domains: ["lojanova.com.br"], domains: [] }]);
+    // O lojista não grava domínio direto no banco (só o servidor, depois de falar com a Vercel).
+    await expect(
+      as(
+        "12121212-1212-4121-8121-121212121212",
+        `insert into public.store_domains (hostname, store_id) values ('outra.com.br', '${id}')`,
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+});

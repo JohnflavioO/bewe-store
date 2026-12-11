@@ -25,6 +25,7 @@ import { categoriesOf } from "@/services/catalog";
 import { useCategoryOrder } from "@/lib/useCategoryOrder";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { User } from "@supabase/supabase-js";
+import { useStoreIdentity } from "@/services/storeIdentity";
 
 /** Categorias do menu: as cadastradas no catálogo (até 7), na mesma consulta em cache da home. */
 function useNavCategories() {
@@ -35,8 +36,26 @@ function useNavCategories() {
     .map((category) => ({ label: category, search: { categoria: category } }));
 }
 
-/** Logo oficial. `onLight` usa a versão marrom, para fundos claros; sem ele, a branca. */
+/**
+ * Logo da loja. A Bewê usa a arte oficial (`onLight` = versão marrom); as outras lojas,
+ * enquanto não enviam um logo, mostram o nome em texto.
+ */
 export function Logo({ onLight = false }: { onLight?: boolean }) {
+  const store = useStoreIdentity();
+  if (!store.isBewe)
+    return (
+      <Link
+        to="/"
+        className="inline-flex min-w-0 shrink-0 items-center rounded-md py-1 pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        aria-label={`${store.name} — início`}
+      >
+        <span
+          className={`max-w-[14rem] truncate text-xl font-bold tracking-tight md:text-2xl ${onLight ? "text-graphite" : "text-white"}`}
+        >
+          {store.name}
+        </span>
+      </Link>
+    );
   return (
     <Link
       to="/"
@@ -75,6 +94,7 @@ const shortUserName = (user: User | null) => {
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const nav = useNavCategories();
+  const store = useStoreIdentity();
   const { count, items, drawerOpen, closeDrawer, setQty, remove } = useCart();
   const [open, setOpen] = useState(false);
   const [account, setAccount] = useState<AccountState>({
@@ -521,8 +541,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <div className="lg:col-span-2">
             <Logo onLight />
             <p className="mt-4 max-w-sm text-sm leading-6 text-muted-foreground">
-              Acessórios escolhidos com carinho para compor o seu estilo, com compra segura e
-              entrega para todo o Brasil.
+              {store.isBewe
+                ? "Acessórios escolhidos com carinho para compor o seu estilo, com compra segura e entrega para todo o Brasil."
+                : "Compra segura e entrega para todo o Brasil."}
             </p>
             <p className="mt-5 inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
               <ShieldCheck className="size-4 text-brand" /> Não informe senhas ou dados de pagamento
@@ -577,7 +598,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </div>
         <div className="border-t border-graphite/10">
           <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <span>© {new Date().getFullYear()} Bewê Acessórios. Todos os direitos reservados.</span>
+            <span>
+              © {new Date().getFullYear()} {store.name}. Todos os direitos reservados.
+            </span>
             <span className="inline-flex items-center gap-2">
               <ShieldCheck className="size-3.5" /> Conexão via HTTPS
             </span>

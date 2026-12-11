@@ -90,40 +90,61 @@ export function PortalLayout({
       <aside
         className={`flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:h-screen md:shrink-0 md:overflow-y-auto transition-[width] ${collapsed ? "md:w-[72px]" : "md:w-64"}`}
       >
-        <div className="flex h-24 items-center justify-between gap-2 border-b border-sidebar-border px-7">
-          <Link
-            to={base}
-            className="flex min-w-0 items-center gap-3 px-1 py-2"
-            aria-label={`${storeName} — início`}
-            title={storeName}
-          >
-            {myPlan.isLoading ? (
-              <span className="h-8 w-28 animate-pulse rounded-md bg-sidebar-accent" />
-            ) : !isBewe ? (
-              collapsed ? (
-                <span className="grid size-10 place-items-center rounded-lg bg-[#0b1220] text-lg font-bold text-[#1fcf96]">
-                  {storeName.trim().slice(0, 1).toUpperCase()}
-                </span>
+        <div
+          className={`flex items-start justify-between gap-2 border-b border-sidebar-border py-5 ${collapsed ? "px-3" : "px-6"}`}
+        >
+          {/* Shopconect em destaque; a loja do lojista logo abaixo, menor. */}
+          <div className="min-w-0 space-y-3">
+            <Link to={base} aria-label="Shopconect — início do painel" className="block">
+              {collapsed ? (
+                <img
+                  src="/shopconect-icone.svg"
+                  alt="Shopconect"
+                  width={36}
+                  height={36}
+                  className="size-9"
+                />
               ) : (
-                <span className="line-clamp-2 text-lg font-bold leading-tight tracking-tight text-slate-900">
-                  {storeName}
-                </span>
-              )
-            ) : (
-              <img
-                src={collapsed ? "/bewe-monograma-oficial.png" : "/bewe-logo-oficial.png"}
-                alt="Bewê Acessórios"
-                width={collapsed ? 523 : 900}
-                height={collapsed ? 400 : 522}
-                className={
-                  collapsed
-                    ? "h-auto w-10 shrink-0 object-contain"
-                    : "h-14 w-auto min-w-0 object-contain"
-                }
-                loading="eager"
-              />
-            )}
-          </Link>
+                <img
+                  src="/shopconect/logo-shopconect-escuro.png"
+                  alt="Shopconect"
+                  width={1059}
+                  height={237}
+                  className="h-8 w-auto"
+                  loading="eager"
+                />
+              )}
+            </Link>
+            <div
+              className="flex min-w-0 items-center gap-2 rounded-lg bg-sidebar-accent/70 px-2 py-1.5"
+              title={storeName}
+            >
+              {myPlan.isLoading ? (
+                <span className="h-6 w-24 animate-pulse rounded bg-sidebar-accent" />
+              ) : (
+                <>
+                  {isBewe ? (
+                    <img
+                      src="/bewe-monograma-oficial.png"
+                      alt=""
+                      width={523}
+                      height={400}
+                      className="h-6 w-auto shrink-0 object-contain"
+                    />
+                  ) : (
+                    <span className="grid size-6 shrink-0 place-items-center rounded bg-slate-900 text-xs font-bold text-white">
+                      {storeName.trim().slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                  {!collapsed && (
+                    <span className="truncate text-sm font-semibold text-slate-800">
+                      {storeName}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
           <button
             onClick={() => setCollapsed(!collapsed)}
             className="hidden rounded-md p-1.5 text-sidebar-foreground/60 hover:bg-sidebar-accent md:block"
@@ -175,7 +196,6 @@ export function PortalLayout({
           ))}
         </nav>
         <div className="mt-auto border-t border-sidebar-border p-3">
-          <ShopconectBadge collapsed={collapsed} />
           <Link
             to={`${base}/$secao`}
             params={{ secao: "conta" }}
@@ -282,28 +302,5 @@ export function PortalLayout({
         </div>
       </div>
     </div>
-  );
-}
-
-/** Selo discreto da plataforma no rodapé do menu do lojista. */
-function ShopconectBadge({ collapsed }: { collapsed: boolean }) {
-  return (
-    <a
-      href="https://www.shopconect.com.br"
-      target="_blank"
-      rel="noreferrer"
-      title="Loja feita com Shopconect"
-      className={`mb-2 flex items-center gap-2 rounded-md text-xs text-slate-500 transition-colors hover:bg-sidebar-accent hover:text-slate-700 ${collapsed ? "justify-center p-2" : "px-2 py-1.5"}`}
-    >
-      <img src="/shopconect-icone.svg" alt="" width={18} height={18} className="size-[18px]" />
-      {!collapsed && (
-        <span>
-          Feito com{" "}
-          <span className="font-bold text-slate-800">
-            shop<span className="text-[#12b07d]">conect</span>
-          </span>
-        </span>
-      )}
-    </a>
   );
 }

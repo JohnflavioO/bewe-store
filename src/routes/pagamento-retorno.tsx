@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { SiteShell } from "@/components/shop/SiteShell";
 import { trackPurchase } from "@/lib/analytics";
+import { pageTitle } from "@/services/storeIdentity";
 
 /** Registra a compra na medição com os valores gravados no pedido (o comprador lê o próprio pedido pelo RLS). */
 async function trackConfirmedPurchase(orderId: string) {
@@ -42,7 +43,7 @@ async function trackConfirmedPurchase(orderId: string) {
 }
 
 export const Route = createFileRoute("/pagamento-retorno")({
-  head: () => ({ meta: [{ title: "Confirmação do pagamento | Bewê" }] }),
+  head: ({ matches }) => ({ meta: [{ title: pageTitle("Confirmação do pagamento", matches) }] }),
   component: PaymentReturn,
 });
 
@@ -103,7 +104,7 @@ function PaymentReturn() {
           <>
             <h1 className="text-2xl font-bold">Pagamento confirmado!</h1>
             <p className="mt-3 text-muted-foreground">
-              Seu pedido foi aprovado e já está registrado na Bewê.
+              Seu pedido foi aprovado e já está registrado.
             </p>
             <a
               className="mt-6 inline-flex rounded-md bg-foreground px-5 py-3 text-background"

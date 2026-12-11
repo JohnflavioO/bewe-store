@@ -5,9 +5,10 @@ import { SiteShell } from "@/components/shop/SiteShell";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { catalogService } from "@/services";
+import { pageTitle } from "@/services/storeIdentity";
 
 export const Route = createFileRoute("/favoritos")({
-  head: () => ({ meta: [{ title: "Meus favoritos | Bewê" }] }),
+  head: ({ matches }) => ({ meta: [{ title: pageTitle("Meus favoritos", matches) }] }),
   component: FavoritesPage,
 });
 

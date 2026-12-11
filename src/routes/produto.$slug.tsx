@@ -14,7 +14,7 @@ import {
   Coins,
 } from "lucide-react";
 import { useLoyalty } from "@/hooks/useLoyalty";
-import { LOYALTY_NAME, pointsForAmount } from "@/lib/loyalty";
+import { pointsForAmount } from "@/lib/loyalty";
 import { toast } from "sonner";
 import { SiteShell } from "@/components/shop/SiteShell";
 import { ProductComparison } from "@/components/shop/ProductComparison";
@@ -28,6 +28,7 @@ import { useCart } from "@/lib/cart";
 import { canSell } from "@/lib/cart";
 import { catalogService } from "@/services";
 import { formatPrice, slugifyProductName, type ProductColor } from "@/services/catalog";
+import { LoyaltyName, storeNameFrom } from "@/services/storeIdentity";
 
 const productQueryKey = (slug: string) => ["product", slug] as const;
 
@@ -41,7 +42,6 @@ async function fetchProduct(slug: string) {
   return match ? catalogService.get(match.slug) : { product: null };
 }
 
-const SITE_NAME = "Bewê";
 const plainText = (value: string | null | undefined) => (value ?? "").replace(/\s+/g, " ").trim();
 /** Corta no limite sem quebrar palavra ao meio. */
 const clip = (value: string, max: number) => {
@@ -89,8 +89,9 @@ export const Route = createFileRoute("/produto/$slug")({
       return null;
     }
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, matches }) => {
     const meta = loaderData ?? null;
+    const SITE_NAME = storeNameFrom(matches) || "Loja";
     const title = meta ? `${meta.name} | ${SITE_NAME}` : `Produto | ${SITE_NAME}`;
     const priceText = meta?.price != null ? formatPrice(meta.price, meta.currency) : null;
     const description = meta
@@ -539,7 +540,7 @@ function ProductPage() {
                         className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-sm font-semibold text-brand hover:bg-orange-100"
                       >
                         <Coins className="size-4" />
-                        Ganhe {loyaltyEarn.toLocaleString("pt-BR")} pontos no {LOYALTY_NAME}
+                        Ganhe {loyaltyEarn.toLocaleString("pt-BR")} pontos no <LoyaltyName />
                       </Link>
                     )}
                   </>

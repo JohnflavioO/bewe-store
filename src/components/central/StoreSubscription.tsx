@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getSupabase } from "@/lib/supabase";
+import { billingFetch } from "@/lib/billingApi";
 import {
   brl,
   SETUP_FEE,
@@ -47,6 +48,29 @@ export function StoreSubscription({
   const [period, setPeriod] = useState(toDateInput(periodEnd));
   const [setup, setSetup] = useState<SetupFeeStatus>(setupFee);
   const [saving, setSaving] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [notes, setNotes] = useState<string[]>([]);
+
+  /** Pergunta à Stone se a implantação ou a assinatura desta loja já foram pagas. */
+  const checkStone = async () => {
+    setChecking(true);
+    try {
+      const r = await billingFetch<{
+        setup: string | null;
+        subscription: string | null;
+        notes: string[];
+      }>("/api/central/cobranca", { action: "sync-store", storeId });
+      setNotes(r.notes);
+      if (r.setup || r.subscription) {
+        toast.success("Pagamento encontrado na Stone e atualizado.");
+        await qc.invalidateQueries({ queryKey: ["central"] });
+      } else toast.message("Nenhum pagamento novo encontrado na Stone.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível conferir na Stone.");
+    } finally {
+      setChecking(false);
+    }
+  };
 
   const save = async () => {
     setSaving(true);
@@ -149,10 +173,20 @@ export function StoreSubscription({
         <Button size="sm" onClick={() => void save()} disabled={saving}>
           {saving ? "Salvando…" : "Salvar assinatura"}
         </Button>
+        <Button size="sm" variant="outline" onClick={() => void checkStone()} disabled={checking}>
+          {checking ? "Conferindo…" : "Conferir na Stone"}
+        </Button>
         <p className="text-xs text-muted-foreground">
           Pagamentos pela Stone atualizam sozinhos. Use aqui para pagamentos por fora.
         </p>
       </div>
+      {notes.length > 0 && (
+        <ul className="space-y-0.5 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+          {notes.map((n, i) => (
+            <li key={i}>{n}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -21,11 +21,19 @@ export const DEFAULT_THEME: StoreTheme = {
   background: "#fbf8f5",
 };
 
+/** Cores de uma loja nova (neutras, esperando o lojista personalizar). */
+export const NEUTRAL_THEME: StoreTheme = {
+  brand: "#1f2937",
+  header: "#f3f4f6",
+  ink: "#111827",
+  background: "#ffffff",
+};
+
 export const THEME_PRESETS: { name: string; theme: StoreTheme }[] = [
   { name: "Areia (Bewê)", theme: DEFAULT_THEME },
   {
     name: "Neutro",
-    theme: { brand: "#1f2937", header: "#f3f4f6", ink: "#111827", background: "#ffffff" },
+    theme: NEUTRAL_THEME,
   },
   {
     name: "Azul-marinho",

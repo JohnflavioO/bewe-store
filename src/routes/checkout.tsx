@@ -21,7 +21,7 @@ import { orderService } from "@/services";
 import { getSupabase } from "@/lib/supabase";
 import { useCartPricing } from "@/lib/useCartPricing";
 import { useLoyalty } from "@/hooks/useLoyalty";
-import { LOYALTY_NAME, pointsForAmount } from "@/lib/loyalty";
+import { pointsForAmount } from "@/lib/loyalty";
 import { ProductImage } from "@/components/shop/ProductCard";
 import { formatPrice } from "@/services/catalog";
 import {
@@ -30,19 +30,21 @@ import {
   trackBeginCheckout,
   type AnalyticsItem,
 } from "@/lib/analytics";
+import { pageTitle } from "@/services/storeIdentity";
+import { LoyaltyName, StoreName } from "@/services/storeIdentity";
 
 export const Route = createFileRoute("/checkout")({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
-      { title: "Checkout | Bewê" },
+      { title: pageTitle("Checkout", matches) },
       {
         name: "description",
-        content: "Informe entrega e pagamento para finalizar seu pedido na Bewê.",
+        content: "Informe entrega e pagamento para finalizar seu pedido.",
       },
-      { property: "og:title", content: "Checkout | Bewê" },
+      { property: "og:title", content: pageTitle("Checkout", matches) },
       {
         property: "og:description",
-        content: "Informe entrega e pagamento para finalizar seu pedido na Bewê.",
+        content: "Informe entrega e pagamento para finalizar seu pedido.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -344,7 +346,7 @@ function Checkout() {
           <div className="mb-7 rounded-2xl bg-gradient-to-r from-sand to-brand-soft px-6 py-6 text-graphite shadow-lg sm:flex sm:items-center sm:justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-strong">
-                Bewê · Compra segura
+                <StoreName /> · Compra segura
               </p>
               <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
                 Finalizar sua compra
@@ -685,7 +687,7 @@ function Checkout() {
                             {loyaltyDiscount > 0 && (
                               <div className="flex items-center justify-between gap-4 text-sm">
                                 <span className="text-muted-foreground">
-                                  {LOYALTY_NAME} ({loyaltyPoints.toLocaleString("pt-BR")} pts)
+                                  <LoyaltyName /> ({loyaltyPoints.toLocaleString("pt-BR")} pts)
                                 </span>
                                 <span className="font-medium tabular-nums text-emerald-700">
                                   −{money(loyaltyDiscount)}
@@ -829,7 +831,9 @@ function Checkout() {
                         <Coins className="size-5" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h2 className="font-display font-semibold">{LOYALTY_NAME}</h2>
+                        <h2 className="font-display font-semibold">
+                          <LoyaltyName />
+                        </h2>
                         <p className="mt-1 text-sm text-muted-foreground">
                           Você tem{" "}
                           <strong className="text-foreground">
@@ -897,7 +901,7 @@ function Checkout() {
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Você concluirá o pagamento no ambiente oficial da InfinitePay, com Pix ou
-                    cartão. Os dados do pedido ficam registrados na Bewê.
+                    cartão. Os dados do pedido ficam registrados na loja.
                   </p>
                 </section>
                 <div className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-3 border-t border-slate-200 bg-white/95 px-4 py-4 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:rounded-2xl sm:border sm:px-5">

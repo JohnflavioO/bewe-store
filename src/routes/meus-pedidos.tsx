@@ -10,16 +10,17 @@ import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api";
 import { getSupabase } from "@/lib/supabase";
 import { ORDER_STATUS_LABEL, orderService } from "@/services";
+import { pageTitle } from "@/services/storeIdentity";
 
 export const Route = createFileRoute("/meus-pedidos")({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
-      { title: "Minha conta | Bewê" },
+      { title: pageTitle("Minha conta", matches) },
       {
         name: "description",
         content: "Consulte seus pedidos e mantenha seus dados de contato atualizados.",
       },
-      { property: "og:title", content: "Minha conta | Bewê" },
+      { property: "og:title", content: pageTitle("Minha conta", matches) },
       {
         property: "og:description",
         content: "Consulte seus pedidos e mantenha seus dados de contato atualizados.",

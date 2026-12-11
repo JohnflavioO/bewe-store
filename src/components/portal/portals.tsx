@@ -121,7 +121,7 @@ export const portals = {
       },
       {
         slug: "pontos-clientes",
-        label: "Bewê Pontos",
+        label: "Clube de pontos",
         icon: Coins,
         group: "Marketing",
         description: "Programa de pontos do cliente final: regras e saldo dos clientes.",

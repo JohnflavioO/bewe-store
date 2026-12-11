@@ -10,27 +10,44 @@ function config() {
   };
 }
 
-const PUBLIC_SETTINGS =
-  "enabled,points_per_real,real_per_100_points,max_redeem_pct,min_redeem_points,grace_days,expiry_months";
+const PUBLIC_SETTINGS = [
+  "enabled",
+  "points_per_real",
+  "real_per_100_points",
+  "max_redeem_pct",
+  "min_redeem_points",
+  "grace_days",
+  "expiry_months",
+] as const;
+const BEWE_STORE_ID = "00000000-0000-4000-8000-000000000001";
 
-/** A loja do endereço da requisição tem o Clube de pontos? (endereço desconhecido = Bewê) */
-async function storeHasLoyalty(db: SupabaseClient, request: Request): Promise<boolean> {
+/** Loja do endereço da requisição (endereço desconhecido = Bewê). */
+async function requestStoreId(db: SupabaseClient, request: Request): Promise<string> {
   const host = (
     request.headers.get("x-forwarded-host") ??
     request.headers.get("host") ??
     ""
   ).toLowerCase();
   const found = await db.rpc("storefront_store_id", { p_host: host });
-  const storeId =
-    typeof found.data === "string" ? found.data : "00000000-0000-4000-8000-000000000001";
+  return typeof found.data === "string" ? found.data : BEWE_STORE_ID;
+}
+
+/** A loja tem o Clube de pontos no plano? */
+async function storeHasLoyalty(db: SupabaseClient, storeId: string): Promise<boolean> {
   const features = await db.rpc("store_features", { p_store: storeId }).maybeSingle();
-  // Sem a migração 20261224120000 a função não existe: só a Bewê tinha o Clube.
-  if (features.error) return storeId === "00000000-0000-4000-8000-000000000001";
+  if (features.error) return false;
   return (features.data as { loyalty?: boolean } | null)?.loyalty === true;
 }
 
-// GET /api/loyalty          -> regras públicas do programa (para o selo "Ganhe X pontos"), sem login
-// GET /api/loyalty (logado)  -> + saldo, extrato e, com ?subtotal=, quantos pontos dá para usar no checkout
+/** Só as regras que o cliente pode ver. */
+function publicSettings(row: Record<string, unknown> | null) {
+  if (!row) return null;
+  return Object.fromEntries(PUBLIC_SETTINGS.map((k) => [k, row[k]]));
+}
+
+// GET /api/loyalty          -> regras públicas do Clube da loja do endereço, sem login
+// GET /api/loyalty (logado)  -> + saldo e extrato nesta loja e, com ?subtotal=, quantos pontos dá
+//                               para usar no checkout. Pontos de uma loja não valem em outra.
 export const Route = createFileRoute("/api/loyalty")({
   server: {
     handlers: {
@@ -44,22 +61,21 @@ export const Route = createFileRoute("/api/loyalty")({
         const db = createClient(c.url, c.serviceRoleKey, {
           auth: { persistSession: false, autoRefreshToken: false },
         });
-        const settings = await db
-          .from("loyalty_settings")
-          .select(PUBLIC_SETTINGS)
-          .eq("id", true)
-          .maybeSingle();
+        const storeId = await requestStoreId(db, request);
+        // Sem linha da loja no banco, a função devolve o Clube desligado com as regras padrão.
+        const settings = await db.rpc("loyalty_store_settings", { p_store: storeId }).maybeSingle();
         if (settings.error)
           return Response.json({ error: "Programa de pontos indisponível." }, { status: 503 });
-        // O Clube só vale nas lojas cujo plano inclui (hoje, só a Bewê): nas outras, aparece desligado.
-        if (!(await storeHasLoyalty(db, request)))
+        const rules = publicSettings(settings.data as Record<string, unknown> | null);
+        // O Clube só vale nas lojas cujo plano inclui: nas outras, aparece desligado.
+        if (!(await storeHasLoyalty(db, storeId)))
           return Response.json({
-            settings: settings.data ? { ...settings.data, enabled: false } : null,
+            settings: rules ? { ...rules, enabled: false } : null,
             signedIn: false,
           });
 
         const token = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-        if (!token) return Response.json({ settings: settings.data, signedIn: false });
+        if (!token) return Response.json({ settings: rules, signedIn: false });
         const user = createClient(c.url, c.publishableKey, {
           auth: { persistSession: false, autoRefreshToken: false },
         });
@@ -69,17 +85,19 @@ export const Route = createFileRoute("/api/loyalty")({
 
         const subtotal = Number(new URL(request.url).searchParams.get("subtotal") ?? "0");
         const [balance, ledger, quote] = await Promise.all([
-          db.rpc("loyalty_balance", { p_user_id: auth.user.id }).single(),
+          db.rpc("loyalty_balance", { p_user_id: auth.user.id, p_store: storeId }).single(),
           db
             .from("loyalty_points_ledger")
             .select("id,kind,points,description,created_at,available_at,expires_at,remaining")
             .eq("user_id", auth.user.id)
+            .eq("store_id", storeId)
             .order("created_at", { ascending: false })
             .limit(50),
           db
             .rpc("loyalty_max_redeem", {
               p_user_id: auth.user.id,
               p_products_total: Number.isFinite(subtotal) && subtotal > 0 ? subtotal : 0,
+              p_store: storeId,
             })
             .single(),
         ]);
@@ -96,7 +114,7 @@ export const Route = createFileRoute("/api/loyalty")({
         };
         const qd = quote.data as { max_points: number; max_discount: number; eligible: boolean };
         return Response.json({
-          settings: settings.data,
+          settings: rules,
           signedIn: true,
           eligible: qd.eligible,
           balance: {

@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { BEWE_STORE_ID } from "@/lib/currentStore";
+import { LOYALTY_NAME } from "@/lib/loyalty";
 import { planAlert, useMyStoreFeatures, useMyStorePlan, useStoreSiteUrl } from "@/lib/myStorePlan";
 
 export type PortalSection = {
@@ -65,7 +66,11 @@ export function PortalLayout({
   const isBewe = !myPlan.data || myPlan.data.store_id === BEWE_STORE_ID;
   const features = useMyStoreFeatures();
   // Clube de pontos só aparece para a loja cujo plano inclui.
-  const visible = sections.filter((s) => s.slug !== "pontos-clientes" || features.data?.loyalty);
+  // Na Bewê o Clube mantém o nome da marca (Bewê Pontos); nas outras lojas, "Clube de pontos".
+  const named = sections.map((s) =>
+    s.slug === "pontos-clientes" && isBewe ? { ...s, label: LOYALTY_NAME } : s,
+  );
+  const visible = named.filter((s) => s.slug !== "pontos-clientes" || features.data?.loyalty);
   const storeName = isBewe ? "Bewê Acessórios" : myPlan.data!.store_name;
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -76,7 +81,7 @@ export function PortalLayout({
     await navigate({ to: "/painel", replace: true });
   };
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const current = sections.find((s) => path.startsWith(`${base}/${s.slug}`));
+  const current = named.find((s) => path.startsWith(`${base}/${s.slug}`));
   const groups = [...new Set(visible.map((s) => s.group ?? "Seções"))];
   // Menu: texto firme (600), ícone acompanhando a cor e item ativo na cor de destaque.
   const item =

@@ -1,6 +1,14 @@
-/** Bewê Pontos: regras de exibição, validação das configurações e mensagens de erro. O banco decide o valor final. */
+/** Clube de pontos: regras de exibição, validação das configurações e mensagens de erro. O banco decide o valor final. */
 
+/** Nome do programa na Bewê (loja nº 1). */
 export const LOYALTY_NAME = "Bewê Pontos";
+/** Nome do programa nas outras lojas. */
+export const LOYALTY_NEUTRAL_NAME = "Clube de pontos";
+const BEWE_STORE_ID = "00000000-0000-4000-8000-000000000001";
+
+/** Nome do programa para a loja: "Bewê Pontos" só na Bewê. */
+export const loyaltyNameFor = (storeId: string | null | undefined) =>
+  storeId === BEWE_STORE_ID ? LOYALTY_NAME : LOYALTY_NEUTRAL_NAME;
 
 export type LoyaltySettings = {
   enabled: boolean;
@@ -78,8 +86,11 @@ export const LOYALTY_ERRORS: Record<string, { status: number; message: string }>
     message:
       "Não foi possível usar os pontos: confira o mínimo por resgate e o seu saldo disponível.",
   },
-  LOY_NOT_ELIGIBLE: { status: 403, message: "O Bewê Pontos é exclusivo para clientes finais." },
-  LOY_DISABLED: { status: 409, message: "O Bewê Pontos está pausado no momento." },
+  LOY_NOT_ELIGIBLE: {
+    status: 403,
+    message: "O programa de pontos é exclusivo para clientes finais.",
+  },
+  LOY_DISABLED: { status: 409, message: "O programa de pontos está pausado no momento." },
   LOY_ORDER_CLOSED: { status: 409, message: "Este pedido não está mais aguardando pagamento." },
   LOY_ORDER_NOT_FOUND: { status: 404, message: "Pedido não encontrado." },
   LOY_REASON_REQUIRED: {

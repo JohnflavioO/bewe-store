@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ChevronRight,
   LayoutDashboard,
+  Lock,
   LogOut,
   Store,
   PanelLeftClose,
@@ -15,7 +16,13 @@ import {
 } from "lucide-react";
 import { BEWE_STORE_ID } from "@/lib/currentStore";
 import { LOYALTY_NAME } from "@/lib/loyalty";
-import { planAlert, useMyStoreFeatures, useMyStorePlan, useStoreSiteUrl } from "@/lib/myStorePlan";
+import {
+  LOYALTY_LOCKED_TEXT,
+  planAlert,
+  useMyStoreFeatures,
+  useMyStorePlan,
+  useStoreSiteUrl,
+} from "@/lib/myStorePlan";
 
 export type PortalSection = {
   slug: string;
@@ -70,7 +77,10 @@ export function PortalLayout({
   const named = sections.map((s) =>
     s.slug === "pontos-clientes" && isBewe ? { ...s, label: LOYALTY_NAME } : s,
   );
-  const visible = named.filter((s) => s.slug !== "pontos-clientes" || features.data?.loyalty);
+  // Clube fora do plano: o item fica no menu com cadeado e um aviso (não abre a seção).
+  const visible = named;
+  const lockedSlug = features.data && !features.data.loyalty ? "pontos-clientes" : null;
+  const [lockInfo, setLockInfo] = useState(false);
   const storeName = isBewe ? "Bewê Acessórios" : myPlan.data!.store_name;
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -187,19 +197,40 @@ export function PortalLayout({
               {!collapsed && g !== "Principal" && <p className={`${groupLabel} pt-5`}>{g}</p>}
               {visible
                 .filter((s) => (s.group ?? "Seções") === g)
-                .map((s) => (
-                  <Link
-                    key={s.slug}
-                    to={`${base}/$secao`}
-                    params={{ secao: s.slug }}
-                    className={item}
-                    activeProps={active}
-                    title={s.label}
-                  >
-                    <s.icon className="size-[18px] shrink-0" />
-                    {!collapsed && s.label}
-                  </Link>
-                ))}
+                .map((s) =>
+                  s.slug === lockedSlug ? (
+                    <div key={s.slug}>
+                      <button
+                        type="button"
+                        onClick={() => setLockInfo(!lockInfo)}
+                        className={`${item} w-full opacity-70`}
+                        title={LOYALTY_LOCKED_TEXT}
+                        aria-expanded={lockInfo}
+                      >
+                        <s.icon className="size-[18px] shrink-0" />
+                        {!collapsed && <span className="flex-1 text-left">{s.label}</span>}
+                        <Lock className="size-3.5 shrink-0" aria-label="Bloqueado no seu plano" />
+                      </button>
+                      {lockInfo && !collapsed && (
+                        <p className="mx-2 mb-2 rounded-md border bg-white p-2.5 text-xs leading-5 text-slate-600 shadow-sm">
+                          {LOYALTY_LOCKED_TEXT}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <Link
+                      key={s.slug}
+                      to={`${base}/$secao`}
+                      params={{ secao: s.slug }}
+                      className={item}
+                      activeProps={active}
+                      title={s.label}
+                    >
+                      <s.icon className="size-[18px] shrink-0" />
+                      {!collapsed && s.label}
+                    </Link>
+                  ),
+                )}
             </div>
           ))}
         </nav>

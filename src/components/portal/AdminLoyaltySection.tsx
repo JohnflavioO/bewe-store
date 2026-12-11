@@ -28,7 +28,8 @@ import {
 } from "@/lib/loyalty";
 import { toCsv } from "@/lib/csv";
 import { BEWE_STORE_ID } from "@/lib/currentStore";
-import { useMyStorePlan } from "@/lib/myStorePlan";
+import { LOYALTY_LOCKED_TEXT, useMyStoreFeatures, useMyStorePlan } from "@/lib/myStorePlan";
+import { Lock } from "lucide-react";
 
 type Stats = {
   customers: number;
@@ -118,7 +119,30 @@ const Kind = ({ kind }: { kind: string }) => (
 );
 const orderCode = (id: string | null) => (id ? id.slice(0, 8).toUpperCase() : "—");
 
+/** Clube de pontos: só para planos que incluem (Venda+); nos outros, aviso com cadeado. */
 export function AdminLoyaltySection() {
+  const features = useMyStoreFeatures();
+  if (features.isPending) return <p className="text-sm text-muted-foreground">Carregando…</p>;
+  if (!features.data?.loyalty) return <LoyaltyLocked />;
+  return <LoyaltyContent />;
+}
+
+/** Aviso do Clube bloqueado pelo plano. */
+export function LoyaltyLocked() {
+  return (
+    <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-sm">
+      <span className="mx-auto grid size-12 place-items-center rounded-full bg-muted">
+        <Lock className="size-5 text-slate-600" />
+      </span>
+      <h3 className="mt-4 text-lg font-semibold">Clube de pontos</h3>
+      <p className="mt-2 text-sm text-muted-foreground">
+        {LOYALTY_LOCKED_TEXT} Fale com a Shopconect para mudar de plano.
+      </p>
+    </div>
+  );
+}
+
+function LoyaltyContent() {
   const [tab, setTab] = useState<Tab>("overview");
   const plan = useMyStorePlan();
   // Sem a atualização do banco (null) o painel é o da Bewê, como antes.

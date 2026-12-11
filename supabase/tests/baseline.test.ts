@@ -65,6 +65,14 @@ beforeAll(async () => {
   await db.exec(`
     insert into auth.users (id, email) values ('${ADMIN}', 'admin@bewe.test'), ('${CUSTOMER}', 'cliente@bewe.test'), ('${OTHER}', 'outro@bewe.test');
     insert into public.user_roles (user_id, role) values ('${ADMIN}', 'admin');
+    -- A Bewê segue o plano como qualquer loja: nos testes ela fica num plano com tudo liberado.
+    with p as (
+      insert into public.plans (name, price_monthly, allow_templates, allow_loyalty, is_active)
+      values ('Plano da Bewê (teste)', 0, true, true, false) returning id
+    )
+    insert into public.store_subscriptions (store_id, plan_id, status)
+    select '00000000-0000-4000-8000-000000000001', id, 'courtesy' from p
+    on conflict (store_id) do update set plan_id = excluded.plan_id;
   `);
 }, 60_000);
 
@@ -769,7 +777,7 @@ describe("planos e cadastro de lojas (fase 3)", () => {
       "select slug, plan_name, subscription_status from public.platform_stores_overview() where slug in ('bewe', 'loja-nova') order by slug",
     );
     expect(rows).toEqual([
-      { slug: "bewe", plan_name: null, subscription_status: "courtesy" },
+      { slug: "bewe", plan_name: "Plano da Bewê (teste)", subscription_status: "courtesy" },
       { slug: "loja-nova", plan_name: "Inicial", subscription_status: "trialing" },
     ]);
   });
@@ -907,6 +915,27 @@ describe("Venda+, templates e exclusão de loja", () => {
     ]);
     expect(await as("anon", "select loyalty from public.store_features($1)", [BEWE])).toEqual([{ loyalty: true }]);
     await expect(as(DONO, "update public.stores set template = 'minimalista' returning id")).resolves.toEqual([]);
+  });
+
+  it("o plano vale também para a Bewê e para o super admin (sem exceção)", async () => {
+    const [essencial] = (await as<{ id: string }>(
+      OTHER,
+      "insert into public.plans (name, price_monthly, max_products) values ('Essencial Bewê T', 59.9, 1) returning id",
+    )) as [{ id: string }];
+    const [antes] = await db.query<{ plan_id: string }>(
+      "select plan_id from public.store_subscriptions where store_id = $1",
+      [BEWE],
+    ).then((r) => r.rows);
+    await db.query("update public.store_subscriptions set plan_id = $1 where store_id = $2", [essencial.id, BEWE]);
+    try {
+      expect(await as("anon", "select templates, loyalty, template from public.store_features($1)", [BEWE])).toEqual([
+        { templates: false, loyalty: false, template: "classico" },
+      ]);
+      // Limite de produtos vale para a Bewê também.
+      await expect(saveProduct(ADMIN, "Passou do limite", 10)).rejects.toThrow(/permite até 1 produtos/);
+    } finally {
+      await db.query("update public.store_subscriptions set plan_id = $1 where store_id = $2", [antes!.plan_id, BEWE]);
+    }
   });
 
   it("só o super admin exclui, confirmando o endereço; a Bewê e loja com pedidos não", async () => {

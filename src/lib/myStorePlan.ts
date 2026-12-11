@@ -126,14 +126,13 @@ export function useMyStoreFeatures() {
     retry: false,
     staleTime: 60_000,
     queryFn: async (): Promise<StoreFeatures> => {
-      const { adminStoreId, BEWE_STORE_ID } = await import("@/lib/currentStore");
+      const { adminStoreId } = await import("@/lib/currentStore");
       const storeId = await adminStoreId();
       const sb = getSupabase();
       const [features, store] = await Promise.all([
         sb.rpc("store_features", { p_store: storeId }).maybeSingle(),
         sb.from("stores").select("template").eq("id", storeId).maybeSingle(),
       ]);
-      const isBewe = storeId === BEWE_STORE_ID;
       const f = features.data as {
         templates?: boolean;
         loyalty?: boolean;
@@ -142,7 +141,7 @@ export function useMyStoreFeatures() {
       const chosen = ((store.data as { template?: string } | null)?.template ??
         "classico") as Template;
       if (features.error || !f)
-        return { templates: false, loyalty: isBewe, template: "classico", chosen: "classico" };
+        return { templates: false, loyalty: false, template: "classico", chosen: "classico" };
       return {
         templates: f.templates === true,
         loyalty: f.loyalty === true,
@@ -152,3 +151,7 @@ export function useMyStoreFeatures() {
     },
   });
 }
+
+/** Texto do Clube bloqueado (menu e seção do painel). */
+export const LOYALTY_LOCKED_TEXT =
+  "O Clube de pontos faz parte do plano Venda+: seus clientes juntam pontos nas compras e trocam por desconto.";

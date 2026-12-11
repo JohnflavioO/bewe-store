@@ -51,6 +51,8 @@ export type CentralStore = {
   subscription_status: SubscriptionStatus | null;
   trial_ends_at: string | null;
   current_period_end: string | null;
+  /** Domínios próprios cadastrados que ainda esperam o DNS. */
+  pending_domains: string[];
 };
 
 const MIGRATION = "20261218120000_central_da_plataforma";
@@ -92,6 +94,7 @@ async function fetchStores(): Promise<CentralStore[]> {
     paid_total: Number(s.paid_total ?? 0),
     members: s.members ?? [],
     domains: s.domains ?? [],
+    pending_domains: s.pending_domains ?? [],
   }));
 }
 
@@ -836,6 +839,11 @@ function StoreTeam({ store }: { store: CentralStore }) {
           <Globe className="size-3.5" />{" "}
           {[...new Set([...store.domains, storeAddress(store.slug)])].join(", ")}
         </p>
+        {store.pending_domains.length > 0 && (
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-amber-800">
+            <Clock className="size-3.5" /> {store.pending_domains.join(", ")} · aguardando DNS
+          </p>
+        )}
       </div>
       <form onSubmit={add} className="space-y-2">
         <h3 className="text-sm font-semibold">Dar acesso ao painel</h3>

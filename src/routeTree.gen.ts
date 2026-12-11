@@ -38,6 +38,7 @@ import { Route as CentralIndexRouteImport } from './routes/central.index'
 import { Route as CentralEntrarRouteImport } from './routes/central.entrar'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
 import { Route as ApiAdminAdministratorsRouteImport } from './routes/api/admin/administrators'
+import { Route as ApiAdminDomainRouteImport } from './routes/api/admin/domain'
 import { Route as ApiAdminLoyaltyRouteImport } from './routes/api/admin/loyalty'
 import { Route as ApiAdminPaymentSettingsRouteImport } from './routes/api/admin/payment-settings'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin/users'
@@ -196,6 +197,11 @@ const ApiAdminAdministratorsRoute = ApiAdminAdministratorsRouteImport.update({
   path: '/api/admin/administrators',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminDomainRoute = ApiAdminDomainRouteImport.update({
+  id: '/api/admin/domain',
+  path: '/api/admin/domain',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminLoyaltyRoute = ApiAdminLoyaltyRouteImport.update({
   id: '/api/admin/loyalty',
   path: '/api/admin/loyalty',
@@ -293,6 +299,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/central/': typeof CentralIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
+  '/api/admin/domain': typeof ApiAdminDomainRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
@@ -334,6 +341,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/central': typeof CentralIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
+  '/api/admin/domain': typeof ApiAdminDomainRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
@@ -378,6 +386,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/central/': typeof CentralIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
+  '/api/admin/domain': typeof ApiAdminDomainRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
@@ -423,6 +432,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/central/'
     | '/api/admin/administrators'
+    | '/api/admin/domain'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/users'
@@ -464,6 +474,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/central'
     | '/api/admin/administrators'
+    | '/api/admin/domain'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/users'
@@ -507,6 +518,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/central/'
     | '/api/admin/administrators'
+    | '/api/admin/domain'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/users'
@@ -543,6 +555,7 @@ export interface RootRouteChildren {
   ApiShippingRoute: typeof ApiShippingRouteWithChildren
   ProdutoSlugRoute: typeof ProdutoSlugRoute
   ApiAdminAdministratorsRoute: typeof ApiAdminAdministratorsRoute
+  ApiAdminDomainRoute: typeof ApiAdminDomainRoute
   ApiAdminLoyaltyRoute: typeof ApiAdminLoyaltyRoute
   ApiAdminPaymentSettingsRoute: typeof ApiAdminPaymentSettingsRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
@@ -758,6 +771,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminAdministratorsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/domain': {
+      id: '/api/admin/domain'
+      path: '/api/admin/domain'
+      fullPath: '/api/admin/domain'
+      preLoaderRoute: typeof ApiAdminDomainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/loyalty': {
       id: '/api/admin/loyalty'
       path: '/api/admin/loyalty'
@@ -928,6 +948,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiShippingRoute: ApiShippingRouteWithChildren,
   ProdutoSlugRoute: ProdutoSlugRoute,
   ApiAdminAdministratorsRoute: ApiAdminAdministratorsRoute,
+  ApiAdminDomainRoute: ApiAdminDomainRoute,
   ApiAdminLoyaltyRoute: ApiAdminLoyaltyRoute,
   ApiAdminPaymentSettingsRoute: ApiAdminPaymentSettingsRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,

@@ -42,13 +42,14 @@ import {
   Share2,
   type LucideIcon,
 } from "lucide-react";
-import { Coins, Gift } from "lucide-react";
+import { Coins, Gift, Globe } from "lucide-react";
 import { portalService } from "@/services";
 import { createSupabaseCatalog } from "@/services/supabaseCatalog";
 import { getSupabase } from "@/lib/supabase";
 import { EFFECTIVE_ORDERS_FILTER } from "@/lib/orders";
 import { ErrorState, LoadingState } from "@/components/shop/states";
 import { MyPlanCard } from "@/components/portal/MyPlanCard";
+import { AdminDomainSettings } from "@/components/portal/AdminDomainSettings";
 import type { PortalSection } from "./PortalLayout";
 
 export const portals = {
@@ -152,6 +153,13 @@ export const portals = {
         icon: ShieldCheck,
         group: "Administração",
         description: "Perfis e níveis de acesso.",
+      },
+      {
+        slug: "dominio",
+        label: "Domínio próprio",
+        icon: Globe,
+        group: "Administração",
+        description: "Ligue o endereço da sua loja a um domínio seu, como minhaloja.com.br.",
       },
       {
         slug: "meios-de-pagamento",
@@ -510,6 +518,7 @@ export function PortalSectionView({ portal, slug }: { portal: PortalKey; slug: s
   const label = section?.label ?? slug;
 
   if (portal === "admin" && slug === "meios-de-pagamento") return <AdminPaymentSettings />;
+  if (portal === "admin" && slug === "dominio") return <AdminDomainSettings />;
   if (portal === "admin" && slug === "usuarios") return <AdminUsersSection />;
   if (portal === "admin" && slug === "permissoes") return <AdminPermissionsSection />;
   if (portal === "admin" && (slug === "promocoes" || slug === "cupons"))

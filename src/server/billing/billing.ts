@@ -136,8 +136,8 @@ export function verifySetupOrder(
 ): boolean {
   if (!isRecord(order) || order["status"] !== "paid") return false;
   if (order["code"] !== setupOrderCode(expected.storeId)) return false;
-  const c = isRecord(order["customer"]) ? order["customer"] : {};
-  if (c["code"] !== expected.storeId) return false;
+  // O cliente pode ser recriado pelo formulário da Stone (sem o nosso código); o código do pedido,
+  // gerado só pelo servidor com a chave secreta, já identifica a loja.
   const items = Array.isArray(order["items"]) ? order["items"] : [];
   const total = items.reduce<number>((sum, item) => {
     if (!isRecord(item)) return NaN;
@@ -292,7 +292,12 @@ async function syncSubscription(db: Db, api: PagarmeRequest, subscriptionId: str
 }
 
 async function confirmSetup(db: Db, api: PagarmeRequest, orderId: string) {
-  const order = await api<Json>(`/orders/${encodeURIComponent(orderId)}`);
+  return applySetupOrder(db, await api<Json>(`/orders/${encodeURIComponent(orderId)}`));
+}
+
+/** Marca a implantação como paga se o pedido da Stone for o da loja, pago e no valor certo. */
+async function applySetupOrder(db: Db, order: Json) {
+  const orderId = str(order["id"]) ?? "";
   const code = str(order["code"]) ?? "";
   const storeId = code.slice(SETUP_PREFIX.length);
   if (!code.startsWith(SETUP_PREFIX) || !UUID_RE.test(storeId))
@@ -371,4 +376,69 @@ export async function processEvent(
       .eq("id", eventId);
     throw error;
   }
+}
+
+type Listed = { data?: unknown[] };
+const listOf = (r: Listed | null | undefined) =>
+  Array.isArray(r?.data) ? r.data.filter(isRecord) : [];
+
+/**
+ * Confere direto na Stone (sem depender do aviso) a implantação e a assinatura de uma loja.
+ * apis: o endereço principal e, com chave de teste, também o ambiente de testes.
+ */
+export async function syncStore(db: Db, apis: PagarmeRequest[], storeId: string) {
+  const row = await db
+    .from("store_subscriptions")
+    .select("setup_fee_status,pagarme_subscription_id")
+    .eq("store_id", storeId)
+    .maybeSingle();
+  if (row.error) throw new Error(`store_subscriptions: ${row.error.message}`);
+  if (!row.data) return { setup: null, subscription: null };
+  let setup: string | null = null;
+  let subscription: string | null = null;
+
+  if (row.data.setup_fee_status === "pending") {
+    const code = encodeURIComponent(setupOrderCode(storeId));
+    for (const api of apis) {
+      const orders = listOf(await api<Listed>(`/orders?code=${code}&size=10`).catch(() => null));
+      for (const order of orders.filter((o) => o["status"] === "paid")) {
+        const result = await applySetupOrder(db, order);
+        if (result.reason === null) setup = "paid";
+      }
+      if (setup) break;
+    }
+  }
+
+  if (!row.data.pagarme_subscription_id) {
+    for (const api of apis) {
+      const customers = listOf(
+        await api<Listed>(`/customers?code=${encodeURIComponent(storeId)}&size=10`).catch(
+          () => null,
+        ),
+      );
+      const subs: Json[] = [];
+      for (const c of customers) {
+        const id = str(c["id"]);
+        if (!id) continue;
+        subs.push(
+          ...listOf(
+            await api<Listed>(`/subscriptions?customer_id=${encodeURIComponent(id)}&size=10`).catch(
+              () => null,
+            ),
+          ),
+        );
+      }
+      const latest = subs
+        .filter((x) => x["status"] !== "canceled" && str(x["id"])?.startsWith("sub_"))
+        .sort((a, b) =>
+          String(b["created_at"] ?? "").localeCompare(String(a["created_at"] ?? "")),
+        )[0];
+      if (latest) {
+        const result = await syncSubscription(db, api, String(latest["id"]), "sync");
+        if (result.reason === null) subscription = "synced";
+        break;
+      }
+    }
+  }
+  return { setup, subscription };
 }

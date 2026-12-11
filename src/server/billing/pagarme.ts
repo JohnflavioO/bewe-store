@@ -54,6 +54,8 @@ const SANDBOX = "https://sdx-api.pagar.me/core/v5";
 export function createPagarmeClient(
   secretKey: string,
   fetchImpl: typeof fetch = fetch,
+  /** Endereço fixo (sem tentar o ambiente de testes). */
+  only?: "sandbox",
 ): PagarmeRequest {
   const authorization = `Basic ${btoa(`${secretKey}:`)}`;
   const call = async (
@@ -78,9 +80,9 @@ export function createPagarmeClient(
     path: string,
     init: { method?: string; body?: unknown; timeoutMs?: number } = {},
   ) => {
-    let { response, payload } = await call(BASE, path, init);
+    let { response, payload } = await call(only === "sandbox" ? SANDBOX : BASE, path, init);
     // Chave de teste recusada no endereço principal (ex.: links de pagamento): tenta o de testes.
-    if (isTestKey(secretKey) && (response.status === 401 || response.status === 404))
+    if (!only && isTestKey(secretKey) && (response.status === 401 || response.status === 404))
       ({ response, payload } = await call(SANDBOX, path, init));
     if (!response.ok)
       throw new PagarmeError(describeError(payload, response.status), response.status);
@@ -89,3 +91,9 @@ export function createPagarmeClient(
 }
 
 export const toCents = (reais: number) => Math.round(reais * 100);
+
+/** Clientes para consultas: o principal e, com chave de teste, o ambiente de testes também. */
+export function pagarmeClients(secretKey: string): PagarmeRequest[] {
+  const main = createPagarmeClient(secretKey);
+  return isTestKey(secretKey) ? [main, createPagarmeClient(secretKey, fetch, "sandbox")] : [main];
+}

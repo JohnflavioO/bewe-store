@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { buildSetupLink, buildSubscriptionLink } from "@/server/billing/billing";
+import { buildSetupLink, buildSubscriptionLink, syncStore } from "@/server/billing/billing";
 import { getSecret, reply, requestUser, siteOrigin } from "@/server/billing/context";
-import { createPagarmeClient, PagarmeError, toCents } from "@/server/billing/pagarme";
+import {
+  createPagarmeClient,
+  PagarmeError,
+  pagarmeClients,
+  toCents,
+} from "@/server/billing/pagarme";
 
 /**
  * Pagamentos do lojista para a Shopconect. POST {action:"setup"} paga a implantação;
@@ -22,6 +27,20 @@ export const Route = createFileRoute("/api/cobranca")({
         if (storeError || typeof storeId !== "string")
           return reply({ error: "Acesso restrito à equipe da loja." }, 403);
         const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+        // Confere na Stone se a implantação ou a assinatura já foram pagas (volta do pagamento).
+        if (body?.["action"] === "sync") {
+          const key = await getSecret(ctx.admin, "pagarme_secret_key");
+          if (!key) return reply({ setup: null, subscription: null });
+          try {
+            return reply(await syncStore(ctx.admin, pagarmeClients(key), storeId));
+          } catch (e) {
+            console.error("[cobrança] conferência", {
+              storeId,
+              message: e instanceof Error ? e.message : String(e),
+            });
+            return reply({ error: "Não foi possível conferir o pagamento agora." }, 502);
+          }
+        }
         const kind =
           body?.["action"] === "setup"
             ? "setup"

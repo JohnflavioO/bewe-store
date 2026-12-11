@@ -874,3 +874,58 @@ describe("cobrança Stone: implantação e segredos", () => {
     );
   });
 });
+
+describe("Venda+, templates e exclusão de loja", () => {
+  const DONO = "14141414-1414-4141-8141-141414141414";
+  const BEWE = "00000000-0000-4000-8000-000000000001";
+
+  it("template só com plano que libera; vitrine recebe o template efetivo", async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${DONO}', 'vendamais@x.test')`);
+    const [basico] = (await as<{ id: string }>(
+      OTHER,
+      "insert into public.plans (name, price_monthly, max_products) values ('Básico T', 59.9, 50) returning id",
+    )) as [{ id: string }];
+    const [mais] = (await as<{ id: string }>(
+      OTHER,
+      "insert into public.plans (name, price_monthly, max_products, allow_templates, allow_loyalty) values ('Venda+ T', 99.9, 150, true, true) returning id",
+    )) as [{ id: string }];
+    const [{ id: store }] = (await as<{ id: string }>(
+      DONO,
+      "select public.create_my_store('Loja Template', 'loja-template', $1) as id",
+      [basico.id],
+    )) as [{ id: string }];
+    await expect(as(DONO, "select public.set_my_store_template('moderno')")).rejects.toThrow(/Venda\+/);
+    await as(OTHER, "update public.store_subscriptions set plan_id = $1 where store_id = $2", [mais.id, store]);
+    await as(DONO, "select public.set_my_store_template('moderno')");
+    expect(await as("anon", "select templates, loyalty, template from public.store_features($1)", [store])).toEqual([
+      { templates: true, loyalty: false, template: "moderno" },
+    ]);
+    // Voltou ao plano básico: a escolha fica guardada, mas a vitrine usa o padrão.
+    await as(OTHER, "update public.store_subscriptions set plan_id = $1 where store_id = $2", [basico.id, store]);
+    expect(await as("anon", "select template from public.store_features($1)", [store])).toEqual([
+      { template: "classico" },
+    ]);
+    expect(await as("anon", "select loyalty from public.store_features($1)", [BEWE])).toEqual([{ loyalty: true }]);
+    await expect(as(DONO, "update public.stores set template = 'minimalista' returning id")).resolves.toEqual([]);
+  });
+
+  it("só o super admin exclui, confirmando o endereço; a Bewê e loja com pedidos não", async () => {
+    const [{ id: store }] = (await as<{ id: string }>(
+      OTHER,
+      "select id from public.stores where slug = 'loja-template'",
+    )) as [{ id: string }];
+    await as(DONO, "insert into public.storefront_contact (store_id) values ($1) on conflict do nothing", [store]).catch(
+      () => null,
+    );
+    await expect(as(DONO, "select public.platform_delete_store($1, 'loja-template')", [store])).rejects.toThrow(
+      /administrador/,
+    );
+    await expect(as(OTHER, "select public.platform_delete_store($1, 'errado')", [store])).rejects.toThrow(
+      /endereço/,
+    );
+    await expect(as(OTHER, "select public.platform_delete_store($1, 'bewe')", [BEWE])).rejects.toThrow(/Bewê/);
+    await as(OTHER, "select public.platform_delete_store($1, 'loja-template')", [store]);
+    expect(await as(OTHER, "select id from public.stores where id = $1", [store])).toEqual([]);
+    expect(await as(OTHER, "select store_id from public.store_subscriptions where store_id = $1", [store])).toEqual([]);
+  });
+});

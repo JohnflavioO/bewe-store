@@ -196,6 +196,18 @@ export const Route = createFileRoute("/api/orders")({
             ? Number(body?.loyalty_points)
             : 0;
         if (loyaltyPoints > 0) {
+          // Clube só nas lojas cujo plano inclui.
+          const order = await db.from("orders").select("store_id").eq("id", orderId).maybeSingle();
+          const storeId = (order.data as { store_id?: string } | null)?.store_id ?? "";
+          const features = await db.rpc("store_features", { p_store: storeId }).maybeSingle();
+          const allowed = features.error
+            ? storeId === "00000000-0000-4000-8000-000000000001"
+            : (features.data as { loyalty?: boolean } | null)?.loyalty === true;
+          if (!allowed)
+            return Response.json(
+              { error: "O programa de pontos não está disponível nesta loja." },
+              { status: 409 },
+            );
           const { error: loyaltyErr } = await db.rpc("apply_loyalty_redemption", {
             p_order_id: orderId,
             p_user_id: auth.user.id,

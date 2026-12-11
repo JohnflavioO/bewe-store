@@ -14,10 +14,14 @@ export type Plan = {
   setup_fee: number;
   /** Plano já publicado na Stone (Pagar.me). */
   pagarme_plan_id: string | null;
+  /** O lojista escolhe o template da vitrine. */
+  allow_templates: boolean;
+  /** O plano inclui o Clube de pontos. */
+  allow_loyalty: boolean;
 };
 
 export const PLANS_KEY = ["central", "plans"] as const;
-const MIGRATION = "20261222120000_cobranca_stone";
+const MIGRATION = "20261224120000_venda_mais_e_templates";
 
 export const brl = (value: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
@@ -27,13 +31,13 @@ export async function fetchPlans(): Promise<Plan[]> {
   const { data, error } = await getSupabase()
     .from("plans")
     .select(
-      "id,name,description,price_monthly,max_products,trial_days,is_active,sort_order,setup_fee,pagarme_plan_id",
+      "id,name,description,price_monthly,max_products,trial_days,is_active,sort_order,setup_fee,pagarme_plan_id,allow_templates,allow_loyalty",
     )
     .order("sort_order")
     .order("price_monthly");
   if (error)
     throw new Error(
-      error.code === "42P01" || error.code === "PGRST205"
+      error.code === "42P01" || error.code === "PGRST205" || error.code === "42703"
         ? `Rode a atualização ${MIGRATION} no Supabase antes.`
         : error.message,
     );

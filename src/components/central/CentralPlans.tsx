@@ -70,6 +70,10 @@ export function CentralPlans() {
               {!plan.is_active && " · inativo"}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
+              Templates: {plan.allow_templates ? "escolha livre" : "padrão"} · Clube de pontos:{" "}
+              {plan.allow_loyalty ? "incluído" : "não incluído"}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
               {plan.setup_fee > 0
                 ? `Implantação opcional: ${brl(plan.setup_fee)} (única)`
                 : "Sem implantação"}{" "}
@@ -107,6 +111,8 @@ function PlanForm({
   const [setupFee, setSetupFee] = useState(String(plan?.setup_fee ?? 149).replace(".", ","));
   const [description, setDescription] = useState(plan?.description ?? "");
   const [active, setActive] = useState(plan?.is_active ?? true);
+  const [allowTemplates, setAllowTemplates] = useState(plan?.allow_templates ?? false);
+  const [allowLoyalty, setAllowLoyalty] = useState(plan?.allow_loyalty ?? false);
   const [saving, setSaving] = useState(false);
 
   const submit = async (event: FormEvent) => {
@@ -133,6 +139,8 @@ function PlanForm({
       description: description.trim(),
       is_active: active,
       setup_fee: fee,
+      allow_templates: allowTemplates,
+      allow_loyalty: allowLoyalty,
       // Preço novo: o plano precisa ser publicado de novo na Stone (quem já assinou fica no antigo).
       ...(plan && plan.price_monthly !== priceValue ? { pagarme_plan_id: null } : {}),
     };
@@ -215,6 +223,22 @@ function PlanForm({
       <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium">
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
         Ativo no cadastro
+      </label>
+      <label className="flex items-center gap-2 text-sm font-medium md:col-span-2">
+        <input
+          type="checkbox"
+          checked={allowTemplates}
+          onChange={(e) => setAllowTemplates(e.target.checked)}
+        />
+        Lojista escolhe o template da vitrine
+      </label>
+      <label className="flex items-center gap-2 text-sm font-medium md:col-span-2">
+        <input
+          type="checkbox"
+          checked={allowLoyalty}
+          onChange={(e) => setAllowLoyalty(e.target.checked)}
+        />
+        Inclui o Clube de pontos
       </label>
       <div className="flex gap-2 md:col-span-4">
         <Button type="submit" disabled={saving}>

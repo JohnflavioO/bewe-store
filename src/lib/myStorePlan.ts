@@ -103,3 +103,52 @@ export function useStoreSiteUrl(): string {
   if (!onPlatformHost()) return "";
   return data?.store_slug ? `https://${storeAddress(data.store_slug)}` : "";
 }
+
+export type StoreFeatures = {
+  /** O plano deixa escolher o template da vitrine. */
+  templates: boolean;
+  /** A loja tem o Clube de pontos. */
+  loyalty: boolean;
+  /** Template que a vitrine mostra (o padrão quando o plano não libera a escolha). */
+  template: Template;
+  /** Template escolhido pelo lojista (guardado mesmo sem o plano liberar). */
+  chosen: Template;
+};
+export type Template = "classico" | "moderno" | "minimalista";
+
+export const MY_FEATURES_KEY = ["admin", "store-features"] as const;
+
+/** Recursos do plano da loja do painel. Sem a migração 20261224120000: só a Bewê tem o Clube. */
+export function useMyStoreFeatures() {
+  return useQuery({
+    queryKey: MY_FEATURES_KEY,
+    enabled: isSupabaseConfigured(),
+    retry: false,
+    staleTime: 60_000,
+    queryFn: async (): Promise<StoreFeatures> => {
+      const { adminStoreId, BEWE_STORE_ID } = await import("@/lib/currentStore");
+      const storeId = await adminStoreId();
+      const sb = getSupabase();
+      const [features, store] = await Promise.all([
+        sb.rpc("store_features", { p_store: storeId }).maybeSingle(),
+        sb.from("stores").select("template").eq("id", storeId).maybeSingle(),
+      ]);
+      const isBewe = storeId === BEWE_STORE_ID;
+      const f = features.data as {
+        templates?: boolean;
+        loyalty?: boolean;
+        template?: string;
+      } | null;
+      const chosen = ((store.data as { template?: string } | null)?.template ??
+        "classico") as Template;
+      if (features.error || !f)
+        return { templates: false, loyalty: isBewe, template: "classico", chosen: "classico" };
+      return {
+        templates: f.templates === true,
+        loyalty: f.loyalty === true,
+        template: (f.template ?? "classico") as Template,
+        chosen,
+      };
+    },
+  });
+}

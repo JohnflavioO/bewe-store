@@ -31,6 +31,19 @@ function MyPoints() {
   const s = d?.settings;
   const rate = s?.real_per_100_points ?? 1;
 
+  if (store.id && !store.loyalty)
+    return (
+      <SiteShell>
+        <div className="mx-auto max-w-xl px-4 py-16 text-center">
+          <Coins className="mx-auto size-8 text-brand" />
+          <h1 className="mt-3 text-xl font-semibold">Esta loja não tem programa de pontos</h1>
+          <Link to="/catalogo" className="mt-4 inline-flex text-sm font-semibold text-brand">
+            Ver produtos
+          </Link>
+        </div>
+      </SiteShell>
+    );
+
   return (
     <SiteShell>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
@@ -209,9 +222,11 @@ function MyPoints() {
           </div>
         ) : !d.eligible ? (
           <div className="mt-8 rounded-xl border bg-card p-8 text-sm text-muted-foreground">
-            {s?.enabled === false
-              ? "O programa de pontos está pausado no momento. Seu saldo continua guardado."
-              : "Sua conta ainda não participa do programa de pontos."}
+            {!store.loyalty
+              ? "Esta loja não tem programa de pontos."
+              : s?.enabled === false
+                ? "O programa de pontos está pausado no momento. Seu saldo continua guardado."
+                : "Sua conta ainda não participa do programa de pontos."}
           </div>
         ) : (
           <>

@@ -1350,3 +1350,36 @@ describe("Pagamento por loja (PR 1)", () => {
     });
   });
 });
+
+describe("Mercado Pago: renovação de token", () => {
+  it("só o servidor troca a credencial ou registra revogação", async () => {
+    await expect(
+      as(ADMIN, "select public.store_payment_update_credentials(gen_random_uuid(), gen_random_uuid(), 'a', 'b', 'c', 1)"),
+    ).rejects.toThrow(/permission denied/);
+    await expect(as(ADMIN, "select public.store_payment_revoked(gen_random_uuid(), gen_random_uuid())")).rejects.toThrow(
+      /permission denied/,
+    );
+  });
+  it("troca a credencial da mesma conexão e revogar desliga e tira as formas", async () => {
+    const BEWE = "00000000-0000-4000-8000-000000000001";
+    const id = (await one<{ id: string }>(
+      `select public.store_payment_connect($1, 'mercadopago', 'production', gen_random_uuid(), 'mp', '',
+         'x', 'y', 'z', 1, null, 'oauth') as id`,
+      [BEWE],
+    ))!.id;
+    await db.query("select public.store_payment_set_method($1, 'boleto', $2, null)", [BEWE, id]);
+    expect(
+      await one("select public.store_payment_update_credentials($1, $2, 'novo', 'iv2', 'tag2', 1) as ok", [BEWE, id]),
+    ).toEqual({ ok: true });
+    expect(await one("select credentials_ciphertext from public.store_payment_connections where id = $1", [id])).toEqual({
+      credentials_ciphertext: "novo",
+    });
+    expect(await one("select public.store_payment_revoked($1, $2) as ok", [BEWE, id])).toEqual({ ok: true });
+    expect(await one("select status from public.store_payment_connections where id = $1", [id])).toEqual({
+      status: "disconnected",
+    });
+    expect(
+      await one("select count(*)::int as n from public.store_payment_methods where connection_id = $1", [id]),
+    ).toEqual({ n: 0 });
+  });
+});

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -42,6 +43,7 @@ type PaymentStatus = {
   canSell: boolean;
   legacyTransition: boolean;
   webhookUrls?: Record<string, string>;
+  mercadoPagoAvailable?: boolean;
   connections: Connection[];
   methods: { method: "pix" | "credit_card" | "boleto"; connection_id: string }[];
 };
@@ -77,6 +79,31 @@ export function AdminPaymentSettings() {
     staleTime: 0,
     queryFn: async () => (await api()) as unknown as PaymentStatus,
   });
+  // Leva o lojista para entrar na conta do Mercado Pago e autorizar.
+  const mercadoPago = useMutation({
+    mutationFn: async () => {
+      const { url } = (await api({
+        method: "POST",
+        body: JSON.stringify({ action: "mercadopago-authorize" }),
+      })) as { url?: string };
+      if (!url) throw new Error("Não foi possível abrir o Mercado Pago.");
+      window.location.assign(url);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  // Mensagem da volta do Mercado Pago (?mercadopago=ok).
+  useEffect(() => {
+    const result = new URLSearchParams(window.location.search).get("mercadopago");
+    if (!result) return;
+    if (result === "ok")
+      toast.success("Mercado Pago conectado. Sua loja já aceita pagamentos por ele.");
+    else if (result === "teste")
+      toast.warning("Conta de teste do Mercado Pago conectada: a loja não vende com ela.");
+    else if (result === "denied")
+      toast.error("Você não autorizou o Mercado Pago. Nada foi alterado.");
+    else toast.error("Não foi possível conectar o Mercado Pago. Tente de novo.");
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
   const disconnect = useMutation({
     mutationFn: (connectionId: string) =>
       api({ method: "POST", body: JSON.stringify({ action: "disconnect", connectionId }) }),
@@ -240,7 +267,7 @@ export function AdminPaymentSettings() {
                   {p === "infinitepay"
                     ? "Pix e cartão. Conecte só com a sua InfiniteTag, sem chave."
                     : p === "mercadopago"
-                      ? "Conecte com um clique, entrando na sua conta."
+                      ? "Pix, cartão e boleto. Um clique: você entra na sua conta do Mercado Pago e autoriza."
                       : "Pix, cartão e boleto. Cole a chave secreta da sua conta; validamos na hora."}
                 </p>
                 {p === "infinitepay" ? (
@@ -251,6 +278,19 @@ export function AdminPaymentSettings() {
                     }
                     replacing={active.some((c) => c.provider === "infinitepay")}
                   />
+                ) : p === "mercadopago" && data!.mercadoPagoAvailable ? (
+                  <Button
+                    className="mt-4 w-full"
+                    onClick={() => mercadoPago.mutate()}
+                    disabled={mercadoPago.isPending}
+                  >
+                    {mercadoPago.isPending ? (
+                      <Loader2 className="mr-2 size-4 animate-spin" />
+                    ) : (
+                      <PlugZap className="mr-2 size-4" />
+                    )}
+                    {active.some((c) => c.provider === "mercadopago") ? "Trocar conta" : "Conectar"}
+                  </Button>
                 ) : p === "pagarme" ? (
                   <PagarmeConnect
                     send={(body) => api({ method: "POST", body: JSON.stringify(body) })}

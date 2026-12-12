@@ -10,6 +10,7 @@ import {
   type ConnectionRow,
 } from "@/server/payments/storeConnections";
 import { connectPagarme, stoneWebhookUrl } from "@/server/payments/connectPagarme";
+import { authorizeUrl, mercadoPagoApp, signState } from "@/server/payments/mercadopago";
 
 /**
  * Meios de pagamento da LOJA de quem está no painel (vendas -> conta do lojista).
@@ -107,6 +108,7 @@ export const Route = createFileRoute("/api/admin/payment-settings")({
           canSell: covered.length > 0 || legacy,
           legacyTransition: legacy,
           webhookUrls,
+          mercadoPagoAvailable: mercadoPagoApp() !== null,
           connections: list,
           methods: methods.data ?? [],
         });
@@ -115,6 +117,20 @@ export const Route = createFileRoute("/api/admin/payment-settings")({
         const ctx = await storeAdmin(request);
         if ("error" in ctx) return ctx.error;
         const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+        if (body?.["action"] === "mercadopago-authorize") {
+          const platform = paymentPlatformEnv();
+          const app = mercadoPagoApp();
+          if (!platform || !app)
+            return reply({ error: "Mercado Pago ainda não está disponível." }, 503);
+          try {
+            const state = signState({ storeId: ctx.storeId, actorId: ctx.actorId });
+            return reply({ url: authorizeUrl(app, platform.appBaseUrl, state) });
+          } catch (e) {
+            if (e instanceof CredentialsKeyMissingError)
+              return reply({ error: "Pagamentos ainda não liberados no servidor." }, 503);
+            throw e;
+          }
+        }
         if (body?.["action"] === "connect-pagarme") {
           if (body["confirmOwner"] !== true)
             return reply({ error: "Confirme que a conta Stone/Pagar.me é da sua loja." }, 400);

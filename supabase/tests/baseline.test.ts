@@ -1186,3 +1186,25 @@ describe("Usuários do painel por loja", () => {
     await expect(as("anon", "select * from public.store_accounts($1)", [loja])).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("Histórico da Central", () => {
+  it("só o super admin lê e grava, e sempre em nome próprio", async () => {
+    await db.exec(`insert into public.platform_admins (user_id) values ('${OTHER}') on conflict do nothing`);
+    const store = (await one<{ id: string }>("select id from public.stores limit 1"))!.id;
+    await as(
+      OTHER,
+      "insert into public.platform_store_log (store_id, action, detail) values ($1, 'suspendeu', 'teste')",
+      [store],
+    );
+    const rows = await as<{ actor_id: string }>(OTHER, "select actor_id from public.platform_store_log");
+    expect(rows.map((r) => r.actor_id)).toContain(OTHER);
+    await expect(
+      as(OTHER, "insert into public.platform_store_log (store_id, action, actor_id) values ($1, 'x1', $2)", [store, CUSTOMER]),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      as(CUSTOMER, "insert into public.platform_store_log (store_id, action) values ($1, 'x1')", [store]),
+    ).rejects.toThrow(/row-level security/);
+    expect(await as(CUSTOMER, "select * from public.platform_store_log")).toHaveLength(0);
+    await expect(as("anon", "select * from public.platform_store_log")).rejects.toThrow(/permission denied/);
+  });
+});

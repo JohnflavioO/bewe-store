@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SectionError } from "@/components/portal/SectionError";
 import { adminStoreId } from "@/lib/currentStore";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -110,6 +111,7 @@ function Field({
 }
 
 export const Route = createFileRoute("/admin/configuracoes")({
+  errorComponent: SectionError,
   head: () => ({ meta: [{ title: "Configurações | Bewê" }] }),
   component: StockSettingsPage,
 });

@@ -46,6 +46,7 @@ import { slugify, validateSlug } from "@/lib/storeSlug";
 import { storeAddress } from "@/lib/platformHost";
 import { CentralPlans } from "@/components/central/CentralPlans";
 import { CentralBilling } from "@/components/central/CentralBilling";
+import { BewePaymentMigration } from "@/components/central/BewePaymentMigration";
 import { SUBSCRIPTION, usePlans, type SetupFeeStatus, type SubscriptionStatus } from "@/lib/plans";
 
 type Member = { user_id: string; email: string; role: "owner" | "admin" };
@@ -289,7 +290,12 @@ function CentralDashboard() {
           )}
           {stores.data && section === "lojas" && <StoresSection rows={stores.data} />}
           {section === "planos" && <CentralPlans />}
-          {section === "pagamentos" && <CentralBilling />}
+          {section === "pagamentos" && (
+            <>
+              <CentralBilling />
+              <BewePaymentMigration />
+            </>
+          )}
         </main>
       </div>
     </div>

@@ -4,10 +4,10 @@ export const Route = createFileRoute("/api/public/infinitepay-webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { infinitePayConfig } = await import("@/server/payments/infinitepay-config");
+        const { paymentPlatformEnv } = await import("@/server/payments/infinitepay-config");
         const { reconcileInfinitePayPayment } =
           await import("@/server/payments/infinitepay-reconcile");
-        const config = infinitePayConfig();
+        const config = paymentPlatformEnv();
         if (!config) return new Response("InfinitePay indisponível", { status: 503 });
         const raw = await request.text();
         if (raw.length > 50_000) return new Response("Payload grande demais", { status: 413 });

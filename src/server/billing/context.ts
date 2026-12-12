@@ -37,16 +37,15 @@ export async function requestUser(request: Request) {
   return { user, auth: data.user, admin: createClient(e.url, e.serviceKey, options) };
 }
 
-/** Segredo da plataforma: primeiro o salvo pela Central, depois a variável de ambiente. */
+/**
+ * Segredo da cobrança da PLATAFORMA (plano e implantação -> conta da Shopconect): só o salvo
+ * pela Central em platform_secrets. Não lê mais PAGARME_SECRET_KEY / PAGARME_WEBHOOK_SECRET,
+ * que tinham o mesmo nome usado pelo pagamento das lojas e podiam misturar as duas contas.
+ */
 export async function getSecret(db: SupabaseClient, name: Secret): Promise<string | null> {
   const { data } = await db.from("platform_secrets").select("value").eq("name", name).maybeSingle();
   const saved = typeof data?.value === "string" ? data.value.trim() : "";
-  if (saved) return saved;
-  const fromEnv =
-    name === "pagarme_secret_key"
-      ? process.env["PAGARME_SECRET_KEY"]
-      : process.env["PAGARME_WEBHOOK_SECRET"];
-  return fromEnv?.trim() || null;
+  return saved || null;
 }
 
 export async function setSecret(db: SupabaseClient, name: Secret, value: string | null) {

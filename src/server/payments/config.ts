@@ -2,31 +2,13 @@ import { createClient } from "@supabase/supabase-js";
 import { createPagarme } from "./pagarme";
 import type { OrdersDb } from "./types";
 
-/** Lê secrets só no servidor, dentro do handler. Retorna null se pagamentos não estiverem habilitados. */
-export function paymentsConfig() {
-  const env = process.env;
-  const c = {
-    enabled: env["PAYMENTS_ENABLED"] === "true",
-    secretKey: env["PAGARME_SECRET_KEY"] ?? "",
-    webhookUser: env["PAGARME_WEBHOOK_USER"] ?? "",
-    webhookPassword: env["PAGARME_WEBHOOK_PASSWORD"] ?? "",
-    supabaseUrl: env["SUPABASE_URL"] ?? "",
-    serviceKey: env["SUPABASE_SERVICE_ROLE_KEY"] ?? "",
-  };
-  // Trava de segurança: chave de produção nunca é aceita nesta fase.
-  if (
-    !c.enabled ||
-    !c.secretKey.startsWith("sk_test_") ||
-    !c.webhookUser ||
-    !c.webhookPassword ||
-    !c.supabaseUrl ||
-    !c.serviceKey
-  )
-    return null;
-  return c;
-}
+/**
+ * Adaptador Pagar.me das LOJAS. Não lê mais variáveis do servidor (eram a conta da Bewê):
+ * no PR 4 a chave virá da conexão de cada loja (store_payment_connections).
+ */
+export type StorePagarmeConfig = { secretKey: string; supabaseUrl: string; serviceKey: string };
 
-export function buildDeps(c: NonNullable<ReturnType<typeof paymentsConfig>>) {
+export function buildDeps(c: StorePagarmeConfig) {
   const sb = createClient(c.supabaseUrl, c.serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });

@@ -4,10 +4,10 @@ export const Route = createFileRoute("/api/public/infinitepay-confirm")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { infinitePayConfig } = await import("@/server/payments/infinitepay-config");
+        const { paymentPlatformEnv } = await import("@/server/payments/infinitepay-config");
         const { reconcileInfinitePayPayment } =
           await import("@/server/payments/infinitepay-reconcile");
-        const config = infinitePayConfig();
+        const config = paymentPlatformEnv();
         if (!config)
           return Response.json(
             { error: "Confirmação de pagamento indisponível." },

@@ -232,6 +232,76 @@ export const Route = createFileRoute("/api/admin/administrators")({
           { status: 201 },
         );
       },
+      /**
+       * Apaga um administrador delegado: tira o acesso ao painel e, se a conta não tem mais
+       * nenhum uso (pedidos, pontos ou outra loja), apaga a conta também. Assim o mesmo e-mail
+       * pode ser convidado de novo, por exemplo quando o primeiro convite não deu certo.
+       */
+      DELETE: async ({ request }) => {
+        const auth = await authorize(request);
+        if ("response" in auth) return auth.response;
+        const body = (await request.json().catch(() => null)) as { userId?: unknown } | null;
+        const userId = typeof body?.userId === "string" ? body.userId : "";
+        if (!/^[0-9a-f-]{36}$/i.test(userId))
+          return Response.json({ error: "Administrador inválido." }, { status: 400 });
+        if (userId === auth.actorId)
+          return Response.json(
+            { error: "Você não pode apagar a própria conta por aqui." },
+            { status: 400 },
+          );
+        const { data: platformAdmin } = await auth.admin
+          .from("platform_admins")
+          .select("user_id")
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (platformAdmin)
+          return Response.json(
+            { error: "Esta conta administra a plataforma e não pode ser apagada aqui." },
+            { status: 400 },
+          );
+
+        const { error: permissionError } = await auth.admin
+          .from("admin_user_permissions")
+          .delete()
+          .eq("user_id", userId);
+        // Tirar o papel de admin também tira a pessoa da equipe da Bewê (gatilho no banco).
+        const { error: roleError } = await auth.admin
+          .from("user_roles")
+          .delete()
+          .eq("user_id", userId)
+          .eq("role", "admin");
+        if (permissionError || roleError)
+          return Response.json(
+            { error: "Não foi possível tirar o acesso. Tente de novo." },
+            { status: 503 },
+          );
+
+        // A conta só é apagada se não sobrou nada ligado a ela.
+        const [orders, points, stores] = await Promise.all([
+          auth.admin
+            .from("orders")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", userId),
+          auth.admin
+            .from("loyalty_points_ledger")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", userId),
+          auth.admin
+            .from("store_members")
+            .select("store_id", { count: "exact", head: true })
+            .eq("user_id", userId),
+        ]);
+        const inUse =
+          orders.error ||
+          points.error ||
+          stores.error ||
+          (orders.count ?? 0) > 0 ||
+          (points.count ?? 0) > 0 ||
+          (stores.count ?? 0) > 0;
+        if (inUse) return Response.json({ success: true, accountDeleted: false });
+        const { error: deleteError } = await auth.admin.auth.admin.deleteUser(userId);
+        return Response.json({ success: true, accountDeleted: !deleteError });
+      },
     },
   },
 });

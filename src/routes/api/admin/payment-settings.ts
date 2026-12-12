@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
-import { legacyInfinitePayAccount } from "@/server/payments/infinitepay-config";
+import { legacyInfinitePayAccount, paymentPlatformEnv } from "@/server/payments/infinitepay-config";
+import { connectInfinitePay } from "@/server/payments/connectInfinitePay";
+import { CredentialsKeyMissingError } from "@/server/payments/credentials";
 import { legacyAllowed } from "@/server/payments/storeConnections";
 
 /**
@@ -81,6 +83,39 @@ export const Route = createFileRoute("/api/admin/payment-settings")({
         const ctx = await storeAdmin(request);
         if ("error" in ctx) return ctx.error;
         const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+        if (body?.["action"] === "connect-infinitepay") {
+          if (body["confirmOwner"] !== true)
+            return reply({ error: "Confirme que a conta InfinitePay é da sua loja." }, 400);
+          const platform = paymentPlatformEnv();
+          if (!platform) return reply({ error: "Servidor não configurado." }, 503);
+          try {
+            const result = await connectInfinitePay(
+              ctx.admin,
+              {
+                storeId: ctx.storeId,
+                actorId: ctx.actorId,
+                tag: typeof body["tag"] === "string" ? body["tag"] : "",
+              },
+              platform,
+            );
+            if (result.ok) return reply(result);
+            return reply(
+              {
+                error:
+                  result.reason === "invalid_tag"
+                    ? "InfiniteTag inválida. Use o nome da sua conta, como aparece no app ($sualoja)."
+                    : result.reason === "checkout_not_enabled"
+                      ? "A InfinitePay recusou essa InfiniteTag. Confira o nome no app da InfinitePay e se o Checkout está liberado na sua conta."
+                      : "Não foi possível salvar a conexão. Tente de novo.",
+              },
+              result.reason === "save_failed" ? 503 : 400,
+            );
+          } catch (e) {
+            if (e instanceof CredentialsKeyMissingError)
+              return reply({ error: "Pagamentos ainda não liberados no servidor." }, 503);
+            return reply({ error: "Não foi possível conectar. Tente de novo." }, 503);
+          }
+        }
         if (body?.["action"] !== "disconnect") return reply({ error: "Ação inválida." }, 400);
         const connectionId = typeof body["connectionId"] === "string" ? body["connectionId"] : "";
         if (!UUID.test(connectionId)) return reply({ error: "Conexão inválida." }, 400);

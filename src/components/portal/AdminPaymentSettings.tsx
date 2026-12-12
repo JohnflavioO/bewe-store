@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase";
+import { InfinitePayConnect } from "@/components/portal/InfinitePayConnect";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/shop/states";
 import {
@@ -225,14 +226,24 @@ export function AdminPaymentSettings() {
                 <h3 className="font-semibold">{PROVIDER[p]}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {p === "infinitepay"
-                    ? "Conecte com a sua InfiniteTag."
+                    ? "Pix e cartão. Conecte só com a sua InfiniteTag, sem chave."
                     : p === "mercadopago"
                       ? "Conecte com um clique, entrando na sua conta."
                       : "Conecte colando a chave da sua conta."}
                 </p>
-                <Button className="mt-4 w-full" variant="outline" disabled>
-                  <PlugZap className="mr-2 size-4" /> Em breve
-                </Button>
+                {p === "infinitepay" ? (
+                  <InfinitePayConnect
+                    send={(body) => api({ method: "POST", body: JSON.stringify(body) })}
+                    onDone={() =>
+                      void qc.invalidateQueries({ queryKey: ["admin", "payment-settings"] })
+                    }
+                    replacing={active.some((c) => c.provider === "infinitepay")}
+                  />
+                ) : (
+                  <Button className="mt-4 w-full" variant="outline" disabled>
+                    <PlugZap className="mr-2 size-4" /> Em breve
+                  </Button>
+                )}
               </div>
             ))}
           </section>

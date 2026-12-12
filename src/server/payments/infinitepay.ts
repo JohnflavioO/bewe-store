@@ -1,7 +1,8 @@
 export const INFINITEPAY_BASE = "https://api.checkout.infinitepay.io";
 
 export type InfinitePayConfig = {
-  apiKey: string;
+  /** Opcional: sem ela, o link é criado só com a InfiniteTag (handle). */
+  apiKey?: string;
   handle: string;
   appBaseUrl: string;
   supabaseUrl: string;
@@ -10,6 +11,7 @@ export type InfinitePayConfig = {
 
 type CheckoutItem = { quantity: number; price: number; description: string };
 type CheckoutPayload = {
+  handle: string;
   order_nsu: string;
   items: CheckoutItem[];
   redirect_url: string;
@@ -24,7 +26,7 @@ type CheckoutPayload = {
     state: string;
     complement?: string;
   };
-  options: {
+  options?: {
     single_payment: true;
     assured_installments: 6;
     require_delivery_address: false;
@@ -35,7 +37,7 @@ type CheckoutPayload = {
 
 async function requestJson(
   path: string,
-  apiKey: string,
+  apiKey: string | undefined,
   payload: unknown,
   fetchImpl: typeof fetch = fetch,
 ) {
@@ -45,7 +47,10 @@ async function requestJson(
     const response = await fetchImpl(`${INFINITEPAY_BASE}${path}`, {
       method: "POST",
       signal: controller.signal,
-      headers: { "Content-Type": "application/json", "X-Api-Key": apiKey },
+      headers: {
+        "Content-Type": "application/json",
+        ...(apiKey ? { "X-Api-Key": apiKey } : {}),
+      },
       body: JSON.stringify(payload),
     });
     const data = await response.json().catch(() => null);
@@ -109,19 +114,23 @@ export async function createInfinitePayCheckout(
     throw new Error("infinitepay_invalid_order_items");
   }
   const payload: CheckoutPayload = {
+    handle: config.handle,
     order_nsu: input.orderId,
     items,
     redirect_url: `${config.appBaseUrl}/pagamento-retorno`,
     webhook_url: `${config.appBaseUrl}/api/public/infinitepay-webhook`,
-    options: {
+  };
+  // As opções exigem a chave da conta (X-Api-Key). Só com a InfiniteTag, o link usa o padrão
+  // da conta do lojista.
+  if (config.apiKey)
+    payload.options = {
       single_payment: true,
       // Limite comercial: até 6 parcelas sem juros.
       assured_installments: 6,
       require_delivery_address: false,
       payment_methods_enabled: ["credit_card", "pix"],
       valid_until: new Date(Date.now() + 7 * 86400000).toISOString(),
-    },
-  };
+    };
   if (input.customer?.name && input.customer.email && input.customer.phone) {
     payload.customer = {
       name: input.customer.name,

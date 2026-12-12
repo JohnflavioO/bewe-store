@@ -46,7 +46,7 @@ export async function migrateBeweInfinitePay(
   }
   const connectionId = crypto.randomUUID();
   const encrypted = encryptCredentials(
-    { api_key: account.apiKey, handle: account.handle },
+    { api_key: account.apiKey ?? "", handle: account.handle },
     { connectionId, storeId: BEWE_STORE_ID, provider: "infinitepay" },
     env,
   );
@@ -57,7 +57,7 @@ export async function migrateBeweInfinitePay(
     p_environment: "production",
     p_id: connectionId,
     p_account_label: accountLabel,
-    p_secret_last4: last4(account.apiKey),
+    p_secret_last4: last4(account.apiKey ?? ""),
     p_ciphertext: encrypted.ciphertext,
     p_iv: encrypted.iv,
     p_tag: encrypted.tag,
@@ -74,6 +74,6 @@ export async function migrateBeweInfinitePay(
     connectionId: result.connection_id,
     ordersLinked: Number(result.orders_linked ?? 0),
     accountLabel,
-    last4: last4(account.apiKey),
+    last4: last4(account.apiKey ?? ""),
   };
 }

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SectionError } from "@/components/portal/SectionError";
 import { adminStoreId } from "@/lib/currentStore";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,6 +34,7 @@ import {
 } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/admin/pedidos")({
+  errorComponent: SectionError,
   head: () => ({
     meta: [
       { title: "Pedidos | Bewê" },

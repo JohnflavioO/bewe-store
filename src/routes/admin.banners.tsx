@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SectionError } from "@/components/portal/SectionError";
 import { adminStoreId } from "@/lib/currentStore";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
@@ -21,6 +22,7 @@ function focusField(id: string) {
 }
 
 export const Route = createFileRoute("/admin/banners")({
+  errorComponent: SectionError,
   head: () => ({ meta: [{ title: "Banners da home | Bewê" }] }),
   component: () => (
     <AdminGate>

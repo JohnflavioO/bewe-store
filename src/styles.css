@@ -358,6 +358,22 @@
   font-family: "Inter", system-ui, sans-serif;
 }
 
+/* Telas de senha no endereço da Shopconect: verde da marca e botão escuro. */
+.platform-account {
+  --brand: #059669;
+  --brand-foreground: #ffffff;
+  --primary: #0b1220;
+  --primary-foreground: #ffffff;
+  --ring: #1fcf96;
+}
+/* Link "voltar", fora do cartão, sobre o fundo escuro. */
+.platform-account main > a {
+  color: #cbd5e1;
+}
+.platform-account main > a:hover {
+  color: #ffffff;
+}
+
 /*
  * Templates da vitrine (plano Venda+). Cada template tem o próprio cabeçalho, página
  * inicial e cartão de produto (components/shop/templates); aqui ficam só fonte e faixa do topo.

@@ -57,6 +57,7 @@ import { Route as ApiPublicCobrancaSecretRouteImport } from './routes/api/public
 import { Route as ApiShippingMelhorEnvioCallbackRouteImport } from './routes/api/shipping/melhor-envio/callback'
 import { Route as ApiShippingMelhorEnvioConnectRouteImport } from './routes/api/shipping/melhor-envio/connect'
 import { Route as ApiShippingMelhorEnvioStatusRouteImport } from './routes/api/shipping/melhor-envio/status'
+import { Route as ApiPublicPagarmeConnectionTokenRouteImport } from './routes/api/public/pagarme.$connection.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -304,6 +305,12 @@ const ApiShippingMelhorEnvioStatusRoute =
     path: '/melhor-envio/status',
     getParentRoute: () => ApiShippingRoute,
   } as any)
+const ApiPublicPagarmeConnectionTokenRoute =
+  ApiPublicPagarmeConnectionTokenRouteImport.update({
+    id: '/api/public/pagarme/$connection/$token',
+    path: '/api/public/pagarme/$connection/$token',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -354,6 +361,7 @@ export interface FileRoutesByFullPath {
   '/api/shipping/melhor-envio/callback': typeof ApiShippingMelhorEnvioCallbackRoute
   '/api/shipping/melhor-envio/connect': typeof ApiShippingMelhorEnvioConnectRoute
   '/api/shipping/melhor-envio/status': typeof ApiShippingMelhorEnvioStatusRoute
+  '/api/public/pagarme/$connection/$token': typeof ApiPublicPagarmeConnectionTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -402,6 +410,7 @@ export interface FileRoutesByTo {
   '/api/shipping/melhor-envio/callback': typeof ApiShippingMelhorEnvioCallbackRoute
   '/api/shipping/melhor-envio/connect': typeof ApiShippingMelhorEnvioConnectRoute
   '/api/shipping/melhor-envio/status': typeof ApiShippingMelhorEnvioStatusRoute
+  '/api/public/pagarme/$connection/$token': typeof ApiPublicPagarmeConnectionTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -453,6 +462,7 @@ export interface FileRoutesById {
   '/api/shipping/melhor-envio/callback': typeof ApiShippingMelhorEnvioCallbackRoute
   '/api/shipping/melhor-envio/connect': typeof ApiShippingMelhorEnvioConnectRoute
   '/api/shipping/melhor-envio/status': typeof ApiShippingMelhorEnvioStatusRoute
+  '/api/public/pagarme/$connection/$token': typeof ApiPublicPagarmeConnectionTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -505,6 +515,7 @@ export interface FileRouteTypes {
     | '/api/shipping/melhor-envio/callback'
     | '/api/shipping/melhor-envio/connect'
     | '/api/shipping/melhor-envio/status'
+    | '/api/public/pagarme/$connection/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -553,6 +564,7 @@ export interface FileRouteTypes {
     | '/api/shipping/melhor-envio/callback'
     | '/api/shipping/melhor-envio/connect'
     | '/api/shipping/melhor-envio/status'
+    | '/api/public/pagarme/$connection/$token'
   id:
     | '__root__'
     | '/'
@@ -603,6 +615,7 @@ export interface FileRouteTypes {
     | '/api/shipping/melhor-envio/callback'
     | '/api/shipping/melhor-envio/connect'
     | '/api/shipping/melhor-envio/status'
+    | '/api/public/pagarme/$connection/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -642,6 +655,7 @@ export interface RootRouteChildren {
   ApiPublicPagarmeWebhookRoute: typeof ApiPublicPagarmeWebhookRoute
   ApiAdminOrdersOrderIdRoute: typeof ApiAdminOrdersOrderIdRoute
   ApiPublicCobrancaSecretRoute: typeof ApiPublicCobrancaSecretRoute
+  ApiPublicPagarmeConnectionTokenRoute: typeof ApiPublicPagarmeConnectionTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -982,6 +996,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiShippingMelhorEnvioStatusRouteImport
       parentRoute: typeof ApiShippingRoute
     }
+    '/api/public/pagarme/$connection/$token': {
+      id: '/api/public/pagarme/$connection/$token'
+      path: '/api/public/pagarme/$connection/$token'
+      fullPath: '/api/public/pagarme/$connection/$token'
+      preLoaderRoute: typeof ApiPublicPagarmeConnectionTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1083,6 +1104,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicPagarmeWebhookRoute: ApiPublicPagarmeWebhookRoute,
   ApiAdminOrdersOrderIdRoute: ApiAdminOrdersOrderIdRoute,
   ApiPublicCobrancaSecretRoute: ApiPublicCobrancaSecretRoute,
+  ApiPublicPagarmeConnectionTokenRoute: ApiPublicPagarmeConnectionTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

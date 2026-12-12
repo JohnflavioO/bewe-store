@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase";
 import { InfinitePayConnect } from "@/components/portal/InfinitePayConnect";
+import { PagarmeConnect, StoneWebhookSteps } from "@/components/portal/PagarmeConnect";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/shop/states";
 import {
@@ -40,6 +41,7 @@ type Connection = {
 type PaymentStatus = {
   canSell: boolean;
   legacyTransition: boolean;
+  webhookUrls?: Record<string, string>;
   connections: Connection[];
   methods: { method: "pix" | "credit_card" | "boleto"; connection_id: string }[];
 };
@@ -182,6 +184,16 @@ export function AdminPaymentSettings() {
                             ? methods.map((m) => METHOD[m.method]).join(", ")
                             : "nenhuma forma de pagamento"}
                         </p>
+                        {c.provider === "pagarme" && c.environment === "test" && (
+                          <p className="mt-1 text-xs text-amber-700">
+                            Chave de teste: a loja não vende com ela.
+                          </p>
+                        )}
+                        {data!.webhookUrls?.[c.id] && (
+                          <div className="mt-3 max-w-xl">
+                            <StoneWebhookSteps url={data!.webhookUrls[c.id]!} />
+                          </div>
+                        )}
                       </div>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
@@ -229,7 +241,7 @@ export function AdminPaymentSettings() {
                     ? "Pix e cartão. Conecte só com a sua InfiniteTag, sem chave."
                     : p === "mercadopago"
                       ? "Conecte com um clique, entrando na sua conta."
-                      : "Conecte colando a chave da sua conta."}
+                      : "Pix, cartão e boleto. Cole a chave secreta da sua conta; validamos na hora."}
                 </p>
                 {p === "infinitepay" ? (
                   <InfinitePayConnect
@@ -238,6 +250,14 @@ export function AdminPaymentSettings() {
                       void qc.invalidateQueries({ queryKey: ["admin", "payment-settings"] })
                     }
                     replacing={active.some((c) => c.provider === "infinitepay")}
+                  />
+                ) : p === "pagarme" ? (
+                  <PagarmeConnect
+                    send={(body) => api({ method: "POST", body: JSON.stringify(body) })}
+                    onDone={() =>
+                      void qc.invalidateQueries({ queryKey: ["admin", "payment-settings"] })
+                    }
+                    replacing={active.some((c) => c.provider === "pagarme")}
                   />
                 ) : (
                   <Button className="mt-4 w-full" variant="outline" disabled>

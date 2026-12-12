@@ -6,7 +6,7 @@ import { PasswordField, PasswordMatchHint } from "@/components/auth/PasswordFiel
 import { AccountShell } from "@/components/auth/AccountShell";
 import { Button } from "@/components/ui/button";
 import { getSupabase } from "@/lib/supabase";
-import { authService } from "@/services";
+import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { pageTitle } from "@/services/storeIdentity";
 
 /**
@@ -25,44 +25,117 @@ export const Route = createFileRoute("/criar-senha")({
 
 type LinkState = "checking" | "ready" | "invalid";
 
+/** O que o link do e-mail traz: o código do convite ou a sessão já aberta pelo Supabase. */
+export type InviteLink =
+  | { kind: "token"; tokenHash: string }
+  | { kind: "session"; accessToken: string; refreshToken: string };
+
+export function readInviteLink(loc: { search: string; hash: string }): InviteLink | null {
+  const query = new URLSearchParams(loc.search);
+  const tokenHash = query.get("token_hash");
+  if (tokenHash) return { kind: "token", tokenHash };
+  const hash = new URLSearchParams(loc.hash.replace(/^#/, ""));
+  const accessToken = hash.get("access_token");
+  const refreshToken = hash.get("refresh_token");
+  if (accessToken && refreshToken) return { kind: "session", accessToken, refreshToken };
+  return null;
+}
+
+let isolated: SupabaseClient | null = null;
+/** Cliente só para o convite: guarda a sessão em memória e não troca quem está logado. */
+function isolatedClient(): SupabaseClient {
+  isolated ??= createClient(
+    import.meta.env["VITE_SUPABASE_URL"] as string,
+    import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string,
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        storageKey: "shopconect-convite",
+      },
+    },
+  );
+  return isolated;
+}
+
+async function openInviteSession(invite: InviteLink): Promise<Session> {
+  const iso = isolatedClient();
+  const { data: has } = await iso.auth.getSession();
+  if (has.session) return has.session;
+  const { data, error } =
+    invite.kind === "token"
+      ? await iso.auth.verifyOtp({ token_hash: invite.tokenHash, type: "invite" })
+      : await iso.auth.setSession({
+          access_token: invite.accessToken,
+          refresh_token: invite.refreshToken,
+        });
+  if (error || !data.session) throw new Error("Este link de convite expirou ou já foi usado.");
+  return data.session;
+}
+
 function AcceptInvite() {
   const navigate = useNavigate();
   const [link, setLink] = useState<LinkState>("checking");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
 
+  const [invite, setInvite] = useState<InviteLink | null>(null);
+  const [keptSession, setKeptSession] = useState<string | null>(null);
+
   useEffect(() => {
-    const sb = getSupabase();
-    let done = false;
-    const settle = (ok: boolean) => {
-      if (done) return;
-      done = true;
-      setLink(ok ? "ready" : "invalid");
-    };
-    // A sessão do link é lida do endereço logo ao abrir; pode chegar um instante depois.
-    const { data: sub } = sb.auth.onAuthStateChange((_event, session) => {
-      if (session) settle(true);
-    });
-    void sb.auth.getSession().then(({ data }) => {
-      if (data.session) settle(true);
-    });
-    const giveUp = window.setTimeout(() => settle(false), 4000);
-    return () => {
-      sub.subscription.unsubscribe();
-      window.clearTimeout(giveUp);
-    };
+    // O convite é lido do endereço sem tocar na sessão de quem já está logado neste navegador.
+    const found = readInviteLink(window.location);
+    window.history.replaceState(null, "", window.location.pathname);
+    setInvite(found);
+    setLink(found ? "ready" : "invalid");
   }, []);
 
   const mutation = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       if (password !== confirm) throw new Error("As senhas não coincidem.");
-      return authService.updatePassword(password);
+      if (password.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
+      if (!invite) throw new Error("Este link de convite expirou ou já foi usado.");
+      const session = await openInviteSession(invite);
+      const iso = isolatedClient();
+      const { error } = await iso.auth.updateUser({ password });
+      if (error) throw new Error("Não foi possível salvar a senha. Peça um novo convite.");
+      // Só entra como a pessoa convidada se ninguém mais estiver logado aqui.
+      const main = getSupabase();
+      const { data: current } = await main.auth.getSession();
+      const other = current.session && current.session.user.id !== session.user.id;
+      if (other) return current.session!.user.email ?? "outra conta";
+      await main.auth.setSession({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+      });
+      return null;
     },
-    onSuccess: async () => {
+    onSuccess: async (otherEmail) => {
+      if (otherEmail) {
+        setKeptSession(otherEmail);
+        return;
+      }
       await navigate({ to: "/admin", replace: true });
     },
     gcTime: 0,
   });
+
+  if (keptSession) {
+    return (
+      <AccountShell>
+        <main className="mx-auto max-w-lg px-4 py-12 sm:py-16">
+          <section className="rounded-2xl border border-border bg-card p-7 shadow-sm sm:p-9">
+            <h1 className="font-display text-3xl font-bold">Senha criada</h1>
+            <p className="mt-4 text-sm leading-6 text-muted-foreground">
+              A conta convidada já pode entrar com o e-mail e a senha que você acabou de criar. Este
+              navegador continua conectado como {keptSession}.
+            </p>
+          </section>
+        </main>
+      </AccountShell>
+    );
+  }
 
   return (
     <AccountShell>

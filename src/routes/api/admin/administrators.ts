@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
+import { isAuthRedirectHost } from "@/lib/authRedirect";
 
 const MODULES = [
   "dashboard",
@@ -77,6 +78,23 @@ async function authorize(request: Request) {
   } as const;
 }
 
+/**
+ * Para onde o link do convite leva: a tela "Crie sua senha" na loja de quem convidou.
+ * Só aceita endereços da lista "Redirect URLs" do Supabase; sem isso, o Supabase manda para a
+ * página inicial da Shopconect e quem foi convidado não tem onde criar a senha.
+ */
+export function inviteRedirect(base: unknown): string | undefined {
+  if (typeof base !== "string") return undefined;
+  try {
+    const url = new URL(base);
+    if (url.protocol !== "https:" && url.hostname !== "localhost") return undefined;
+    if (!isAuthRedirectHost(url.host)) return undefined;
+    return `${url.origin}/criar-senha`;
+  } catch {
+    return undefined;
+  }
+}
+
 function validatePermissions(value: unknown): ModulePermissions | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const input = value as Record<string, unknown>;
@@ -144,6 +162,7 @@ export const Route = createFileRoute("/api/admin/administrators")({
           fullName?: unknown;
           accessLevel?: unknown;
           permissions?: unknown;
+          redirectBase?: unknown;
         } | null;
         const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
         const fullName =
@@ -157,10 +176,12 @@ export const Route = createFileRoute("/api/admin/administrators")({
           return Response.json({ error: "Selecione um nível de acesso válido." }, { status: 400 });
         if (!permissions)
           return Response.json({ error: "As permissões enviadas são inválidas." }, { status: 400 });
+        const redirectTo = inviteRedirect(body?.redirectBase);
         const { data: invited, error: inviteError } = await auth.admin.auth.admin.inviteUserByEmail(
           email,
           {
             data: { full_name: fullName, account_type: "admin" },
+            ...(redirectTo ? { redirectTo } : {}),
           },
         );
         if (inviteError || !invited.user) {

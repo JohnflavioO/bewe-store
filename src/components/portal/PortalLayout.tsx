@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ChevronRight,
+  Compass,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -15,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { BEWE_STORE_ID } from "@/lib/currentStore";
+import { DashboardGuide, useDashboardGuide } from "@/components/portal/DashboardGuide";
 import { LOYALTY_NAME } from "@/lib/loyalty";
 import {
   LOYALTY_LOCKED_TEXT,
@@ -55,17 +57,23 @@ export function PortalLayout({
       const { data, error } = await getSupabase().auth.getUser();
       if (error) throw error;
       const user = data.user;
-      if (!user) return { name: "", email: "", avatar: "" };
+      if (!user) return { id: "", name: "", email: "", avatar: "" };
       const meta = user.user_metadata ?? {};
       const email = user.email ?? "";
       const name = String(
         meta["full_name"] || meta["name"] || meta["display_name"] || email.split("@")[0] || "",
       );
-      return { name, email, avatar: String(meta["avatar_url"] || meta["picture"] || "") };
+      return {
+        id: user.id,
+        name,
+        email,
+        avatar: String(meta["avatar_url"] || meta["picture"] || ""),
+      };
     },
     staleTime: 60_000,
     retry: false,
   });
+  const guide = useDashboardGuide(adminProfile.data?.id || undefined);
   const myPlan = useMyStorePlan();
   const siteUrl = useStoreSiteUrl();
   const alert = planAlert(myPlan.data);
@@ -225,6 +233,7 @@ export function PortalLayout({
                       className={item}
                       activeProps={active}
                       title={s.label}
+                      data-guide={s.slug}
                     >
                       <s.icon className="size-[18px] shrink-0" />
                       {!collapsed && s.label}
@@ -233,6 +242,17 @@ export function PortalLayout({
                 )}
             </div>
           ))}
+          {!collapsed && <p className={`${groupLabel} pt-5`}>Ajuda</p>}
+          <button
+            type="button"
+            onClick={guide.start}
+            className={`${item} w-full`}
+            title="Guia do Dashboard: rever os primeiros passos"
+            data-guide="guia"
+          >
+            <Compass className="size-[18px] shrink-0" />
+            {!collapsed && <span className="flex-1 text-left">Guia do Dashboard</span>}
+          </button>
         </nav>
         <div className="mt-auto border-t border-sidebar-border p-3">
           <Link
@@ -308,6 +328,7 @@ export function PortalLayout({
             <div className="flex items-center gap-3">
               <a
                 href={`${siteUrl}/`}
+                data-guide="ver-loja"
                 target={siteUrl ? "_blank" : undefined}
                 rel={siteUrl ? "noreferrer" : undefined}
                 className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-slate-700 shadow-xs hover:bg-secondary"
@@ -340,6 +361,7 @@ export function PortalLayout({
           <Outlet />
         </div>
       </div>
+      <DashboardGuide open={guide.open} onClose={guide.close} />
     </div>
   );
 }

@@ -3,7 +3,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authRedirectBase } from "@/lib/authRedirect";
 import { getSupabase } from "@/lib/supabase";
 import { toast } from "sonner";
-import { Check, LoaderCircle, Plus, ShieldCheck, Users } from "lucide-react";
+import { Check, LoaderCircle, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const modules = [
   { key: "dashboard", label: "Dashboard" },
@@ -97,6 +108,32 @@ export function AdminPermissionsSection() {
       setFullName("");
       setEmail("");
       setShowForm(false);
+      await qc.invalidateQueries({ queryKey: ["admin", "delegated-administrators"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const removeAdmin = useMutation({
+    mutationFn: async (userId: string) => {
+      const token = await getToken();
+      const response = await fetch("/api/admin/administrators", {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      });
+      const body = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        accountDeleted?: boolean;
+      };
+      if (!response.ok) throw new Error(body.error || "Não foi possível apagar o administrador.");
+      return body.accountDeleted === true;
+    },
+    onSuccess: async (accountDeleted) => {
+      toast.success(
+        accountDeleted
+          ? "Administrador apagado. O e-mail já pode receber um convite novo."
+          : "Acesso ao painel removido. A conta continua existindo porque tem pedidos, pontos ou outra loja.",
+      );
       await qc.invalidateQueries({ queryKey: ["admin", "delegated-administrators"] });
     },
     onError: (error: Error) => toast.error(error.message),
@@ -313,12 +350,50 @@ export function AdminPermissionsSection() {
                     {a.emailConfirmedAt ? "E-mail confirmado" : "Convite pendente"}
                   </p>
                 </div>
-                <div className="rounded-full border bg-secondary/50 px-3 py-1.5 text-xs font-semibold">
-                  {a.accessLevel === "admin_general"
-                    ? "Administrador geral"
-                    : a.accessLevel === "operations"
-                      ? "Administrador de operações"
-                      : "Personalizado"}
+                <div className="flex items-center gap-2">
+                  <div className="rounded-full border bg-secondary/50 px-3 py-1.5 text-xs font-semibold">
+                    {a.accessLevel === "admin_general"
+                      ? "Administrador geral"
+                      : a.accessLevel === "operations"
+                        ? "Administrador de operações"
+                        : "Personalizado"}
+                  </div>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={`Apagar ${a.email}`}
+                        title="Apagar administrador"
+                        disabled={removeAdmin.isPending}
+                        className="grid size-9 place-items-center rounded-lg text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                      >
+                        {removeAdmin.isPending && removeAdmin.variables === a.id ? (
+                          <LoaderCircle className="size-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="size-4" />
+                        )}
+                      </button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Apagar {a.fullName || a.email}?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          {a.email} perde o acesso ao painel na hora. Se a conta não tiver pedidos,
+                          pontos ou outra loja, ela também é apagada, e o e-mail pode receber um
+                          convite novo. Não dá para desfazer.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-destructive text-white hover:bg-destructive/90"
+                          onClick={() => removeAdmin.mutate(a.id)}
+                        >
+                          Apagar
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               </article>
             ))}

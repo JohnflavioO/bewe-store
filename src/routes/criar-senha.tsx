@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { AlertCircle, KeyRound, Loader2 } from "lucide-react";
 import { PasswordField, PasswordMatchHint } from "@/components/auth/PasswordField";
-import { SiteShell } from "@/components/shop/SiteShell";
+import { AccountShell } from "@/components/auth/AccountShell";
 import { Button } from "@/components/ui/button";
 import { getSupabase } from "@/lib/supabase";
 import { authService } from "@/services";
@@ -65,7 +65,7 @@ function AcceptInvite() {
   });
 
   return (
-    <SiteShell>
+    <AccountShell>
       <main className="mx-auto max-w-lg px-4 py-12 sm:py-16">
         <section className="rounded-2xl border border-border bg-card p-7 shadow-sm sm:p-9">
           <div className="mb-6 grid size-12 place-items-center rounded-xl bg-brand/10 text-brand">
@@ -154,6 +154,6 @@ function AcceptInvite() {
           )}
         </section>
       </main>
-    </SiteShell>
+    </AccountShell>
   );
 }

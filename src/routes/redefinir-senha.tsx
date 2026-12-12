@@ -3,8 +3,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { PasswordField, PasswordMatchHint } from "@/components/auth/PasswordField";
 import { AlertCircle, CheckCircle2, KeyRound, Loader2 } from "lucide-react";
-import { SiteShell } from "@/components/shop/SiteShell";
+import { AccountShell } from "@/components/auth/AccountShell";
 import { Button } from "@/components/ui/button";
+import { onPlatformHost } from "@/lib/platformHost";
 import { authService } from "@/services";
 import { pageTitle } from "@/services/storeIdentity";
 
@@ -28,12 +29,13 @@ function ResetPassword() {
       return authService.updatePassword(password);
     },
     onSuccess: async () => {
-      await navigate({ to: "/entrar", replace: true });
+      // No endereço da Shopconect não existe /entrar: o login é o do painel.
+      await navigate({ to: onPlatformHost() ? "/admin-login" : "/entrar", replace: true });
     },
     gcTime: 0,
   });
   return (
-    <SiteShell>
+    <AccountShell>
       <main className="mx-auto max-w-lg px-4 py-12 sm:py-16">
         <section className="rounded-2xl border border-border bg-card p-7 shadow-sm sm:p-9">
           <div className="mb-6 grid size-12 place-items-center rounded-xl bg-brand/10 text-brand">
@@ -109,6 +111,6 @@ function ResetPassword() {
           </p>
         </section>
       </main>
-    </SiteShell>
+    </AccountShell>
   );
 }

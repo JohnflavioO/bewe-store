@@ -46,7 +46,8 @@ export function allowedOnPlatform(pathname: string): boolean {
     pathname === "/admin" ||
     pathname.startsWith("/admin/") ||
     pathname === "/recuperar-senha" ||
-    pathname === "/redefinir-senha"
+    pathname === "/redefinir-senha" ||
+    pathname === "/criar-senha"
   );
 }
 

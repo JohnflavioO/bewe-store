@@ -23,15 +23,22 @@ export function paymentPlatformEnv(env: Env = process.env): PaymentPlatformEnv |
 }
 
 /** Conta InfinitePay de UMA loja (vem da conexão da loja, decriptada no servidor). */
-export type InfinitePayAccount = { apiKey: string; handle: string };
+export type InfinitePayAccount = { apiKey?: string; handle: string };
 
+/** InfiniteTag sem o "$": letras, números, ponto, hífen e sublinhado. */
+export function normalizeInfiniteTag(value: string) {
+  const handle = value.trim().replace(/^\$/, "").toLowerCase();
+  return /^[a-z0-9][a-z0-9._-]{1,59}$/.test(handle) ? handle : null;
+}
+
+/** A InfiniteTag basta; a chave inchk_ é opcional (só libera opções extras do link). */
 export function infinitePayAccountFrom(
   credentials: Record<string, string>,
 ): InfinitePayAccount | null {
-  const apiKey = credentials["api_key"] ?? "";
-  const handle = (credentials["handle"] ?? "").replace(/^\$/, "").trim();
-  if (!apiKey.startsWith("inchk_") || !handle) return null;
-  return { apiKey, handle };
+  const handle = normalizeInfiniteTag(credentials["handle"] ?? "");
+  const apiKey = (credentials["api_key"] ?? "").trim();
+  if (!handle || (apiKey && !apiKey.startsWith("inchk_"))) return null;
+  return apiKey ? { apiKey, handle } : { handle };
 }
 
 export const infinitePayConfigFrom = (

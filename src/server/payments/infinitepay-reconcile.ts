@@ -55,7 +55,8 @@ export async function reconcileInfinitePayPayment(
   } catch {
     return { http: 503, outcome: "payment_connection_unavailable" };
   }
-  if (!account) return { http: 200, outcome: "no_payment_connection" };
+  if (!account || account.provider !== "infinitepay")
+    return { http: 200, outcome: "no_payment_connection" };
   const config = infinitePayConfigFrom(platform, account.account);
 
   let verified;

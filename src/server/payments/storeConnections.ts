@@ -15,8 +15,18 @@ import {
  */
 export const BEWE_STORE_ID = "00000000-0000-4000-8000-000000000001";
 
-/** Provedores que o checkout já sabe usar. Os outros entram nos próximos PRs. */
-export const CHECKOUT_PROVIDERS = ["infinitepay"] as const;
+/** Provedores que o checkout já sabe usar. O Mercado Pago entra no próximo PR. */
+export const CHECKOUT_PROVIDERS = ["infinitepay", "pagarme"] as const;
+
+/** Conta Stone/Pagar.me de UMA loja. O token protege o endereço do aviso dessa conexão. */
+export type PagarmeAccount = { secretKey: string; webhookToken: string };
+
+export function pagarmeAccountFrom(credentials: Record<string, string>): PagarmeAccount | null {
+  const secretKey = credentials["secret_key"] ?? "";
+  const webhookToken = credentials["webhook_token"] ?? "";
+  if (!secretKey.startsWith("sk_") || webhookToken.length < 32) return null;
+  return { secretKey, webhookToken };
+}
 export type CheckoutProviderName = (typeof CHECKOUT_PROVIDERS)[number];
 
 export type ConnectionRow = {
@@ -42,12 +52,20 @@ export type ResolvedAccount =
       provider: "infinitepay";
       account: InfinitePayAccount;
     }
+  | {
+      kind: "connection";
+      connectionId: string;
+      provider: "pagarme";
+      account: PagarmeAccount;
+      /** Formas que esta conexão atende no checkout (pix, credit_card, boleto). */
+      methods: string[];
+    }
   | { kind: "legacy"; connectionId: null; provider: "infinitepay"; account: InfinitePayAccount };
 
 type Env = Record<string, string | undefined>;
 
-export function infinitePayAccountOf(row: ConnectionRow, env: Env = process.env) {
-  const credentials = decryptCredentials(
+export function credentialsOf(row: ConnectionRow, env: Env = process.env) {
+  return decryptCredentials(
     {
       ciphertext: row.credentials_ciphertext,
       iv: row.credentials_iv,
@@ -57,7 +75,31 @@ export function infinitePayAccountOf(row: ConnectionRow, env: Env = process.env)
     { connectionId: row.id, storeId: row.store_id, provider: row.provider },
     env,
   );
-  return infinitePayAccountFrom(credentials);
+}
+
+export function infinitePayAccountOf(row: ConnectionRow, env: Env = process.env) {
+  return infinitePayAccountFrom(credentialsOf(row, env));
+}
+
+/** Decripta a conta da conexão conforme o provedor. */
+export function accountOf(
+  row: ConnectionRow,
+  methods: string[],
+  env: Env = process.env,
+): ResolvedAccount | null {
+  if (row.provider === "infinitepay") {
+    const account = infinitePayAccountOf(row, env);
+    return account
+      ? { kind: "connection", connectionId: row.id, provider: "infinitepay", account }
+      : null;
+  }
+  if (row.provider === "pagarme") {
+    const account = pagarmeAccountFrom(credentialsOf(row, env));
+    return account
+      ? { kind: "connection", connectionId: row.id, provider: "pagarme", account, methods }
+      : null;
+  }
+  return null;
 }
 
 /**
@@ -91,25 +133,28 @@ export async function resolveCheckoutAccount(
     .select(`method, connection:store_payment_connections!inner(${CONNECTION_COLUMNS})`)
     .eq("store_id", storeId);
   if (error) throw new Error("payment_methods_unavailable");
-  const connections = new Map<string, ConnectionRow>();
-  for (const row of (data ?? []) as unknown as { connection: ConnectionRow | ConnectionRow[] }[]) {
+  const connections = new Map<string, { row: ConnectionRow; methods: string[] }>();
+  for (const row of (data ?? []) as unknown as {
+    method: string;
+    connection: ConnectionRow | ConnectionRow[];
+  }[]) {
     const c = Array.isArray(row.connection) ? row.connection[0] : row.connection;
     if (
       c &&
       c.store_id === storeId &&
       c.status === "active" &&
+      // Chave de teste nunca recebe venda de verdade: só conexão de produção vende.
+      c.environment === "production" &&
       (CHECKOUT_PROVIDERS as readonly string[]).includes(c.provider)
-    )
-      connections.set(c.id, c);
+    ) {
+      const entry = connections.get(c.id) ?? { row: c, methods: [] };
+      entry.methods.push(row.method);
+      connections.set(c.id, entry);
+    }
   }
-  // Por enquanto o checkout abre um provedor só por pedido (a InfinitePay faz Pix e cartão).
-  const chosen = [...connections.values()][0];
-  if (chosen) {
-    const account = infinitePayAccountOf(chosen, env);
-    return account
-      ? { kind: "connection", connectionId: chosen.id, provider: "infinitepay", account }
-      : null;
-  }
+  // Um provedor por pedido: o que atende mais formas de pagamento da loja.
+  const chosen = [...connections.values()].sort((a, b) => b.methods.length - a.methods.length)[0];
+  if (chosen) return accountOf(chosen.row, chosen.methods.sort(), env);
   if (legacyAllowed(storeId, await storeHasAnyConnection(db, storeId))) {
     const account = legacyInfinitePayAccount(env);
     if (account) return { kind: "legacy", connectionId: null, provider: "infinitepay", account };
@@ -133,7 +178,7 @@ export async function resolveOrderAccount(
   order: OrderForPayment,
   env: Env = process.env,
 ): Promise<ResolvedAccount | null> {
-  if (order.provider !== "infinitepay") return null;
+  if (order.provider !== "infinitepay" && order.provider !== "pagarme") return null;
   if (order.payment_connection_id) {
     const { data, error } = await db
       .from("store_payment_connections")
@@ -143,11 +188,9 @@ export async function resolveOrderAccount(
     if (error) throw new Error("payment_connection_unavailable");
     const row = data as ConnectionRow | null;
     if (!row || row.store_id !== order.store_id || row.provider !== order.provider) return null;
-    const account = infinitePayAccountOf(row, env);
-    return account
-      ? { kind: "connection", connectionId: row.id, provider: "infinitepay", account }
-      : null;
+    return accountOf(row, [], env);
   }
+  if (order.provider !== "infinitepay") return null;
   if (legacyAllowed(order.store_id, await storeHasAnyConnection(db, order.store_id))) {
     const account = legacyInfinitePayAccount(env);
     if (account) return { kind: "legacy", connectionId: null, provider: "infinitepay", account };

@@ -3,7 +3,13 @@ import { createClient } from "@supabase/supabase-js";
 import { legacyInfinitePayAccount, paymentPlatformEnv } from "@/server/payments/infinitepay-config";
 import { connectInfinitePay } from "@/server/payments/connectInfinitePay";
 import { CredentialsKeyMissingError } from "@/server/payments/credentials";
-import { legacyAllowed } from "@/server/payments/storeConnections";
+import {
+  credentialsOf,
+  legacyAllowed,
+  pagarmeAccountFrom,
+  type ConnectionRow,
+} from "@/server/payments/storeConnections";
+import { connectPagarme, stoneWebhookUrl } from "@/server/payments/connectPagarme";
 
 /**
  * Meios de pagamento da LOJA de quem está no painel (vendas -> conta do lojista).
@@ -72,9 +78,35 @@ export const Route = createFileRoute("/api/admin/payment-settings")({
         // Transição (sai no PR 1b): a Bewê ainda vende pela configuração antiga até migrar.
         const legacy =
           legacyAllowed(ctx.storeId, list.length > 0) && legacyInfinitePayAccount() !== null;
+        // Endereço do aviso de cada Stone ativa, para o lojista colar no painel da Pagar.me.
+        const platform = paymentPlatformEnv();
+        const webhookUrls: Record<string, string> = {};
+        const stone = active.filter((c) => c.provider === "pagarme").map((c) => c.id);
+        if (platform && stone.length) {
+          const { data: rows } = await ctx.admin
+            .from("store_payment_connections")
+            .select(
+              "id,store_id,provider,environment,status,credentials_ciphertext,credentials_iv,credentials_tag,credentials_key_version",
+            )
+            .in("id", stone);
+          for (const row of (rows ?? []) as ConnectionRow[]) {
+            try {
+              const account = pagarmeAccountFrom(credentialsOf(row));
+              if (account)
+                webhookUrls[row.id] = stoneWebhookUrl(
+                  platform.appBaseUrl,
+                  row.id,
+                  account.webhookToken,
+                );
+            } catch {
+              // Sem a chave do servidor: a tela só não mostra o endereço.
+            }
+          }
+        }
         return reply({
           canSell: covered.length > 0 || legacy,
           legacyTransition: legacy,
+          webhookUrls,
           connections: list,
           methods: methods.data ?? [],
         });
@@ -83,6 +115,31 @@ export const Route = createFileRoute("/api/admin/payment-settings")({
         const ctx = await storeAdmin(request);
         if ("error" in ctx) return ctx.error;
         const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+        if (body?.["action"] === "connect-pagarme") {
+          if (body["confirmOwner"] !== true)
+            return reply({ error: "Confirme que a conta Stone/Pagar.me é da sua loja." }, 400);
+          const platform = paymentPlatformEnv();
+          if (!platform) return reply({ error: "Servidor não configurado." }, 503);
+          try {
+            const result = await connectPagarme(
+              ctx.admin,
+              {
+                storeId: ctx.storeId,
+                actorId: ctx.actorId,
+                secretKey: typeof body["secretKey"] === "string" ? body["secretKey"] : "",
+                methods: Array.isArray(body["methods"])
+                  ? body["methods"].filter((m): m is string => typeof m === "string")
+                  : [],
+              },
+              platform,
+            );
+            return result.ok ? reply(result) : reply({ error: result.error }, result.status);
+          } catch (e) {
+            if (e instanceof CredentialsKeyMissingError)
+              return reply({ error: "Pagamentos ainda não liberados no servidor." }, 503);
+            return reply({ error: "Não foi possível conectar. Tente de novo." }, 503);
+          }
+        }
         if (body?.["action"] === "connect-infinitepay") {
           if (body["confirmOwner"] !== true)
             return reply({ error: "Confirme que a conta InfinitePay é da sua loja." }, 400);

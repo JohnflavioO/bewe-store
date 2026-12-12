@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decryptCredentials } from "./credentials";
+import { mpAccountFrom, type MercadoPagoAccount } from "./mercadopago";
 import {
   infinitePayAccountFrom,
   legacyInfinitePayAccount,
@@ -15,8 +16,8 @@ import {
  */
 export const BEWE_STORE_ID = "00000000-0000-4000-8000-000000000001";
 
-/** Provedores que o checkout já sabe usar. O Mercado Pago entra no próximo PR. */
-export const CHECKOUT_PROVIDERS = ["infinitepay", "pagarme"] as const;
+/** Provedores que o checkout sabe usar. */
+export const CHECKOUT_PROVIDERS = ["infinitepay", "pagarme", "mercadopago"] as const;
 
 /** Conta Stone/Pagar.me de UMA loja. O token protege o endereço do aviso dessa conexão. */
 export type PagarmeAccount = { secretKey: string; webhookToken: string };
@@ -60,6 +61,15 @@ export type ResolvedAccount =
       /** Formas que esta conexão atende no checkout (pix, credit_card, boleto). */
       methods: string[];
     }
+  | {
+      kind: "connection";
+      connectionId: string;
+      provider: "mercadopago";
+      account: MercadoPagoAccount;
+      methods: string[];
+      /** Linha da conexão, para renovar o token quando vencer. */
+      row: ConnectionRow;
+    }
   | { kind: "legacy"; connectionId: null; provider: "infinitepay"; account: InfinitePayAccount };
 
 type Env = Record<string, string | undefined>;
@@ -91,6 +101,12 @@ export function accountOf(
     const account = infinitePayAccountOf(row, env);
     return account
       ? { kind: "connection", connectionId: row.id, provider: "infinitepay", account }
+      : null;
+  }
+  if (row.provider === "mercadopago") {
+    const account = mpAccountFrom(credentialsOf(row, env));
+    return account
+      ? { kind: "connection", connectionId: row.id, provider: "mercadopago", account, methods, row }
       : null;
   }
   if (row.provider === "pagarme") {
@@ -178,7 +194,12 @@ export async function resolveOrderAccount(
   order: OrderForPayment,
   env: Env = process.env,
 ): Promise<ResolvedAccount | null> {
-  if (order.provider !== "infinitepay" && order.provider !== "pagarme") return null;
+  if (
+    order.provider !== "infinitepay" &&
+    order.provider !== "pagarme" &&
+    order.provider !== "mercadopago"
+  )
+    return null;
   if (order.payment_connection_id) {
     const { data, error } = await db
       .from("store_payment_connections")

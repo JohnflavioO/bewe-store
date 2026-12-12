@@ -192,7 +192,7 @@ export const Route = createFileRoute("/api/orders")({
               },
               { status: 409 },
             );
-          payment = checkoutFor(platform, resolved);
+          payment = checkoutFor(platform, resolved, db);
         } catch {
           return Response.json(
             { error: "Pagamento indisponível no momento. Tente de novo em instantes." },

@@ -54,6 +54,8 @@ import { Route as ApiPublicInfinitepayWebhookRouteImport } from './routes/api/pu
 import { Route as ApiPublicPagarmeWebhookRouteImport } from './routes/api/public/pagarme-webhook'
 import { Route as ApiAdminOrdersOrderIdRouteImport } from './routes/api/admin/orders/$orderId'
 import { Route as ApiPublicCobrancaSecretRouteImport } from './routes/api/public/cobranca.$secret'
+import { Route as ApiPublicMercadopagoConnectionRouteImport } from './routes/api/public/mercadopago.$connection'
+import { Route as ApiPublicMercadopagoCallbackRouteImport } from './routes/api/public/mercadopago.callback'
 import { Route as ApiShippingMelhorEnvioCallbackRouteImport } from './routes/api/shipping/melhor-envio/callback'
 import { Route as ApiShippingMelhorEnvioConnectRouteImport } from './routes/api/shipping/melhor-envio/connect'
 import { Route as ApiShippingMelhorEnvioStatusRouteImport } from './routes/api/shipping/melhor-envio/status'
@@ -287,6 +289,18 @@ const ApiPublicCobrancaSecretRoute = ApiPublicCobrancaSecretRouteImport.update({
   path: '/api/public/cobranca/$secret',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMercadopagoConnectionRoute =
+  ApiPublicMercadopagoConnectionRouteImport.update({
+    id: '/api/public/mercadopago/$connection',
+    path: '/api/public/mercadopago/$connection',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMercadopagoCallbackRoute =
+  ApiPublicMercadopagoCallbackRouteImport.update({
+    id: '/api/public/mercadopago/callback',
+    path: '/api/public/mercadopago/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiShippingMelhorEnvioCallbackRoute =
   ApiShippingMelhorEnvioCallbackRouteImport.update({
     id: '/melhor-envio/callback',
@@ -358,6 +372,8 @@ export interface FileRoutesByFullPath {
   '/api/public/pagarme-webhook': typeof ApiPublicPagarmeWebhookRoute
   '/api/admin/orders/$orderId': typeof ApiAdminOrdersOrderIdRoute
   '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
+  '/api/public/mercadopago/$connection': typeof ApiPublicMercadopagoConnectionRoute
+  '/api/public/mercadopago/callback': typeof ApiPublicMercadopagoCallbackRoute
   '/api/shipping/melhor-envio/callback': typeof ApiShippingMelhorEnvioCallbackRoute
   '/api/shipping/melhor-envio/connect': typeof ApiShippingMelhorEnvioConnectRoute
   '/api/shipping/melhor-envio/status': typeof ApiShippingMelhorEnvioStatusRoute
@@ -407,6 +423,8 @@ export interface FileRoutesByTo {
   '/api/public/pagarme-webhook': typeof ApiPublicPagarmeWebhookRoute
   '/api/admin/orders/$orderId': typeof ApiAdminOrdersOrderIdRoute
   '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
+  '/api/public/mercadopago/$connection': typeof ApiPublicMercadopagoConnectionRoute
+  '/api/public/mercadopago/callback': typeof ApiPublicMercadopagoCallbackRoute
   '/api/shipping/melhor-envio/callback': typeof ApiShippingMelhorEnvioCallbackRoute
   '/api/shipping/melhor-envio/connect': typeof ApiShippingMelhorEnvioConnectRoute
   '/api/shipping/melhor-envio/status': typeof ApiShippingMelhorEnvioStatusRoute
@@ -459,6 +477,8 @@ export interface FileRoutesById {
   '/api/public/pagarme-webhook': typeof ApiPublicPagarmeWebhookRoute
   '/api/admin/orders/$orderId': typeof ApiAdminOrdersOrderIdRoute
   '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
+  '/api/public/mercadopago/$connection': typeof ApiPublicMercadopagoConnectionRoute
+  '/api/public/mercadopago/callback': typeof ApiPublicMercadopagoCallbackRoute
   '/api/shipping/melhor-envio/callback': typeof ApiShippingMelhorEnvioCallbackRoute
   '/api/shipping/melhor-envio/connect': typeof ApiShippingMelhorEnvioConnectRoute
   '/api/shipping/melhor-envio/status': typeof ApiShippingMelhorEnvioStatusRoute
@@ -512,6 +532,8 @@ export interface FileRouteTypes {
     | '/api/public/pagarme-webhook'
     | '/api/admin/orders/$orderId'
     | '/api/public/cobranca/$secret'
+    | '/api/public/mercadopago/$connection'
+    | '/api/public/mercadopago/callback'
     | '/api/shipping/melhor-envio/callback'
     | '/api/shipping/melhor-envio/connect'
     | '/api/shipping/melhor-envio/status'
@@ -561,6 +583,8 @@ export interface FileRouteTypes {
     | '/api/public/pagarme-webhook'
     | '/api/admin/orders/$orderId'
     | '/api/public/cobranca/$secret'
+    | '/api/public/mercadopago/$connection'
+    | '/api/public/mercadopago/callback'
     | '/api/shipping/melhor-envio/callback'
     | '/api/shipping/melhor-envio/connect'
     | '/api/shipping/melhor-envio/status'
@@ -612,6 +636,8 @@ export interface FileRouteTypes {
     | '/api/public/pagarme-webhook'
     | '/api/admin/orders/$orderId'
     | '/api/public/cobranca/$secret'
+    | '/api/public/mercadopago/$connection'
+    | '/api/public/mercadopago/callback'
     | '/api/shipping/melhor-envio/callback'
     | '/api/shipping/melhor-envio/connect'
     | '/api/shipping/melhor-envio/status'
@@ -655,6 +681,8 @@ export interface RootRouteChildren {
   ApiPublicPagarmeWebhookRoute: typeof ApiPublicPagarmeWebhookRoute
   ApiAdminOrdersOrderIdRoute: typeof ApiAdminOrdersOrderIdRoute
   ApiPublicCobrancaSecretRoute: typeof ApiPublicCobrancaSecretRoute
+  ApiPublicMercadopagoConnectionRoute: typeof ApiPublicMercadopagoConnectionRoute
+  ApiPublicMercadopagoCallbackRoute: typeof ApiPublicMercadopagoCallbackRoute
   ApiPublicPagarmeConnectionTokenRoute: typeof ApiPublicPagarmeConnectionTokenRoute
 }
 
@@ -975,6 +1003,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCobrancaSecretRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mercadopago/$connection': {
+      id: '/api/public/mercadopago/$connection'
+      path: '/api/public/mercadopago/$connection'
+      fullPath: '/api/public/mercadopago/$connection'
+      preLoaderRoute: typeof ApiPublicMercadopagoConnectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mercadopago/callback': {
+      id: '/api/public/mercadopago/callback'
+      path: '/api/public/mercadopago/callback'
+      fullPath: '/api/public/mercadopago/callback'
+      preLoaderRoute: typeof ApiPublicMercadopagoCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/shipping/melhor-envio/callback': {
       id: '/api/shipping/melhor-envio/callback'
       path: '/melhor-envio/callback'
@@ -1104,6 +1146,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicPagarmeWebhookRoute: ApiPublicPagarmeWebhookRoute,
   ApiAdminOrdersOrderIdRoute: ApiAdminOrdersOrderIdRoute,
   ApiPublicCobrancaSecretRoute: ApiPublicCobrancaSecretRoute,
+  ApiPublicMercadopagoConnectionRoute: ApiPublicMercadopagoConnectionRoute,
+  ApiPublicMercadopagoCallbackRoute: ApiPublicMercadopagoCallbackRoute,
   ApiPublicPagarmeConnectionTokenRoute: ApiPublicPagarmeConnectionTokenRoute,
 }
 export const routeTree = rootRouteImport

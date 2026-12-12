@@ -14,6 +14,9 @@ export function getSupabase(): SupabaseClient {
     auth: {
       persistSession: typeof window !== "undefined",
       autoRefreshToken: typeof window !== "undefined",
+      // Na tela do convite, a sessão do link é lida à parte para não trocar quem está logado.
+      detectSessionInUrl:
+        typeof window !== "undefined" && window.location.pathname !== "/criar-senha",
     },
   });
   return client;

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  CalendarPlus,
   CheckCircle2,
   ChevronDown,
   Clock,
@@ -15,14 +16,28 @@ import {
   Globe,
   ExternalLink,
   LogOut,
+  PanelRight,
+  PauseCircle,
+  PlayCircle,
   Plus,
   ShieldCheck,
   Store,
-  Trash2,
-  UserPlus,
-  Users,
   Wallet,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  BEWE_STORE_ID,
+  extendTrial,
+  mainAddress,
+  StoreSheet,
+} from "@/components/central/StoreSheet";
+import { storeSituation, type Situation, type SituationKey } from "@/lib/storeSituation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,14 +46,7 @@ import { slugify, validateSlug } from "@/lib/storeSlug";
 import { storeAddress } from "@/lib/platformHost";
 import { CentralPlans } from "@/components/central/CentralPlans";
 import { CentralBilling } from "@/components/central/CentralBilling";
-import { StoreSubscription } from "@/components/central/StoreSubscription";
-import {
-  SETUP_FEE,
-  SUBSCRIPTION,
-  usePlans,
-  type SetupFeeStatus,
-  type SubscriptionStatus,
-} from "@/lib/plans";
+import { SUBSCRIPTION, usePlans, type SetupFeeStatus, type SubscriptionStatus } from "@/lib/plans";
 
 type Member = { user_id: string; email: string; role: "owner" | "admin" };
 type StoreStatus = "active" | "suspended" | "canceled";
@@ -69,14 +77,6 @@ export type CentralStore = {
 
 const MIGRATION = "20261218120000_central_da_plataforma";
 export const CENTRAL_STORES_KEY = ["central", "stores"] as const;
-const BEWE_STORE_ID = "00000000-0000-4000-8000-000000000001";
-
-const STATUS: Record<StoreStatus, { label: string; tone: string }> = {
-  active: { label: "Ativa", tone: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
-  suspended: { label: "Suspensa", tone: "bg-amber-50 text-amber-800 ring-amber-200" },
-  canceled: { label: "Cancelada", tone: "bg-slate-100 text-slate-600 ring-slate-200" },
-};
-const ROLE = { owner: "Dono", admin: "Administrador" } as const;
 
 const brl = (value: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
@@ -487,29 +487,54 @@ function Kpi({
   );
 }
 
-const FILTERS: { id: "todas" | SubscriptionStatus | "suspended"; label: string }[] = [
+type FilterId = "todas" | "atencao" | SituationKey;
+const FILTERS: { id: FilterId; label: string; match?: SituationKey[] }[] = [
   { id: "todas", label: "Todas" },
-  { id: "trialing", label: "Em teste" },
+  { id: "atencao", label: "Pede atenção" },
+  { id: "trialing", label: "Em teste", match: ["trialing", "trial_over"] },
   { id: "active", label: "Em dia" },
   { id: "past_due", label: "Atrasadas" },
   { id: "courtesy", label: "Cortesia" },
   { id: "suspended", label: "Suspensas" },
+  { id: "canceled", label: "Canceladas" },
 ];
 
 function StoresSection({ rows }: { rows: CentralStore[] }) {
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("todas");
-  const term = query.trim().toLowerCase();
-  const shown = rows.filter(
-    (s) =>
-      (filter === "todas" ||
-        (filter === "suspended" ? s.status === "suspended" : s.subscription_status === filter)) &&
-      (!term ||
-        s.name.toLowerCase().includes(term) ||
-        s.slug.includes(term) ||
-        s.members.some((m) => m.email.toLowerCase().includes(term))),
+  const [filter, setFilter] = useState<FilterId>("todas");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const plans = usePlans();
+  const price = useMemo(
+    () => new Map((plans.data ?? []).map((p) => [p.id, p.price_monthly])),
+    [plans.data],
   );
+  const withSituation = useMemo(
+    () => rows.map((store) => ({ store, situation: storeSituation(store) })),
+    [rows],
+  );
+  const count = (f: (typeof FILTERS)[number]) =>
+    withSituation.filter(({ situation }) =>
+      f.id === "todas"
+        ? true
+        : f.id === "atencao"
+          ? situation.attention
+          : (f.match ?? [f.id]).includes(situation.key),
+    ).length;
+  const active = FILTERS.find((f) => f.id === filter)!;
+  const term = query.trim().toLowerCase();
+  const shown = withSituation.filter(
+    ({ store, situation }) =>
+      (filter === "todas" ||
+        (filter === "atencao"
+          ? situation.attention
+          : (active.match ?? [filter]).includes(situation.key))) &&
+      (!term ||
+        store.name.toLowerCase().includes(term) ||
+        store.slug.includes(term) ||
+        store.members.some((m) => m.email.toLowerCase().includes(term))),
+  );
+  const opened = rows.find((s) => s.id === openId) ?? null;
 
   return (
     <section className="rounded-xl border bg-card shadow-sm">
@@ -517,7 +542,7 @@ function StoresSection({ rows }: { rows: CentralStore[] }) {
         <div>
           <h2 className="text-base font-bold">Lojas da plataforma</h2>
           <p className="text-sm text-muted-foreground">
-            Crie lojas, defina quem administra cada uma e suspenda quando precisar.
+            Clique numa loja para ver a ficha completa, o histórico e as ações.
           </p>
         </div>
         <Button onClick={() => setCreating((v) => !v)} className="gap-2">
@@ -537,30 +562,182 @@ function StoresSection({ rows }: { rows: CentralStore[] }) {
           />
         </div>
         <div className="flex flex-wrap gap-1">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setFilter(f.id)}
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                filter === f.id
-                  ? "bg-[#0b1220] text-white"
-                  : "bg-secondary text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+          {FILTERS.map((f) => {
+            const n = count(f);
+            if (n === 0 && f.id !== "todas" && filter !== f.id) return null;
+            return (
+              <button
+                key={f.id}
+                onClick={() => setFilter(f.id)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  filter === f.id
+                    ? "bg-[#0b1220] text-white"
+                    : f.id === "atencao"
+                      ? "bg-amber-50 text-amber-800 hover:bg-amber-100"
+                      : "bg-secondary text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {f.label} <span className="opacity-60">{n}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
-      {shown.length === 0 && (
+      {shown.length === 0 ? (
         <p className="px-5 py-8 text-sm text-muted-foreground">Nenhuma loja encontrada.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-sm">
+            <thead>
+              <tr className="border-b text-left text-xs font-medium text-muted-foreground">
+                <th className="px-5 py-2.5 font-medium">Loja</th>
+                <th className="px-3 py-2.5 font-medium">Situação</th>
+                <th className="px-3 py-2.5 font-medium">Plano</th>
+                <th className="px-3 py-2.5 text-right font-medium">Produtos</th>
+                <th className="px-3 py-2.5 text-right font-medium">Vendido</th>
+                <th className="px-5 py-2.5" aria-label="Ações" />
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {shown.map(({ store, situation }) => (
+                <StoreRow
+                  key={store.id}
+                  store={store}
+                  situation={situation}
+                  monthly={store.plan_id ? (price.get(store.plan_id) ?? null) : null}
+                  onOpen={() => setOpenId(store.id)}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-      <ul className="divide-y">
-        {shown.map((store) => (
-          <StoreItem key={store.id} store={store} />
-        ))}
-      </ul>
+      <StoreSheet
+        store={opened}
+        open={opened !== null}
+        onOpenChange={(o) => !o && setOpenId(null)}
+      />
     </section>
+  );
+}
+
+function StoreRow({
+  store,
+  situation,
+  monthly,
+  onOpen,
+}: {
+  store: CentralStore;
+  situation: Situation;
+  monthly: number | null;
+  onOpen: () => void;
+}) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const owner = store.members.find((m) => m.role === "owner");
+  const isBewe = store.id === BEWE_STORE_ID;
+  const canExtend =
+    !isBewe && (store.subscription_status === "trialing" || store.subscription_status === null);
+
+  const extend = async () => {
+    setBusy(true);
+    try {
+      const end = await extendTrial(store, 7);
+      toast.success(`Teste estendido até ${date(end.toISOString())}.`);
+      await qc.invalidateQueries({ queryKey: ["central"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível estender.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <tr className="cursor-pointer hover:bg-secondary/60" onClick={onOpen}>
+      <td className="px-5 py-3">
+        <div className="flex items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-slate-600">
+            <Store className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <button
+              className="truncate text-left font-semibold hover:underline"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpen();
+              }}
+            >
+              {store.name}
+            </button>
+            <p className="truncate text-xs text-muted-foreground">
+              {mainAddress(store)}
+              {owner ? ` · ${owner.email}` : " · sem dono"}
+            </p>
+          </div>
+        </div>
+      </td>
+      <td className="px-3 py-3">
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${situation.tone}`}>
+          {situation.label}
+        </span>
+        <p className="mt-1 text-xs text-muted-foreground">{situation.detail}</p>
+      </td>
+      <td className="px-3 py-3">
+        <p className="font-medium">{store.plan_name ?? "Sem plano"}</p>
+        <p className="text-xs text-muted-foreground">
+          {monthly !== null ? `${brl(monthly)}/mês` : "—"}
+        </p>
+      </td>
+      <td className="px-3 py-3 text-right tabular-nums">
+        {store.published_products}/{store.products}
+      </td>
+      <td className="px-3 py-3 text-right tabular-nums">
+        <p className="font-medium">{brl(store.paid_total)}</p>
+        <p className="text-xs text-muted-foreground">
+          {store.paid_orders} pedido{store.paid_orders === 1 ? "" : "s"}
+        </p>
+      </td>
+      <td className="px-5 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="gap-1" disabled={busy}>
+              Ações <ChevronDown className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem onSelect={onOpen}>
+              <PanelRight className="size-4" /> Abrir ficha
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <a href={`https://${mainAddress(store)}/admin`} target="_blank" rel="noreferrer">
+                <ExternalLink className="size-4" /> Painel da loja
+              </a>
+            </DropdownMenuItem>
+            {canExtend && (
+              <DropdownMenuItem onSelect={() => void extend()}>
+                <CalendarPlus className="size-4" /> Teste +7 dias
+              </DropdownMenuItem>
+            )}
+            {!isBewe && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={onOpen}>
+                  {store.status === "active" ? (
+                    <>
+                      <PauseCircle className="size-4" /> Suspender…
+                    </>
+                  ) : (
+                    <>
+                      <PlayCircle className="size-4" /> Reativar…
+                    </>
+                  )}
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </td>
+    </tr>
   );
 }
 
@@ -660,307 +837,5 @@ function NewStoreForm({ onDone }: { onDone: () => void }) {
         </Button>
       </div>
     </form>
-  );
-}
-
-function StoreItem({ store }: { store: CentralStore }) {
-  const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const isBewe = store.id === BEWE_STORE_ID;
-  const owners = store.members.filter((m) => m.role === "owner");
-  // Endereço principal cadastrado ou, sem ele, o automático <endereço>.shopconect.com.br.
-  const address = store.domains[0] ?? storeAddress(store.slug);
-
-  const setStatus = async (status: StoreStatus) => {
-    if (status === store.status) return;
-    const warn =
-      status === "suspended"
-        ? `Suspender "${store.name}"? A loja some do ar e a equipe continua entrando no painel.`
-        : status === "canceled"
-          ? `Cancelar "${store.name}"? A loja some do ar e a equipe perde o acesso ao painel.`
-          : null;
-    if (warn && !window.confirm(warn)) return;
-    setBusy(true);
-    const { error } = await getSupabase().from("stores").update({ status }).eq("id", store.id);
-    setBusy(false);
-    if (error) return void toast.error(friendly(error));
-    toast.success(`Loja ${STATUS[status].label.toLowerCase()}.`);
-    await qc.invalidateQueries({ queryKey: CENTRAL_STORES_KEY });
-  };
-
-  return (
-    <li className="px-5 py-4">
-      <div className="flex flex-wrap items-center gap-4">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-slate-600">
-          <Store className="size-5" />
-        </span>
-        <div className="min-w-[180px] flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-semibold">{store.name}</p>
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${STATUS[store.status].tone}`}
-            >
-              {STATUS[store.status].label}
-            </span>
-            {store.subscription_status && (
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${SUBSCRIPTION[store.subscription_status].tone}`}
-              >
-                {SUBSCRIPTION[store.subscription_status].label}
-                {store.subscription_status === "trialing" &&
-                  store.trial_ends_at &&
-                  ` até ${date(store.trial_ends_at)}`}
-              </span>
-            )}
-            {store.setup_fee_status && store.setup_fee_status !== "none" && (
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${SETUP_FEE[store.setup_fee_status].tone}`}
-              >
-                {SETUP_FEE[store.setup_fee_status].label}
-              </span>
-            )}
-            {store.subscribed && (
-              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                Cartão na Stone
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {store.slug} · {store.plan_name ?? "sem plano"} · desde {date(store.created_at)}
-            {owners.length > 0 && ` · dono: ${owners.map((o) => o.email).join(", ")}`}
-          </p>
-        </div>
-        <dl className="grid grid-cols-3 gap-4 text-sm">
-          <Stat label="Produtos" value={`${store.published_products}/${store.products}`} />
-          <Stat label="Pedidos pagos" value={String(store.paid_orders)} />
-          <Stat label="Vendido" value={brl(store.paid_total)} />
-        </dl>
-        <div className="flex items-center gap-2">
-          <label className="sr-only" htmlFor={`status-${store.id}`}>
-            Status de {store.name}
-          </label>
-          <select
-            id={`status-${store.id}`}
-            value={store.status}
-            disabled={busy || isBewe}
-            title={isBewe ? "A Bewê é a loja principal e fica sempre ativa." : undefined}
-            onChange={(e) => void setStatus(e.target.value as StoreStatus)}
-            className="h-9 rounded-lg border border-border bg-card px-2 text-sm font-medium disabled:opacity-60"
-          >
-            {(Object.keys(STATUS) as StoreStatus[]).map((s) => (
-              <option key={s} value={s}>
-                {STATUS[s].label}
-              </option>
-            ))}
-          </select>
-          <a
-            href={`https://${address}/admin`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-secondary"
-          >
-            <ExternalLink className="size-4" /> Painel da loja
-          </a>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-          >
-            <Users className="size-4" /> Plano e equipe ({store.members.length})
-            <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} />
-          </Button>
-        </div>
-      </div>
-      {open && (
-        <div className="mt-4 rounded-lg border bg-secondary/40 p-4">
-          <StoreSubscription
-            key={`${store.plan_id}-${store.subscription_status}-${store.trial_ends_at}-${store.current_period_end}-${store.setup_fee_status}`}
-            storeId={store.id}
-            planId={store.plan_id}
-            status={store.subscription_status}
-            trialEndsAt={store.trial_ends_at}
-            periodEnd={store.current_period_end}
-            setupFee={store.setup_fee_status ?? "none"}
-          />
-        </div>
-      )}
-      {open && <StoreTeam store={store} />}
-      {open && !isBewe && <DeleteStore store={store} />}
-    </li>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="font-semibold tabular-nums">{value}</dd>
-    </div>
-  );
-}
-
-function StoreTeam({ store }: { store: CentralStore }) {
-  const qc = useQueryClient();
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"owner" | "admin">("admin");
-  const [saving, setSaving] = useState(false);
-  const refresh = () => qc.invalidateQueries({ queryKey: CENTRAL_STORES_KEY });
-
-  const add = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!email.trim()) return void toast.error("Informe o e-mail.");
-    setSaving(true);
-    const { error } = await getSupabase().rpc("platform_add_store_member", {
-      p_store: store.id,
-      p_email: email.trim(),
-      p_role: role,
-    });
-    setSaving(false);
-    if (error) return void toast.error(friendly(error));
-    toast.success("Acesso liberado ao painel da loja.");
-    setEmail("");
-    await refresh();
-  };
-
-  const remove = async (member: Member) => {
-    if (!window.confirm(`Tirar o acesso de ${member.email} ao painel de "${store.name}"?`)) return;
-    const { error } = await getSupabase().rpc("platform_remove_store_member", {
-      p_store: store.id,
-      p_user: member.user_id,
-    });
-    if (error) return void toast.error(friendly(error));
-    toast.success("Acesso removido.");
-    await refresh();
-  };
-
-  return (
-    <div className="mt-4 grid gap-4 rounded-lg border bg-secondary/40 p-4 md:grid-cols-2">
-      <div>
-        <h3 className="text-sm font-semibold">Quem administra</h3>
-        {store.members.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">Ninguém ainda.</p>
-        ) : (
-          <ul className="mt-2 space-y-1.5">
-            {store.members.map((m) => (
-              <li
-                key={m.user_id}
-                className="flex items-center justify-between gap-2 rounded-md bg-card px-3 py-2 text-sm"
-              >
-                <span className="min-w-0 truncate">
-                  {m.email} <span className="text-xs text-muted-foreground">· {ROLE[m.role]}</span>
-                </span>
-                <button
-                  onClick={() => void remove(m)}
-                  className="text-slate-400 hover:text-destructive"
-                  aria-label={`Remover ${m.email}`}
-                >
-                  <Trash2 className="size-4" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Globe className="size-3.5" />{" "}
-          {[...new Set([...store.domains, storeAddress(store.slug)])].join(", ")}
-        </p>
-        {store.pending_domains.length > 0 && (
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-amber-800">
-            <Clock className="size-3.5" /> {store.pending_domains.join(", ")} · aguardando DNS
-          </p>
-        )}
-      </div>
-      <form onSubmit={add} className="space-y-2">
-        <h3 className="text-sm font-semibold">Dar acesso ao painel</h3>
-        <Input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="e-mail da conta"
-          aria-label="E-mail da conta"
-        />
-        <div className="flex gap-2">
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as "owner" | "admin")}
-            className="h-9 rounded-lg border border-border bg-card px-2 text-sm"
-            aria-label="Papel"
-          >
-            <option value="admin">Administrador</option>
-            <option value="owner">Dono</option>
-          </select>
-          <Button type="submit" size="sm" disabled={saving} className="gap-1.5">
-            <UserPlus className="size-4" /> {saving ? "Liberando…" : "Liberar acesso"}
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          A pessoa precisa já ter conta no site. Ela entra pelo login do painel.
-        </p>
-      </form>
-    </div>
-  );
-}
-
-/** Exclui a loja de vez. Só loja sem pedidos; com pedidos, a Central suspende. */
-function DeleteStore({ store }: { store: { id: string; slug: string; name: string } }) {
-  const qc = useQueryClient();
-  const [confirm, setConfirm] = useState("");
-  const [deleting, setDeleting] = useState(false);
-  const [asking, setAsking] = useState(false);
-
-  const remove = async () => {
-    setDeleting(true);
-    const { error } = await getSupabase().rpc("platform_delete_store", {
-      p_store: store.id,
-      p_slug: confirm.trim(),
-    });
-    setDeleting(false);
-    if (error) return void toast.error(error.message);
-    toast.success(`Loja "${store.name}" excluída.`);
-    await qc.invalidateQueries({ queryKey: ["central"] });
-  };
-
-  return (
-    <div className="mt-4 rounded-lg border border-red-200 bg-red-50/50 p-4">
-      <p className="text-sm font-semibold text-red-800">Excluir loja</p>
-      <p className="mt-1 text-xs text-red-700/80">
-        Apaga a loja, os produtos, as configurações e a assinatura. Não dá para desfazer. Loja com
-        pedidos não pode ser excluída: use "Suspensa" na situação da loja.
-      </p>
-      {asking ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Input
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            placeholder={`Digite ${store.slug} para confirmar`}
-            className="h-9 max-w-xs bg-white"
-            aria-label="Endereço da loja para confirmar a exclusão"
-          />
-          <Button
-            size="sm"
-            variant="destructive"
-            disabled={deleting || confirm.trim() !== store.slug}
-            onClick={() => void remove()}
-          >
-            {deleting ? "Excluindo…" : "Excluir de vez"}
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setAsking(false)}>
-            Cancelar
-          </Button>
-        </div>
-      ) : (
-        <Button
-          size="sm"
-          variant="outline"
-          className="mt-3 border-red-300 text-red-700 hover:bg-red-100"
-          onClick={() => setAsking(true)}
-        >
-          Excluir loja
-        </Button>
-      )}
-    </div>
   );
 }

@@ -32,6 +32,7 @@ export function StoreSubscription({
   trialEndsAt,
   periodEnd,
   setupFee,
+  onSaved,
 }: {
   storeId: string;
   planId: string | null;
@@ -39,6 +40,8 @@ export function StoreSubscription({
   trialEndsAt: string | null;
   periodEnd: string | null;
   setupFee: SetupFeeStatus;
+  /** Chamado depois de salvar, com um resumo do que ficou. */
+  onSaved?: (detail: string) => unknown;
 }) {
   const plans = usePlans();
   const qc = useQueryClient();
@@ -94,6 +97,8 @@ export function StoreSubscription({
       );
     setSaving(false);
     if (error) return void toast.error(error.message);
+    const planName = plans.data?.find((p) => p.id === plan)?.name ?? "sem plano";
+    await onSaved?.(`${planName} · ${SUBSCRIPTION[state].label}`);
     toast.success("Assinatura atualizada.");
     await qc.invalidateQueries({ queryKey: ["central"] });
   };

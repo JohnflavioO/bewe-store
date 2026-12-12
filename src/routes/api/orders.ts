@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { checkoutProvider } from "@/server/payments/checkout-provider";
+import { checkoutFor, type CheckoutProvider } from "@/server/payments/checkout-provider";
+import { paymentPlatformEnv } from "@/server/payments/infinitepay-config";
+import { resolveCheckoutAccount } from "@/server/payments/storeConnections";
 import { sumByProduct } from "@/lib/quoteItems";
 import { loyaltyError } from "@/lib/loyalty";
 
@@ -25,14 +27,12 @@ export const Route = createFileRoute("/api/orders")({
           process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ??
           "";
         const serviceRoleKey = process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? "";
-        const payment = checkoutProvider();
-        if (!url || !publishableKey || !serviceRoleKey)
+        const platform = paymentPlatformEnv();
+        if (!url || !publishableKey || !serviceRoleKey || !platform)
           return Response.json(
             { error: "Criação de pedidos não configurada no servidor." },
             { status: 503 },
           );
-        if (!payment)
-          return Response.json({ error: "Checkout indisponível no servidor." }, { status: 503 });
         const token = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
         if (!token)
           return Response.json(
@@ -171,6 +171,34 @@ export const Route = createFileRoute("/api/orders")({
         const db = createClient(url, serviceRoleKey, {
           auth: { persistSession: false, autoRefreshToken: false },
         });
+        // Pagamento da LOJA dos produtos: a venda cai na conta do lojista dela. Loja sem
+        // conexão ativa não vende (nunca usa a conta de outra loja como reserva).
+        const { data: firstProduct } = await db
+          .from("products")
+          .select("store_id")
+          .eq("id", String(items[0]!.product_id))
+          .maybeSingle();
+        const storeId = (firstProduct as { store_id?: string } | null)?.store_id ?? "";
+        if (!storeId)
+          return Response.json({ error: "Revise os produtos do carrinho." }, { status: 400 });
+        let payment: CheckoutProvider;
+        try {
+          const resolved = await resolveCheckoutAccount(db, storeId);
+          if (!resolved)
+            return Response.json(
+              {
+                error:
+                  "Esta loja ainda não ativou o pagamento online. Fale com a loja para concluir a compra.",
+              },
+              { status: 409 },
+            );
+          payment = checkoutFor(platform, resolved);
+        } catch {
+          return Response.json(
+            { error: "Pagamento indisponível no momento. Tente de novo em instantes." },
+            { status: 503 },
+          );
+        }
         const { data: orderId, error: createError } = await db.rpc("create_order", {
           p_user_id: auth.user.id,
           p_idempotency_key: idempotencyKey,
@@ -228,7 +256,7 @@ export const Route = createFileRoute("/api/orders")({
         const { data: order, error: orderError } = await db
           .from("orders")
           .select(
-            "id,total,status,provider,provider_checkout_url,shipping_amount,loyalty_points_used,loyalty_discount_amount",
+            "id,store_id,total,status,provider,payment_connection_id,provider_checkout_url,shipping_amount,loyalty_points_used,loyalty_discount_amount",
           )
           .eq("id", orderId)
           .eq("user_id", auth.user.id)
@@ -241,6 +269,12 @@ export const Route = createFileRoute("/api/orders")({
         if (order.status !== "pending_payment")
           return Response.json(
             { error: "Este pedido não está mais aguardando pagamento." },
+            { status: 409 },
+          );
+        // O pedido é da loja cuja conta foi escolhida (um carrinho é sempre de uma loja só).
+        if (order.store_id !== storeId)
+          return Response.json(
+            { error: "O carrinho tem produtos de outra loja. Revise o carrinho." },
             { status: 409 },
           );
         const shippingAmount = Number(quote.price.toFixed(2));
@@ -272,9 +306,16 @@ export const Route = createFileRoute("/api/orders")({
           );
         order.total = updatedTotal;
         order.provider_checkout_url = null;
-        if (order.provider && order.provider !== payment.name)
+        if (
+          order.provider &&
+          (order.provider !== payment.name ||
+            (order.payment_connection_id ?? null) !== payment.connectionId)
+        )
           return Response.json(
-            { error: "Este pedido já está vinculado a outro meio de pagamento." },
+            {
+              error:
+                "Este pedido já está vinculado a outro meio de pagamento. Refaça o carrinho para pagar.",
+            },
             { status: 409 },
           );
         if (order.provider_checkout_url)
@@ -290,7 +331,11 @@ export const Route = createFileRoute("/api/orders")({
         if (!order.provider) {
           const { error: providerError } = await db
             .from("orders")
-            .update({ provider: payment.name, provider_order_id: order.id })
+            .update({
+              provider: payment.name,
+              provider_order_id: order.id,
+              payment_connection_id: payment.connectionId,
+            })
             .eq("id", order.id)
             .eq("status", "pending_payment")
             .is("provider", null);

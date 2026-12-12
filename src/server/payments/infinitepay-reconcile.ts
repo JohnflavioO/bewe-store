@@ -1,11 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
-import type { InfinitePayConfig } from "./infinitepay";
+import { infinitePayConfigFrom, type PaymentPlatformEnv } from "./infinitepay-config";
+import { resolveOrderAccount } from "./storeConnections";
 import { verifyInfinitePayPayment } from "./infinitepay";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function reconcileInfinitePayPayment(
-  config: InfinitePayConfig,
+  platform: PaymentPlatformEnv,
   input: {
     orderNsu: string;
     transactionNsu: string;
@@ -22,12 +23,12 @@ export async function reconcileInfinitePayPayment(
   ) {
     return { http: 400, outcome: "invalid_payment_reference" };
   }
-  const db = createClient(config.supabaseUrl, config.serviceRoleKey, {
+  const db = createClient(platform.supabaseUrl, platform.serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: order, error: orderError } = await db
     .from("orders")
-    .select("id,total,status,provider,provider_checkout_url")
+    .select("id,store_id,total,status,provider,payment_connection_id,provider_checkout_url")
     .eq("id", input.orderNsu)
     .eq("provider", "infinitepay")
     .maybeSingle();
@@ -40,6 +41,22 @@ export async function reconcileInfinitePayPayment(
     order.status !== "rejected"
   )
     return { http: 200, outcome: "order_not_payable" };
+
+  // O aviso não diz de qual loja é: a loja e a conta vêm do PEDIDO, pela conexão gravada nele.
+  // A consulta oficial (payment_check) é feita com a conta dessa conexão e mais nenhuma.
+  let account;
+  try {
+    account = await resolveOrderAccount(db, {
+      id: order.id,
+      store_id: order.store_id,
+      provider: order.provider,
+      payment_connection_id: order.payment_connection_id,
+    });
+  } catch {
+    return { http: 503, outcome: "payment_connection_unavailable" };
+  }
+  if (!account) return { http: 200, outcome: "no_payment_connection" };
+  const config = infinitePayConfigFrom(platform, account.account);
 
   let verified;
   try {

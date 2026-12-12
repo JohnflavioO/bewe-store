@@ -46,6 +46,7 @@ import { Route as ApiAdminLoyaltyRouteImport } from './routes/api/admin/loyalty'
 import { Route as ApiAdminPaymentSettingsRouteImport } from './routes/api/admin/payment-settings'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin/users'
 import { Route as ApiCentralCobrancaRouteImport } from './routes/api/central/cobranca'
+import { Route as ApiCentralPagamentoBeweRouteImport } from './routes/api/central/pagamento-bewe'
 import { Route as ApiOrdersOrderIdRouteImport } from './routes/api/orders/$orderId'
 import { Route as ApiPublicInfinitepayConfirmRouteImport } from './routes/api/public/infinitepay-confirm'
 import { Route as ApiPublicInfinitepayHealthRouteImport } from './routes/api/public/infinitepay-health'
@@ -242,6 +243,11 @@ const ApiCentralCobrancaRoute = ApiCentralCobrancaRouteImport.update({
   path: '/api/central/cobranca',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCentralPagamentoBeweRoute = ApiCentralPagamentoBeweRouteImport.update({
+  id: '/api/central/pagamento-bewe',
+  path: '/api/central/pagamento-bewe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOrdersOrderIdRoute = ApiOrdersOrderIdRouteImport.update({
   id: '/$orderId',
   path: '/$orderId',
@@ -337,6 +343,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
+  '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
   '/api/public/infinitepay-health': typeof ApiPublicInfinitepayHealthRoute
@@ -384,6 +391,7 @@ export interface FileRoutesByTo {
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
+  '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
   '/api/public/infinitepay-health': typeof ApiPublicInfinitepayHealthRoute
@@ -434,6 +442,7 @@ export interface FileRoutesById {
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
+  '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
   '/api/public/infinitepay-health': typeof ApiPublicInfinitepayHealthRoute
@@ -485,6 +494,7 @@ export interface FileRouteTypes {
     | '/api/admin/payment-settings'
     | '/api/admin/users'
     | '/api/central/cobranca'
+    | '/api/central/pagamento-bewe'
     | '/api/orders/$orderId'
     | '/api/public/infinitepay-confirm'
     | '/api/public/infinitepay-health'
@@ -532,6 +542,7 @@ export interface FileRouteTypes {
     | '/api/admin/payment-settings'
     | '/api/admin/users'
     | '/api/central/cobranca'
+    | '/api/central/pagamento-bewe'
     | '/api/orders/$orderId'
     | '/api/public/infinitepay-confirm'
     | '/api/public/infinitepay-health'
@@ -581,6 +592,7 @@ export interface FileRouteTypes {
     | '/api/admin/payment-settings'
     | '/api/admin/users'
     | '/api/central/cobranca'
+    | '/api/central/pagamento-bewe'
     | '/api/orders/$orderId'
     | '/api/public/infinitepay-confirm'
     | '/api/public/infinitepay-health'
@@ -623,6 +635,7 @@ export interface RootRouteChildren {
   ApiAdminPaymentSettingsRoute: typeof ApiAdminPaymentSettingsRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
   ApiCentralCobrancaRoute: typeof ApiCentralCobrancaRoute
+  ApiCentralPagamentoBeweRoute: typeof ApiCentralPagamentoBeweRoute
   ApiPublicInfinitepayConfirmRoute: typeof ApiPublicInfinitepayConfirmRoute
   ApiPublicInfinitepayHealthRoute: typeof ApiPublicInfinitepayHealthRoute
   ApiPublicInfinitepayWebhookRoute: typeof ApiPublicInfinitepayWebhookRoute
@@ -892,6 +905,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCentralCobrancaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/central/pagamento-bewe': {
+      id: '/api/central/pagamento-bewe'
+      path: '/api/central/pagamento-bewe'
+      fullPath: '/api/central/pagamento-bewe'
+      preLoaderRoute: typeof ApiCentralPagamentoBeweRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/orders/$orderId': {
       id: '/api/orders/$orderId'
       path: '/$orderId'
@@ -1056,6 +1076,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminPaymentSettingsRoute: ApiAdminPaymentSettingsRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,
   ApiCentralCobrancaRoute: ApiCentralCobrancaRoute,
+  ApiCentralPagamentoBeweRoute: ApiCentralPagamentoBeweRoute,
   ApiPublicInfinitepayConfirmRoute: ApiPublicInfinitepayConfirmRoute,
   ApiPublicInfinitepayHealthRoute: ApiPublicInfinitepayHealthRoute,
   ApiPublicInfinitepayWebhookRoute: ApiPublicInfinitepayWebhookRoute,

@@ -1208,3 +1208,145 @@ describe("Histórico da Central", () => {
     await expect(as("anon", "select * from public.platform_store_log")).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("Pagamento por loja (PR 1)", () => {
+  const BEWE = "00000000-0000-4000-8000-000000000001";
+  const DONO = "29292929-2929-4292-8292-292929292929";
+  let lojaB = "";
+  const enc = { c: "Y2lmcmFkbw==", iv: "aXY=", tag: "dGFn" };
+  const connect = (store: string, provider = "infinitepay") =>
+    one<{ id: string }>(
+      `select public.store_payment_connect($1, $2, 'production', gen_random_uuid(), '$tag', 'a3f9',
+         $3, $4, $5, 1, $6) as id`,
+      [store, provider, enc.c, enc.iv, enc.tag, DONO],
+    ).then((r) => r!.id);
+  const order = (store: string, provider: string | null, connection: string | null = null) =>
+    one<{ id: string }>(
+      `insert into public.orders (store_id, user_id, idempotency_key, total, provider, payment_connection_id)
+       values ($1, $2, gen_random_uuid(), 10, $3, $4) returning id`,
+      [store, CUSTOMER, provider, connection],
+    ).then((r) => r!.id);
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${DONO}', 'dono-pagamento@x.test')`);
+    lojaB = (await one<{ id: string }>(
+      "insert into public.stores (slug, name) values ('loja-pagamento', 'Loja Pagamento') returning id",
+    ))!.id;
+  });
+
+  it("cliente logado e visitante não leem conexões, formas nem histórico", async () => {
+    for (const table of ["store_payment_connections", "store_payment_methods", "store_payment_audit"]) {
+      await expect(as(CUSTOMER, `select * from public.${table}`), table).rejects.toThrow(/permission denied/);
+      await expect(as("anon", `select * from public.${table}`), table).rejects.toThrow(/permission denied/);
+      await expect(as(ADMIN, `select * from public.${table}`), table).rejects.toThrow(/permission denied/);
+    }
+    // As funções de conectar/migrar também são só do servidor.
+    await expect(
+      as(ADMIN, "select public.store_payment_disconnect($1, gen_random_uuid(), $2)", [BEWE, ADMIN]),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it("a forma de pagamento não aceita conexão de outra loja (garantia do banco)", async () => {
+    const daB = await connect(lojaB);
+    await expect(
+      db.query("insert into public.store_payment_methods (store_id, method, connection_id) values ($1, 'pix', $2)", [
+        BEWE,
+        daB,
+      ]),
+    ).rejects.toThrow(/store_payment_methods_same_store/);
+    await expect(
+      db.query("select public.store_payment_set_method($1, 'pix', $2, $3)", [BEWE, daB, DONO]),
+    ).rejects.toThrow(/PAYMENT_CONNECTION_NOT_ACTIVE/);
+    // Pedido também não aponta para conexão de outra loja nem de outro provedor.
+    await expect(order(BEWE, "infinitepay", daB)).rejects.toThrow(/orders_payment_connection_scope/);
+    await expect(order(lojaB, "pagarme", daB)).rejects.toThrow(/orders_payment_connection_scope/);
+    expect(await order(lojaB, "infinitepay", daB)).toBeTruthy();
+  });
+
+  it("migração da Bewê: liga pedidos antigos e rodar duas vezes não duplica nem troca", async () => {
+    const antigo = await order(BEWE, "infinitepay");
+    const outraLoja = await order(lojaB, "infinitepay");
+    const migrate = (id: string) =>
+      one<{ r: { outcome: string; orders_linked?: number } }>(
+        `select public.store_payment_migrate_legacy($1, 'infinitepay', 'production', $2, '$bewe', 'zz99',
+           $3, $4, $5, 1, array['pix','credit_card'], $6) as r`,
+        [BEWE, id, enc.c, enc.iv, enc.tag, ADMIN],
+      ).then((x) => x!.r);
+    const first = "41414141-4141-4141-8141-414141414141";
+    expect(await migrate(first)).toMatchObject({ outcome: "migrated" });
+    expect(await one("select payment_connection_id from public.orders where id = $1", [antigo])).toEqual({
+      payment_connection_id: first,
+    });
+    // Pedido de outra loja não é tocado.
+    expect(await one("select payment_connection_id from public.orders where id = $1", [outraLoja])).toEqual({
+      payment_connection_id: null,
+    });
+    expect(await migrate("42424242-4242-4242-8242-424242424242")).toMatchObject({
+      outcome: "already_exists",
+      connection_id: first,
+    });
+    expect(
+      await one("select count(*)::int as n from public.store_payment_connections where store_id = $1", [BEWE]),
+    ).toEqual({ n: 1 });
+    expect(
+      (await db.query("select method from public.store_payment_methods where store_id = $1 order by method", [BEWE]))
+        .rows,
+    ).toEqual([{ method: "credit_card" }, { method: "pix" }]);
+    expect(
+      await one(
+        "select action, actor_id from public.store_payment_audit where store_id = $1 and action = 'migrated'",
+        [BEWE],
+      ),
+    ).toEqual({ action: "migrated", actor_id: ADMIN });
+  });
+
+  it("trocar a credencial cria conexão nova, move as formas e o pedido pendente fica com a antiga", async () => {
+    const velha = (await one<{ id: string }>(
+      "select id from public.store_payment_connections where store_id = $1 and status = 'active'",
+      [BEWE],
+    ))!.id;
+    const pendente = await order(BEWE, "infinitepay", velha);
+    const nova = await connect(BEWE);
+    expect(await one("select status, replaced_by from public.store_payment_connections where id = $1", [velha])).toEqual(
+      { status: "replaced", replaced_by: nova },
+    );
+    expect(
+      await one("select count(*)::int as n from public.store_payment_methods where connection_id = $1", [nova]),
+    ).toEqual({ n: 2 });
+    expect(await one("select payment_connection_id from public.orders where id = $1", [pendente])).toEqual({
+      payment_connection_id: velha,
+    });
+    // Rodar a migração depois da troca também não mexe em nada.
+    const again = await one<{ r: { outcome: string } }>(
+      `select public.store_payment_migrate_legacy($1, 'infinitepay', 'production', gen_random_uuid(), '', '',
+         'x', 'x', 'x', 1, array['pix'], $2) as r`,
+      [BEWE, ADMIN],
+    );
+    expect(again!.r.outcome).toBe("already_exists");
+    expect(
+      await one("select id from public.store_payment_connections where store_id = $1 and status = 'active'", [BEWE]),
+    ).toEqual({ id: nova });
+  });
+
+  it("desconectar tira as formas de pagamento e registra quem fez", async () => {
+    const ativa = await connect(lojaB, "mercadopago");
+    await db.query("select public.store_payment_set_method($1, 'credit_card', $2, $3)", [lojaB, ativa, DONO]);
+    expect(await one("select public.store_payment_disconnect($1, $2, $3) as ok", [lojaB, ativa, DONO])).toEqual({
+      ok: true,
+    });
+    expect(await one("select status, status_changed_by from public.store_payment_connections where id = $1", [ativa])).toEqual(
+      { status: "disconnected", status_changed_by: DONO },
+    );
+    expect(
+      await one("select count(*)::int as n from public.store_payment_methods where connection_id = $1", [ativa]),
+    ).toEqual({ n: 0 });
+    // De outra loja, não desconecta.
+    const daB = (await one<{ id: string }>(
+      "select id from public.store_payment_connections where store_id = $1 and provider = 'infinitepay' and status = 'active'",
+      [lojaB],
+    ))!.id;
+    expect(await one("select public.store_payment_disconnect($1, $2, $3) as ok", [BEWE, daB, DONO])).toEqual({
+      ok: false,
+    });
+  });
+});

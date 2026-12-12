@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { authRedirectBase } from "@/lib/authRedirect";
 import { getSupabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import { Check, LoaderCircle, Plus, ShieldCheck, Users } from "lucide-react";
@@ -75,7 +76,13 @@ export function AdminPermissionsSection() {
       const response = await fetch("/api/admin/administrators", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName, email, accessLevel, permissions }),
+        body: JSON.stringify({
+          fullName,
+          email,
+          accessLevel,
+          permissions,
+          redirectBase: await authRedirectBase(),
+        }),
       });
       const body = (await response.json().catch(() => ({}))) as {
         error?: string;

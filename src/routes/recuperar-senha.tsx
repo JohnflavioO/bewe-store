@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowLeft, CheckCircle2, Loader2, Mail, ShieldCheck } from "lucide-react";
-import { SiteShell } from "@/components/shop/SiteShell";
+import { onPlatformHost } from "@/lib/platformHost";
+import { AccountShell } from "@/components/auth/AccountShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,10 +27,10 @@ function RecoverPassword() {
     gcTime: 0,
   });
   return (
-    <SiteShell>
+    <AccountShell>
       <main className="mx-auto max-w-lg px-4 py-12 sm:py-16">
         <Link
-          to="/entrar"
+          to={onPlatformHost() ? "/admin-login" : "/entrar"}
           className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-4" /> Voltar para entrar
@@ -101,6 +102,6 @@ function RecoverPassword() {
           </div>
         </section>
       </main>
-    </SiteShell>
+    </AccountShell>
   );
 }
